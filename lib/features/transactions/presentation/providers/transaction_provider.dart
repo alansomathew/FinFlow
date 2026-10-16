@@ -19,6 +19,43 @@ CollectionReference<Map<String, dynamic>> get _txCollection =>
         .doc(_uid)
         .collection(AppConstants.colTransactions);
 
+DocumentReference<Map<String, dynamic>> _accountDoc(String accountId) =>
+    FirebaseFirestore.instance
+        .collection(AppConstants.colUsers)
+        .doc(_uid)
+        .collection(AppConstants.colAccounts)
+        .doc(accountId);
+
+/// Firestore rejects raw Dart enums and DateTime in update maps.
+/// Convert enums to .name and DateTime to Timestamp.
+Map<String, dynamic> _sanitizeForFirestore(Map<String, dynamic> fields) =>
+    fields.map((key, value) {
+      if (value is Enum) return MapEntry(key, value.name);
+      if (value is DateTime) return MapEntry(key, Timestamp.fromDate(value));
+      return MapEntry(key, value);
+    });
+
+/// sqflite can't store enums or DateTime either:
+/// enums become .name, dates become ISO-8601 strings.
+Map<String, dynamic> _sanitizeForLocal(Map<String, dynamic> fields) =>
+    fields.map((key, value) {
+      if (value is Enum) return MapEntry(key, value.name);
+      if (value is DateTime) return MapEntry(key, value.toIso8601String());
+      return MapEntry(key, value);
+    });
+
+/// Normalize a type value that may arrive as a [TransactionType] enum
+/// (from the form) or its String name (from Firestore).
+TransactionType? _normalizeType(dynamic value, TransactionType? fallback) {
+  if (value is TransactionType) return value;
+  if (value is String) {
+    for (final t in TransactionType.values) {
+      if (t.name == value) return t;
+    }
+  }
+  return fallback;
+}
+
 final _localDb = LocalDatabase.instance;
 
 // â”€â”€ Filter state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -213,8 +250,18 @@ class TransactionNotifier extends StateNotifier<AsyncValue<void>> {
         await _localDb.upsert('transactions', id, tx.toLocalMap());
         await _updateAccountBalance(tx.accountId, tx.amount, tx.type);
       } else {
-        await _txCollection.doc(id).set(tx.toFirestore());
-        await _updateAccountBalance(tx.accountId, tx.amount, tx.type);
+        // Atomic: transaction doc + balance update commit together, so a
+        // crash between the two writes can't leave the balance out of sync.
+        final batch = FirebaseFirestore.instance.batch();
+        batch.set(_txCollection.doc(id), tx.toFirestore());
+        if (tx.accountId.isNotEmpty) {
+          batch.update(_accountDoc(tx.accountId), {
+            'balance': FieldValue.increment(
+              tx.type == TransactionType.debit ? -tx.amount : tx.amount,
+            ),
+          });
+        }
+        await batch.commit();
       }
 
       // Invalidate transaction streams so UI updates immediately
@@ -232,24 +279,51 @@ class TransactionNotifier extends StateNotifier<AsyncValue<void>> {
       String id, Map<String, dynamic> fields) async {
     state = const AsyncValue.loading();
     try {
-      // Revert old balance
       final oldTx = await _getTransactionById(id);
-      if (oldTx != null) {
-        final reverseType = oldTx.type == TransactionType.debit ? TransactionType.credit : TransactionType.debit;
-        await _updateAccountBalance(oldTx.accountId, oldTx.amount, reverseType);
-      }
-
       final isGuest = _ref.read(guestSessionProvider);
-      if (isGuest) {
-        await _localDb.update('transactions', id, fields);
-      } else {
-        await _txCollection.doc(id).update(fields);
-      }
 
-      // Apply new balance
-      final newTx = await _getTransactionById(id);
-      if (newTx != null) {
-        await _updateAccountBalance(newTx.accountId, newTx.amount, newTx.type);
+      if (isGuest) {
+        // Revert old balance
+        if (oldTx != null) {
+          final reverseType = oldTx.type == TransactionType.debit
+              ? TransactionType.credit
+              : TransactionType.debit;
+          await _updateAccountBalance(
+              oldTx.accountId, oldTx.amount, reverseType);
+        }
+        await _localDb.update('transactions', id, _sanitizeForLocal(fields));
+        // Apply new balance
+        final newTx = await _getTransactionById(id);
+        if (newTx != null) {
+          await _updateAccountBalance(
+              newTx.accountId, newTx.amount, newTx.type);
+        }
+      } else {
+        // Atomic: revert old balance + update doc + apply new balance in a
+        // single batch. New values are derived from the update fields, so no
+        // re-read is needed between the writes.
+        final batch = FirebaseFirestore.instance.batch();
+        if (oldTx != null && oldTx.accountId.isNotEmpty) {
+          batch.update(_accountDoc(oldTx.accountId), {
+            'balance': FieldValue.increment(oldTx.type == TransactionType.debit
+                ? oldTx.amount
+                : -oldTx.amount),
+          });
+        }
+        batch.update(_txCollection.doc(id), _sanitizeForFirestore(fields));
+
+        final newAccountId =
+            fields['accountId'] as String? ?? oldTx?.accountId ?? '';
+        final newAmount =
+            (fields['amount'] as num?)?.toDouble() ?? oldTx?.amount ?? 0.0;
+        final newType = _normalizeType(fields['type'], oldTx?.type);
+        if (newAccountId.isNotEmpty && newType != null) {
+          batch.update(_accountDoc(newAccountId), {
+            'balance': FieldValue.increment(
+                newType == TransactionType.debit ? -newAmount : newAmount),
+          });
+        }
+        await batch.commit();
       }
 
       _invalidateAll();
@@ -263,16 +337,28 @@ class TransactionNotifier extends StateNotifier<AsyncValue<void>> {
     state = const AsyncValue.loading();
     try {
       final tx = await _getTransactionById(id);
-      if (tx != null) {
-        final reverseType = tx.type == TransactionType.debit ? TransactionType.credit : TransactionType.debit;
-        await _updateAccountBalance(tx.accountId, tx.amount, reverseType);
-      }
-
       final isGuest = _ref.read(guestSessionProvider);
+
       if (isGuest) {
+        if (tx != null) {
+          final reverseType = tx.type == TransactionType.debit
+              ? TransactionType.credit
+              : TransactionType.debit;
+          await _updateAccountBalance(tx.accountId, tx.amount, reverseType);
+        }
         await _localDb.delete('transactions', id);
       } else {
-        await _txCollection.doc(id).delete();
+        // Atomic: revert balance + delete doc in a single batch.
+        final batch = FirebaseFirestore.instance.batch();
+        if (tx != null && tx.accountId.isNotEmpty) {
+          batch.update(_accountDoc(tx.accountId), {
+            'balance': FieldValue.increment(tx.type == TransactionType.debit
+                ? tx.amount
+                : -tx.amount),
+          });
+        }
+        batch.delete(_txCollection.doc(id));
+        await batch.commit();
       }
 
       _invalidateAll();
