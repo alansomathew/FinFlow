@@ -110,32 +110,21 @@ Files to touch: `lib/src/database/**`, all repositories, new `lib/src/sync/**`, 
 - Prerequisite done 2026-12-01: parser flags card bill payments (`ParsedSms.isCardPayment`), reads "card ending NNNN" and "Ref#", and no longer matches "AT" inside merchant names; the review sheet warns that card payments are not income.
 
 
-- Acceptance: `outbox` and `sync_state` tables (v16); every repository write inserts row + outbox entry in one Drift transaction; `SyncWorker` pushes in batches ≤400 with backoff (2s→15 min, 10 tries then "needs attention").
-- Verification command: `flutter test test/sync_worker_test.dart` (fake Firestore via `fake_cloud_firestore`)
-- Files likely touched: `lib/src/sync/outbox_table.dart`, `sync_worker.dart`, `app_database.dart`, `pubspec.yaml` (`connectivity_plus`, dev `fake_cloud_firestore`)
-- Test seams: `SyncWorker.drain()`
+#### Step 1.4: Local-first sync on Firestore's own write queue — all repositories (Size: L, merges old 1.4–1.6)
+- Decision (gate 2026-12-01): use Firestore's built-in offline write queue instead of a custom outbox table. ADR-001 amended below.
+- Acceptance: every repository reads only from Drift; every write goes to Drift first, then a fire-and-forget Firestore write (`CloudWriter`, null for guests); `CloudSync` listens to all eight per-user collections (accounts first), skips this phone's own pending writes, upserts or soft-deletes Drift rows, then reloads the affected list providers; no `cloud_firestore` import left in `lib/src/features`. Guest upload also fixed: budget doc id `<category>_<YYYY-MM>`, goals / custom categories / monthly income included, closed accounts uploaded as closed, raw SMS no longer uploaded, batches of ≤450 writes.
+- Verification command: `flutter test test/cloud_sync_test.dart`; `grep -r "cloud_firestore" lib/src/features` returns nothing; manual two-device check (add on phone A, appears on phone B; delete on B, disappears on A; airplane-mode add syncs after reconnect).
+- Files touched: `lib/src/sync/cloud_writer.dart`, `lib/src/sync/cloud_sync.dart`, 7 repositories, `migration_service.dart`, `app.dart`, `test/cloud_sync_test.dart`
+- Test seams: `applyCloudDocuments(db, collection, docs)`
 - Blocked by: 1.3
-
-#### Step 1.5: Pull listener + Drift-only reads — transactions & accounts (Size: M)
-- Acceptance: `TransactionRepository` and `AccountsRepository` read only from Drift streams; Firestore listener upserts when remote `updatedAt` is newer; list providers become `StreamProvider`s.
-- Verification command: `flutter test test/sync_pull_test.dart` + manual two-device check
-- Files likely touched: `sync/pull_listener.dart`, `transaction_repository.dart`, `accounts_repository.dart`, `transactions_tab.dart`, `accounts_list_screen.dart`
-- Test seams: `PullListener.apply(snapshot)`
-- Blocked by: 1.4
-
-#### Step 1.6: Drift-only reads — budgets, income, categories, goals, loans, investments (Size: M)
-- Acceptance: same pattern as 1.5 for the remaining six repositories; no `FirebaseFirestore` import left in any repository.
-- Verification command: `grep -r "cloud_firestore" lib/src/features` returns nothing; `flutter test`
-- Files likely touched: 6 repositories + their list screens
-- Test seams: repository watch streams
-- Blocked by: 1.5
+- Known limits: last write wins per document (no field-level merge); a transaction whose account never arrives is skipped and logged; list providers stay `StateNotifier`s refreshed by CloudSync (moving to Drift streams is optional later work).
 
 #### Step 1.7: Guest migration, sign-out and Clear All Data on the sync layer (Size: S)
-- Acceptance: sign-in with guest data = enqueue all rows; sign-out wipes Drift + outbox; Clear All Data deletes cloud then local (keeps current fail-loud behaviour); regression test for the Phase-1 data-loss bug.
+- Acceptance: guest upload already fixed in 1.4; sign-out stops CloudSync and wipes Drift; Clear All Data deletes cloud then local (keeps current fail-loud behaviour); regression test for the Phase-1 data-loss bug.
 - Verification command: `flutter test test/migration_service_test.dart`
 - Files likely touched: `migration_service.dart`, `clear_data_service.dart`, `auth_repository.dart`
 - Test seams: `MigrationService.migrate()` with failing fake Firestore
-- Blocked by: 1.6
+- Blocked by: 1.4
 
 #### Step 1.8: Monthly totals table for budgets/dashboard (Size: S)
 - Acceptance: `category_month_totals` updated in the same transaction as each write; budget screen no longer loads all transactions; nightly self-check rebuild.
@@ -242,7 +231,7 @@ Files to touch: `pubspec.yaml` (`workmanager`), `lib/src/background/**`, `recurr
 - Blocked by: 1.4
 
 #### Step 4.2: Idempotent scheduled posting (recurring, EMI, SIP) (Size: M)
-- Acceptance: posted transaction id = `{ruleId}_{dueDate}` so app-open and background runs cannot double-post; EMI posting updates loan outstanding principal; posts go through the outbox.
+- Acceptance: posted transaction id = `{ruleId}_{dueDate}` so app-open and background runs cannot double-post; EMI posting updates loan outstanding principal; posts go through the repository (Drift first, then the cloud write queue).
 - Verification command: `flutter test test/scheduled_posting_test.dart`
 - Files likely touched: `recurring_repository.dart`, `debt_repository.dart`, `background/tasks/post_scheduled.dart`
 - Test seams: task run twice with same clock → one row
@@ -377,7 +366,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 ## Dependency frontier (what can run in parallel)
 
 - Start now: 0.1, 0.3, 0.4, 0.6, 2.1, 5.4, 8.2
-- After 0.1 → 0.2 → (0.5, 1.1) → 1.2/1.3 → 1.4 → 1.5 → 1.6 → 1.7
+- After 0.1 → 0.2 → (0.5, 1.1) → 1.2/1.3 → 1.3b → 1.4 → 1.7
 - P2 needs 1.2 (+1.4 for 2.3); P3 needs P2; P4 needs 1.4/1.7; P5/P6/P7/P8 as listed per step.
 - Launch = P0–P8 all done (gate answer). P9 and P10 are post-launch.
 
@@ -407,7 +396,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Decision | Chosen option | Why |
 | --- | --- | --- |
 | Phase order | Bug fixes → data layer → daily budget → score → backend → security → AI/investments → release | Fix wrong numbers first; data layer is highest risk and everything builds on it |
-| Sync model | Outbox + Drift-only reads (ADR-001) | Offline-first NFR; fixes stale balances and silent write loss |
+| Sync model | Drift-only reads + Firestore's built-in write queue + snapshot listener (ADR-001, amended 2026-12-01) | Offline-first NFR; fixes stale balances and silent write loss |
 | Money type | Integer paise on disk now (1.2, via converter); integer domain math with the StabilityEngine | No rounding drift in limits, EMIs, scores |
 | Balances | Derived, not stored | Removes the signed-in balance bug class |
 | Daily alerts | On device first, server only for other devices | < 2 s, works offline |
@@ -437,7 +426,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 - Always: Drift is the source of truth after P1; money is integer paise after 1.2.
 - Never: iOS/web, Account Aggregator/Plaid, ads, Syncfusion, raw SMS leaving the device, LLM computing numbers.
 - Never (before launch): Cloud Functions, Blaze plan, FCM server pushes.
-- Never: a new feature on a repository that still reads Firestore directly (after 1.6).
+- Never: a new feature on a repository that still reads Firestore directly (after 1.4).
 
 ## Progress
 
@@ -459,3 +448,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 Every step above becomes one GitHub Issue before any step is worked, created blockers-first, each
 description starting `Blocked by: #…`, on alansomathew/FinFlow (confirmed).
+
+- 2026-12-01 1.4 (ADR-001 amended): the custom outbox + SyncWorker is replaced by Firestore's own offline queue, which already persists pending writes on disk and retries them across restarts. Old steps 1.5 and 1.6 merged into 1.4. Trade-off: no "needs attention" state for writes the server keeps rejecting (they are logged); acceptable while security rules are simple. Revisit if conflict handling or server-side validation is added.
+- Found while doing 1.4: the slow, frozen screens came from every list reading the whole Firestore collection on each refresh; reads are now local only.
+- Step 1.7 still owns: sign-out wiping local data, Clear All Data on the sync layer, and `clear_data_service.dart` (still talks to Firestore directly).

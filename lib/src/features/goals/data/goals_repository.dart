@@ -1,11 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
-import '../../../database/soft_delete.dart';
 import '../../../services/pro_tier_service.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../../sync/cloud_writer.dart';
 
 const int kFreeGoalLimit = 3;
 
@@ -114,29 +112,10 @@ class GoalsRepository {
   GoalsRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
+  static const _collection = 'goals';
 
   Future<List<GoalModel>> getGoals() async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalGoals();
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('goals')
-            .get();
-        return querySnapshot.docs
-            .where((doc) => isLiveDocument(doc.data()))
-            .map((doc) => GoalModel.fromMap(doc.data()))
-            .toList();
-      } catch (e) {
-        return _getLocalGoals();
-      }
-    }
-  }
-
-  Future<List<GoalModel>> _getLocalGoals() async {
     final rows = await (_db.select(
       _db.goals,
     )..where((t) => t.deletedAt.isNull())).get();
@@ -153,22 +132,8 @@ class GoalsRepository {
   }
 
   Future<void> saveGoal(GoalModel goal) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(goal);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('goals')
-            .doc(goal.id)
-            .set(goal.toMap());
-        await _upsertLocal(goal);
-      } catch (e) {
-        await _upsertLocal(goal);
-      }
-    }
+    await _upsertLocal(goal);
+    _cloud?.set(_collection, goal.id, goal.toMap());
   }
 
   Future<void> _upsertLocal(GoalModel goal) async {
@@ -185,22 +150,8 @@ class GoalsRepository {
   }
 
   Future<void> deleteGoal(String id) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _deleteLocal(id);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('goals')
-            .doc(id)
-            .set(softDeleteFields(), SetOptions(merge: true));
-        await _deleteLocal(id);
-      } catch (e) {
-        await _deleteLocal(id);
-      }
-    }
+    await _deleteLocal(id);
+    _cloud?.markDeleted(_collection, id);
   }
 
   Future<void> _deleteLocal(String id) async {

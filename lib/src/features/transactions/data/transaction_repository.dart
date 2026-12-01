@@ -1,10 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
-import '../../../database/soft_delete.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../../sync/cloud_writer.dart';
 import '../domain/transaction.dart';
 
 class TransactionRepository {
@@ -12,31 +10,13 @@ class TransactionRepository {
   TransactionRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
+  static const _collection = 'transactions';
 
+  /// Every live transaction on this phone, newest first. Signed-in users'
+  /// changes from other devices arrive here through CloudSync, so this
+  /// never waits on the network.
   Future<List<TransactionModel>> getTransactions() async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalTransactions();
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('transactions')
-            .orderBy('date', descending: true)
-            .get();
-        return querySnapshot.docs
-            .where((doc) => isLiveDocument(doc.data()))
-            .map((doc) => TransactionModel.fromMap(doc.data()))
-            .toList();
-      } catch (e) {
-        // Fallback to local SQLite if Firebase is unconfigured or offline
-        return _getLocalTransactions();
-      }
-    }
-  }
-
-  Future<List<TransactionModel>> _getLocalTransactions() async {
     final query = _db.select(_db.transactions)
       ..where((t) => t.deletedAt.isNull())
       ..orderBy([(t) => OrderingTerm.desc(t.date)]);
@@ -45,22 +25,8 @@ class TransactionRepository {
   }
 
   Future<void> addTransaction(TransactionModel tx) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(tx);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('transactions')
-            .doc(tx.id)
-            .set(tx.toMap());
-        await _upsertLocal(tx);
-      } catch (e) {
-        await _upsertLocal(tx);
-      }
-    }
+    await _upsertLocal(tx);
+    _cloud?.set(_collection, tx.id, tx.toMap());
   }
 
   /// Account balances are derived from transactions (opening balance plus
@@ -74,22 +40,8 @@ class TransactionRepository {
     TransactionModel oldTx,
     TransactionModel newTx,
   ) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _updateLocal(newTx);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('transactions')
-            .doc(newTx.id)
-            .set(newTx.toMap());
-        await _updateLocal(newTx);
-      } catch (e) {
-        await _updateLocal(newTx);
-      }
-    }
+    await _updateLocal(newTx);
+    _cloud?.set(_collection, newTx.id, newTx.toMap());
   }
 
   Future<void> _updateLocal(TransactionModel newTx) async {
@@ -99,22 +51,8 @@ class TransactionRepository {
   }
 
   Future<void> deleteTransaction(String id) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _deleteLocal(id);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('transactions')
-            .doc(id)
-            .set(softDeleteFields(), SetOptions(merge: true));
-        await _deleteLocal(id);
-      } catch (e) {
-        await _deleteLocal(id);
-      }
-    }
+    await _deleteLocal(id);
+    _cloud?.markDeleted(_collection, id);
   }
 
   Future<void> _deleteLocal(String id) async {

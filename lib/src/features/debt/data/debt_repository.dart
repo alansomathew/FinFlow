@@ -1,11 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
-import '../../../database/soft_delete.dart';
 import '../../../services/pro_tier_service.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../../sync/cloud_writer.dart';
 
 const int kFreeLoanLimit = 2;
 
@@ -101,29 +99,10 @@ class DebtRepository {
   DebtRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
+  static const _collection = 'loans';
 
   Future<List<LoanModel>> getLoans() async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalLoans();
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('loans')
-            .get();
-        return querySnapshot.docs
-            .where((doc) => isLiveDocument(doc.data()))
-            .map((doc) => LoanModel.fromMap(doc.data()))
-            .toList();
-      } catch (e) {
-        return _getLocalLoans();
-      }
-    }
-  }
-
-  Future<List<LoanModel>> _getLocalLoans() async {
     final rows = await (_db.select(
       _db.loans,
     )..where((t) => t.deletedAt.isNull())).get();
@@ -140,22 +119,8 @@ class DebtRepository {
   }
 
   Future<void> addLoan(LoanModel loan) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(loan);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('loans')
-            .doc(loan.id)
-            .set(loan.toMap());
-        await _upsertLocal(loan);
-      } catch (e) {
-        await _upsertLocal(loan);
-      }
-    }
+    await _upsertLocal(loan);
+    _cloud?.set(_collection, loan.id, loan.toMap());
   }
 
   Future<void> _upsertLocal(LoanModel loan) async {
@@ -163,22 +128,8 @@ class DebtRepository {
   }
 
   Future<void> deleteLoan(String id) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _deleteLocal(id);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('loans')
-            .doc(id)
-            .set(softDeleteFields(), SetOptions(merge: true));
-        await _deleteLocal(id);
-      } catch (e) {
-        await _deleteLocal(id);
-      }
-    }
+    await _deleteLocal(id);
+    _cloud?.markDeleted(_collection, id);
   }
 
   Future<void> _deleteLocal(String id) async {

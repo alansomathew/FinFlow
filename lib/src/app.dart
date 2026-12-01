@@ -5,12 +5,15 @@ import 'routing/app_router.dart';
 import 'constants/app_theme.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'services/app_settings_service.dart';
+import 'sync/cloud_sync.dart';
 
 class FinFlowApp extends ConsumerWidget {
   const FinFlowApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Keeps the phone database in step with the cloud while signed in.
+    ref.watch(cloudSyncProvider);
     final router = ref.watch(routerProvider);
     final themeMode =
         ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.dark;

@@ -1,10 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
-import '../../../database/soft_delete.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../../sync/cloud_writer.dart';
 
 class InvestmentModel {
   final String id;
@@ -82,29 +80,10 @@ class InvestmentsRepository {
   InvestmentsRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
+  static const _collection = 'investments';
 
   Future<List<InvestmentModel>> getInvestments() async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalInvestments();
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('investments')
-            .get();
-        return querySnapshot.docs
-            .where((doc) => isLiveDocument(doc.data()))
-            .map((doc) => InvestmentModel.fromMap(doc.data()))
-            .toList();
-      } catch (e) {
-        return _getLocalInvestments();
-      }
-    }
-  }
-
-  Future<List<InvestmentModel>> _getLocalInvestments() async {
     final rows = await (_db.select(
       _db.investments,
     )..where((t) => t.deletedAt.isNull())).get();
@@ -112,22 +91,8 @@ class InvestmentsRepository {
   }
 
   Future<void> addInvestment(InvestmentModel investment) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(investment);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('investments')
-            .doc(investment.id)
-            .set(investment.toMap());
-        await _upsertLocal(investment);
-      } catch (e) {
-        await _upsertLocal(investment);
-      }
-    }
+    await _upsertLocal(investment);
+    _cloud?.set(_collection, investment.id, investment.toMap());
   }
 
   Future<void> _upsertLocal(InvestmentModel investment) async {
@@ -137,22 +102,8 @@ class InvestmentsRepository {
   }
 
   Future<void> deleteInvestment(String id) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _deleteLocal(id);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('investments')
-            .doc(id)
-            .set(softDeleteFields(), SetOptions(merge: true));
-        await _deleteLocal(id);
-      } catch (e) {
-        await _deleteLocal(id);
-      }
-    }
+    await _deleteLocal(id);
+    _cloud?.markDeleted(_collection, id);
   }
 
   Future<void> _deleteLocal(String id) async {

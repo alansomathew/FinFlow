@@ -1,9 +1,8 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../../sync/cloud_writer.dart';
 import '../../transactions/domain/transaction.dart';
 
 class CustomCategoryModel {
@@ -92,28 +91,9 @@ class CustomCategoriesRepository {
   CustomCategoriesRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
 
   Future<List<CustomCategoryModel>> getCustomCategories() async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalCustomCategories();
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('customCategories')
-            .get();
-        return querySnapshot.docs
-            .map((doc) => CustomCategoryModel.fromMap(doc.data()))
-            .toList();
-      } catch (e) {
-        return _getLocalCustomCategories();
-      }
-    }
-  }
-
-  Future<List<CustomCategoryModel>> _getLocalCustomCategories() async {
     final rows = await (_db.select(
       _db.customCategories,
     )..where((t) => t.deletedAt.isNull())).get();
@@ -121,22 +101,8 @@ class CustomCategoriesRepository {
   }
 
   Future<void> saveCustomCategory(CustomCategoryModel category) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(category);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('customCategories')
-            .doc(category.id)
-            .set(category.toMap());
-        await _upsertLocal(category);
-      } catch (e) {
-        await _upsertLocal(category);
-      }
-    }
+    await _upsertLocal(category);
+    _cloud?.set('customCategories', category.id, category.toMap());
   }
 
   Future<void> _upsertLocal(CustomCategoryModel category) async {

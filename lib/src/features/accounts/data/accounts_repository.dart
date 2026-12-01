@@ -1,11 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
-import '../../auth/data/auth_repository.dart';
+import '../../../sync/cloud_writer.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../domain/account_balance.dart';
 
@@ -145,6 +143,8 @@ class AccountsRepository {
   AccountsRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
+  static const _collection = 'accounts';
 
   /// Active accounts with their current balance: opening balance plus the
   /// net of every transaction on the account.
@@ -165,41 +165,6 @@ class AccountsRepository {
   }
 
   Future<List<AccountModel>> _loadAccounts() async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalAccounts();
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('accounts')
-            .get();
-        // One account per id. Older documents may lack an 'id' field (or
-        // repeat one); without this they all read as id '' and every
-        // account dropdown asserts on duplicate values. The document id is
-        // the account id everywhere FinFlow writes accounts.
-        final byId = <String, AccountModel>{};
-        for (final doc in querySnapshot.docs) {
-          final data = doc.data();
-          if (data['closed'] == true) continue;
-          final storedId = data['id'];
-          final id = storedId is String && storedId.isNotEmpty
-              ? storedId
-              : doc.id;
-          if (byId.containsKey(id)) {
-            debugPrint('Duplicate cloud account id $id; keeping one copy.');
-          }
-          byId[id] = AccountModel.fromMap({...data, 'id': id});
-        }
-        return byId.values.toList();
-      } catch (e) {
-        return _getLocalAccounts();
-      }
-    }
-  }
-
-  Future<List<AccountModel>> _getLocalAccounts() async {
     final rows = await (_db.select(
       _db.accounts,
     )..where((t) => t.deletedAt.isNull())).get();
@@ -221,22 +186,8 @@ class AccountsRepository {
   Future<void> addAccount(AccountModel entered) async {
     final net = (await _netChangeByAccount())[entered.id] ?? 0;
     final account = entered.withOpeningBalance(entered.balance - net);
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(account);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('accounts')
-            .doc(account.id)
-            .set(account.toMap());
-        await _upsertLocal(account);
-      } catch (e) {
-        await _upsertLocal(account);
-      }
-    }
+    await _upsertLocal(account);
+    _cloud?.set(_collection, account.id, account.toMap());
   }
 
   Future<void> _upsertLocal(AccountModel account) async {
@@ -250,22 +201,8 @@ class AccountsRepository {
   /// the account from active lists/pickers while its historical
   /// transactions keep resolving normally.
   Future<void> closeAccount(String id) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _closeLocal(id);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('accounts')
-            .doc(id)
-            .set({'closed': true}, SetOptions(merge: true));
-        await _closeLocal(id);
-      } catch (e) {
-        await _closeLocal(id);
-      }
-    }
+    await _closeLocal(id);
+    _cloud?.set(_collection, id, {'closed': true}, merge: true);
   }
 
   Future<void> _closeLocal(String id) async {
