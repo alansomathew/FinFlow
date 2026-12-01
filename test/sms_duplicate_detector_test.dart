@@ -3,7 +3,12 @@ import 'package:finflow/src/features/transactions/domain/transaction.dart';
 import 'package:finflow/src/utils/sms_parser.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-ParsedSms _sms(double amount, {String type = 'debit', String refId = ''}) {
+ParsedSms _sms(
+  double amount, {
+  String type = 'debit',
+  String refId = '',
+  bool isCardPayment = false,
+}) {
   return ParsedSms(
     amount: amount,
     accountLast4: '1234',
@@ -11,6 +16,7 @@ ParsedSms _sms(double amount, {String type = 'debit', String refId = ''}) {
     type: type,
     refId: refId,
     confidenceScore: 80,
+    isCardPayment: isCardPayment,
   );
 }
 
@@ -20,6 +26,7 @@ TransactionModel _tx(
   String accountId = 'acc1',
   BudgetBucket bucket = BudgetBucket.wants,
   String refId = '',
+  String? toAccountId,
 }) {
   return TransactionModel(
     id: 'tx-$amount-${date.toIso8601String()}',
@@ -30,6 +37,7 @@ TransactionModel _tx(
     date: date,
     payee: 'Shop',
     refId: refId,
+    toAccountId: toAccountId,
   );
 }
 
@@ -100,5 +108,68 @@ void main() {
   test('amounts are compared to the paisa, not with double ==', () {
     final existing = [_tx(0.1 + 0.2, at)];
     expect(check(_sms(0.3), existing), DuplicateMatch.duplicate);
+  });
+
+  group('recorded transfers', () {
+    TransactionModel cardPayment(DateTime date, {String refId = ''}) => _tx(
+      14198,
+      date,
+      accountId: 'bank',
+      toAccountId: 'card',
+      bucket: BudgetBucket.transfer,
+      refId: refId,
+    );
+
+    test('the bank SMS a day after the card payment is already recorded', () {
+      final existing = [cardPayment(at.subtract(const Duration(days: 1)))];
+      expect(
+        check(_sms(14198), existing, accountId: 'bank'),
+        DuplicateMatch.recordedTransfer,
+      );
+    });
+
+    test('the card SMS matches through the to-account', () {
+      final existing = [cardPayment(at)];
+      expect(
+        check(_sms(14198, type: 'credit'), existing, accountId: 'card'),
+        DuplicateMatch.recordedTransfer,
+      );
+    });
+
+    test('same reference as a transfer is already recorded', () {
+      final existing = [cardPayment(DateTime(2026, 11, 1), refId: 'VE17L3')];
+      expect(
+        check(_sms(1, refId: 'VE17L3'), existing, accountId: null),
+        DuplicateMatch.recordedTransfer,
+      );
+    });
+
+    test('a same-amount spend on another account is not matched', () {
+      final existing = [cardPayment(at)];
+      expect(
+        check(_sms(14198), existing, accountId: 'wallet'),
+        DuplicateMatch.unique,
+      );
+    });
+
+    test('unknown account matches only if the SMS is a card payment', () {
+      final existing = [cardPayment(at)];
+      expect(
+        check(_sms(14198), existing, accountId: null),
+        DuplicateMatch.unique,
+      );
+      expect(
+        check(_sms(14198, isCardPayment: true), existing, accountId: null),
+        DuplicateMatch.recordedTransfer,
+      );
+    });
+
+    test('more than 2 days apart is not matched', () {
+      final existing = [cardPayment(at.subtract(const Duration(days: 3)))];
+      expect(
+        check(_sms(14198), existing, accountId: 'bank'),
+        DuplicateMatch.unique,
+      );
+    });
   });
 }

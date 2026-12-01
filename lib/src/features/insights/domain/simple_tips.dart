@@ -16,9 +16,7 @@ String buildSimpleTip({
   final monthTxs = transactions
       .where((t) => monthKeyOf(t.date) == thisMonth)
       .toList();
-  final spending = monthTxs
-      .where((t) => t.bucket != BudgetBucket.income)
-      .toList();
+  final spending = monthTxs.where((t) => t.isSpending).toList();
 
   if (spending.isEmpty) {
     return 'Tip: Log your spending this month to get tips based on your '

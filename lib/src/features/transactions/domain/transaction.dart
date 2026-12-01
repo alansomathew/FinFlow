@@ -6,7 +6,12 @@ enum BudgetBucket {
   needs,
   wants,
   savings,
-  income;
+  income,
+
+  /// Money moved between two of the user's own accounts (a card bill
+  /// payment, a wallet top-up, a cash withdrawal). Neither income nor
+  /// spending: every income, spending and budget total skips it.
+  transfer;
 
   String get displayName {
     switch (this) {
@@ -18,6 +23,8 @@ enum BudgetBucket {
         return 'Savings';
       case BudgetBucket.income:
         return 'Income';
+      case BudgetBucket.transfer:
+        return 'Transfer';
     }
   }
 
@@ -31,6 +38,8 @@ enum BudgetBucket {
         return const Color(0xFF059669); // Green
       case BudgetBucket.income:
         return const Color(0xFF9333EA); // Purple for Income
+      case BudgetBucket.transfer:
+        return const Color(0xFF6B7280); // Grey: not income or spending
     }
   }
 }
@@ -188,8 +197,26 @@ class TransactionCategory {
     _customByName = {for (final c in custom) c.name.toLowerCase(): c};
   }
 
+  /// Category of a general transfer between two accounts. Deliberately
+  /// not in [presets], so it never appears in budget or category pickers.
+  static const transfer = TransactionCategory(
+    name: 'Transfer',
+    icon: '🔁',
+    bucket: BudgetBucket.transfer,
+  );
+
+  /// Category of a transfer that pays a credit card bill.
+  static const cardPayment = TransactionCategory(
+    name: 'Card Payment',
+    icon: '💳',
+    bucket: BudgetBucket.transfer,
+  );
+
   static TransactionCategory getByName(String name) {
     for (final cat in presets) {
+      if (cat.name.toLowerCase() == name.toLowerCase()) return cat;
+    }
+    for (final cat in const [transfer, cardPayment]) {
       if (cat.name.toLowerCase() == name.toLowerCase()) return cat;
     }
     final custom = _customByName[name.toLowerCase()];
@@ -229,6 +256,10 @@ class TransactionModel {
   final bool isRecurring;
   final String refId;
 
+  /// For transfers only: the account the money moved to. [accountId] is
+  /// the account it moved from.
+  final String? toAccountId;
+
   TransactionModel({
     required this.id,
     required this.amount,
@@ -240,7 +271,41 @@ class TransactionModel {
     required this.payee,
     this.isRecurring = false,
     this.refId = '',
+    this.toAccountId,
   });
+
+  bool get isTransfer => bucket == BudgetBucket.transfer;
+
+  /// Counts towards spending: needs, wants or savings. Income and
+  /// transfers do not.
+  bool get isSpending =>
+      bucket == BudgetBucket.needs ||
+      bucket == BudgetBucket.wants ||
+      bucket == BudgetBucket.savings;
+
+  /// Sign shown in lists that are not about one account: '+' for income,
+  /// '' for transfers, '-' for spending.
+  String get amountSign {
+    if (isTransfer) return '';
+    return bucket == BudgetBucket.income ? '+' : '-';
+  }
+
+  /// This transaction's effect on the balance of account [id]: positive
+  /// when it adds money to that account, negative when it takes money out,
+  /// 0 when it does not touch the account.
+  double effectOn(String id) {
+    if (isTransfer) {
+      var effect = 0.0;
+      if (accountId == id) effect -= amount;
+      if (toAccountId == id) effect += amount;
+      return effect;
+    }
+    if (accountId != id) return 0;
+    return bucket == BudgetBucket.income ? amount : -amount;
+  }
+
+  /// True when this transaction moves money in or out of account [id].
+  bool touches(String id) => accountId == id || toAccountId == id;
 
   Map<String, dynamic> toMap() {
     return {
@@ -254,6 +319,7 @@ class TransactionModel {
       'payee': payee,
       'is_recurring': isRecurring ? 1 : 0,
       'ref_id': refId,
+      'to_account_id': toAccountId,
     };
   }
 
@@ -272,6 +338,7 @@ class TransactionModel {
       payee: map['payee'] ?? '',
       isRecurring: map['is_recurring'] == 1,
       refId: map['ref_id'] ?? '',
+      toAccountId: map['to_account_id'] as String?,
     );
   }
 
@@ -290,6 +357,7 @@ class TransactionModel {
       payee: row.payee,
       isRecurring: row.isRecurring,
       refId: row.refId ?? '',
+      toAccountId: row.toAccountId,
     );
   }
 
@@ -305,6 +373,7 @@ class TransactionModel {
       payee: Value(payee),
       isRecurring: Value(isRecurring),
       refId: Value(refId.isEmpty ? null : refId),
+      toAccountId: Value(toAccountId),
       // Saving an item always makes it live again.
       deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),

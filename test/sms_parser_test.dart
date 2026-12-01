@@ -121,6 +121,28 @@ void main() {
       expect(parsed.isCardPayment, isFalse);
     });
 
+    test('the bank side of a card payment is a card payment', () {
+      const sms =
+          'Rs 14,198.00 debited from A/c XX9999 on 30-11-26 towards HDFC '
+          'Bank Credit Card XX5631. Ref 776655443322.';
+      final parsed = SmsParser.parse(sms);
+
+      expect(parsed, isNotNull);
+      expect(parsed!.type, 'debit');
+      expect(parsed.accountLast4, '9999');
+      expect(parsed.isCardPayment, isTrue);
+    });
+
+    test('spending on a credit card is not a card payment', () {
+      const sms =
+          'INR 1,101.00 spent using ICICI Bank Credit Card XX6006 on '
+          '22-Nov-26 on BHARAT FUEL CEN.';
+      final parsed = SmsParser.parse(sms);
+
+      expect(parsed, isNotNull);
+      expect(parsed!.isCardPayment, isFalse);
+    });
+
     test('a refund to a card is a credit but not a card payment', () {
       const sms =
           'Refund of Rs 499.00 credited to your ICICI Bank Card XX6006 '

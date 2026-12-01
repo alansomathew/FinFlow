@@ -16,6 +16,12 @@ enum DuplicateMatch {
   /// +/-5 minutes -- almost certainly the same transaction (the usual
   /// "bank SMS + UPI app SMS" pair).
   duplicate,
+
+  /// Matches a transfer already recorded (same reference, or same amount
+  /// within 2 days on one of its accounts) -- typically the bank's
+  /// "debited towards credit card" SMS after the card payment was saved
+  /// from the card's SMS, or the other way round.
+  recordedTransfer,
 }
 
 /// Duplicate detection, adapted from the SRS composite key (FR-04.3):
@@ -29,6 +35,9 @@ enum DuplicateMatch {
 ///
 /// An unknown account (null/empty, e.g. a UPI-app SMS without card digits)
 /// matches any account.
+///
+/// Recorded transfers are checked separately: the other side of a card
+/// payment often arrives a day later and from the other account.
 class SmsDuplicateDetector {
   static DuplicateMatch check({
     required ParsedSms parsed,
@@ -41,7 +50,26 @@ class SmsDuplicateDetector {
         resolvedAccountId != null && resolvedAccountId.isNotEmpty;
     var result = DuplicateMatch.unique;
 
+    final account = resolvedAccountId;
     for (final tx in existingTransactions) {
+      if (tx.isTransfer) {
+        if (parsed.refId.isNotEmpty && tx.refId == parsed.refId) {
+          return DuplicateMatch.recordedTransfer;
+        }
+        if (!_sameAmount(tx.amount, parsed.amount)) continue;
+        final withinTwoDays =
+            tx.date.difference(smsDate).abs() <= const Duration(days: 2);
+        // With a known account it must be one of the transfer's two
+        // accounts; without one, only an SMS that itself looks like a card
+        // payment is matched, so an unrelated same-amount spend is not.
+        final sameAccount = account != null && account.isNotEmpty
+            ? tx.touches(account)
+            : parsed.isCardPayment;
+        if (withinTwoDays && sameAccount) {
+          return DuplicateMatch.recordedTransfer;
+        }
+        continue;
+      }
       if (parsed.refId.isNotEmpty && tx.refId == parsed.refId) {
         return DuplicateMatch.duplicate;
       }

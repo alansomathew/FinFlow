@@ -661,7 +661,7 @@ class DashboardTab extends ConsumerWidget {
                           ),
                         ),
                         trailing: Text(
-                          '${isDebit ? "-" : "+"}${_formatINR(t.amount)}',
+                          '${t.amountSign}${_formatINR(t.amount)}',
                           style: TextStyle(
                             color: isDebit
                                 ? AppColors.textPrimary

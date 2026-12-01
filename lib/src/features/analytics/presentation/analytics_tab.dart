@@ -592,7 +592,7 @@ class _TopCategoriesCard extends ConsumerWidget {
       data: (txs) {
         final byCategory = <String, double>{};
         for (final t in txs) {
-          if (t.bucket == BudgetBucket.income) continue;
+          if (!t.isSpending) continue;
           byCategory[t.category] = (byCategory[t.category] ?? 0) + t.amount;
         }
         final sorted = byCategory.entries.toList()
@@ -703,6 +703,7 @@ class _MonthlyTrendCard extends ConsumerWidget {
         for (final month in months) {
           double inc = 0, exp = 0;
           for (final t in txs) {
+            if (t.isTransfer) continue;
             if (t.date.year == month.year && t.date.month == month.month) {
               if (t.bucket == BudgetBucket.income) {
                 inc += t.amount;

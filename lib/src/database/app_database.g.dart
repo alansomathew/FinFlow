@@ -935,6 +935,20 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _toAccountIdMeta = const VerificationMeta(
+    'toAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> toAccountId = GeneratedColumn<String>(
+    'to_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id) ON DELETE RESTRICT',
+    ),
+  );
   static const VerificationMeta _currencyMeta = const VerificationMeta(
     'currency',
   );
@@ -994,6 +1008,7 @@ class $TransactionsTable extends Transactions
     payee,
     isRecurring,
     refId,
+    toAccountId,
     currency,
     createdAt,
     updatedAt,
@@ -1077,6 +1092,15 @@ class $TransactionsTable extends Transactions
         refId.isAcceptableOrUnknown(data['ref_id']!, _refIdMeta),
       );
     }
+    if (data.containsKey('to_account_id')) {
+      context.handle(
+        _toAccountIdMeta,
+        toAccountId.isAcceptableOrUnknown(
+          data['to_account_id']!,
+          _toAccountIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('currency')) {
       context.handle(
         _currencyMeta,
@@ -1152,6 +1176,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}ref_id'],
       ),
+      toAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_account_id'],
+      ),
       currency: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
@@ -1190,6 +1218,10 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String payee;
   final bool isRecurring;
   final String? refId;
+
+  /// Set only for transfers (bucket 'transfer'): the account the money
+  /// moved *to*. [accountId] is the account it moved *from*.
+  final String? toAccountId;
   final String currency;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1205,6 +1237,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     required this.payee,
     required this.isRecurring,
     this.refId,
+    this.toAccountId,
     required this.currency,
     required this.createdAt,
     required this.updatedAt,
@@ -1231,6 +1264,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     if (!nullToAbsent || refId != null) {
       map['ref_id'] = Variable<String>(refId);
     }
+    if (!nullToAbsent || toAccountId != null) {
+      map['to_account_id'] = Variable<String>(toAccountId);
+    }
     map['currency'] = Variable<String>(currency);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -1254,6 +1290,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       refId: refId == null && nullToAbsent
           ? const Value.absent()
           : Value(refId),
+      toAccountId: toAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toAccountId),
       currency: Value(currency),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -1279,6 +1318,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       payee: serializer.fromJson<String>(json['payee']),
       isRecurring: serializer.fromJson<bool>(json['isRecurring']),
       refId: serializer.fromJson<String?>(json['refId']),
+      toAccountId: serializer.fromJson<String?>(json['toAccountId']),
       currency: serializer.fromJson<String>(json['currency']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1299,6 +1339,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'payee': serializer.toJson<String>(payee),
       'isRecurring': serializer.toJson<bool>(isRecurring),
       'refId': serializer.toJson<String?>(refId),
+      'toAccountId': serializer.toJson<String?>(toAccountId),
       'currency': serializer.toJson<String>(currency),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -1317,6 +1358,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     String? payee,
     bool? isRecurring,
     Value<String?> refId = const Value.absent(),
+    Value<String?> toAccountId = const Value.absent(),
     String? currency,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -1332,6 +1374,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     payee: payee ?? this.payee,
     isRecurring: isRecurring ?? this.isRecurring,
     refId: refId.present ? refId.value : this.refId,
+    toAccountId: toAccountId.present ? toAccountId.value : this.toAccountId,
     currency: currency ?? this.currency,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1351,6 +1394,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ? data.isRecurring.value
           : this.isRecurring,
       refId: data.refId.present ? data.refId.value : this.refId,
+      toAccountId: data.toAccountId.present
+          ? data.toAccountId.value
+          : this.toAccountId,
       currency: data.currency.present ? data.currency.value : this.currency,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1371,6 +1417,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('payee: $payee, ')
           ..write('isRecurring: $isRecurring, ')
           ..write('refId: $refId, ')
+          ..write('toAccountId: $toAccountId, ')
           ..write('currency: $currency, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1391,6 +1438,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     payee,
     isRecurring,
     refId,
+    toAccountId,
     currency,
     createdAt,
     updatedAt,
@@ -1410,6 +1458,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.payee == this.payee &&
           other.isRecurring == this.isRecurring &&
           other.refId == this.refId &&
+          other.toAccountId == this.toAccountId &&
           other.currency == this.currency &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -1427,6 +1476,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String> payee;
   final Value<bool> isRecurring;
   final Value<String?> refId;
+  final Value<String?> toAccountId;
   final Value<String> currency;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1443,6 +1493,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.payee = const Value.absent(),
     this.isRecurring = const Value.absent(),
     this.refId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
     this.currency = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1460,6 +1511,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     required String payee,
     this.isRecurring = const Value.absent(),
     this.refId = const Value.absent(),
+    this.toAccountId = const Value.absent(),
     this.currency = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1483,6 +1535,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? payee,
     Expression<bool>? isRecurring,
     Expression<String>? refId,
+    Expression<String>? toAccountId,
     Expression<String>? currency,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1500,6 +1553,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (payee != null) 'payee': payee,
       if (isRecurring != null) 'is_recurring': isRecurring,
       if (refId != null) 'ref_id': refId,
+      if (toAccountId != null) 'to_account_id': toAccountId,
       if (currency != null) 'currency': currency,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1519,6 +1573,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<String>? payee,
     Value<bool>? isRecurring,
     Value<String?>? refId,
+    Value<String?>? toAccountId,
     Value<String>? currency,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1536,6 +1591,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       payee: payee ?? this.payee,
       isRecurring: isRecurring ?? this.isRecurring,
       refId: refId ?? this.refId,
+      toAccountId: toAccountId ?? this.toAccountId,
       currency: currency ?? this.currency,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1579,6 +1635,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (refId.present) {
       map['ref_id'] = Variable<String>(refId.value);
     }
+    if (toAccountId.present) {
+      map['to_account_id'] = Variable<String>(toAccountId.value);
+    }
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
     }
@@ -1610,6 +1669,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('payee: $payee, ')
           ..write('isRecurring: $isRecurring, ')
           ..write('refId: $refId, ')
+          ..write('toAccountId: $toAccountId, ')
           ..write('currency: $currency, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -7215,24 +7275,6 @@ final class $$AccountsTableReferences
     extends BaseReferences<_$AppDatabase, $AccountsTable, Account> {
   $$AccountsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static MultiTypedResultKey<$TransactionsTable, List<Transaction>>
-  _transactionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.transactions,
-    aliasName: 'accounts__id__transactions__account_id',
-  );
-
-  $$TransactionsTableProcessedTableManager get transactionsRefs {
-    final manager = $$TransactionsTableTableManager(
-      $_db,
-      $_db.transactions,
-    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_transactionsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
   static MultiTypedResultKey<$LoansTable, List<Loan>> _loansRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -7370,31 +7412,6 @@ class $$AccountsTableFilterComposer
     column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  Expression<bool> transactionsRefs(
-    Expression<bool> Function($$TransactionsTableFilterComposer f) f,
-  ) {
-    final $$TransactionsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactions,
-      getReferencedColumn: (t) => t.accountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableFilterComposer(
-            $db: $db,
-            $table: $db.transactions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 
   Expression<bool> loansRefs(
     Expression<bool> Function($$LoansTableFilterComposer f) f,
@@ -7611,31 +7628,6 @@ class $$AccountsTableAnnotationComposer
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
-  Expression<T> transactionsRefs<T extends Object>(
-    Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
-  ) {
-    final $$TransactionsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.transactions,
-      getReferencedColumn: (t) => t.accountId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$TransactionsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.transactions,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> loansRefs<T extends Object>(
     Expression<T> Function($$LoansTableAnnotationComposer a) f,
   ) {
@@ -7726,7 +7718,6 @@ class $$AccountsTableTableManager
           (Account, $$AccountsTableReferences),
           Account,
           PrefetchHooks Function({
-            bool transactionsRefs,
             bool loansRefs,
             bool recurringRulesRefs,
             bool goalsRefs,
@@ -7821,7 +7812,6 @@ class $$AccountsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
-                transactionsRefs = false,
                 loansRefs = false,
                 recurringRulesRefs = false,
                 goalsRefs = false,
@@ -7829,7 +7819,6 @@ class $$AccountsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (transactionsRefs) db.transactions,
                     if (loansRefs) db.loans,
                     if (recurringRulesRefs) db.recurringRules,
                     if (goalsRefs) db.goals,
@@ -7837,27 +7826,6 @@ class $$AccountsTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (transactionsRefs)
-                        await $_getPrefetchedData<
-                          Account,
-                          $AccountsTable,
-                          Transaction
-                        >(
-                          currentTable: table,
-                          referencedTable: $$AccountsTableReferences
-                              ._transactionsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$AccountsTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).transactionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.accountId == item.id,
-                              ),
-                          typedResults: items,
-                        ),
                       if (loansRefs)
                         await $_getPrefetchedData<
                           Account,
@@ -7942,7 +7910,6 @@ typedef $$AccountsTableProcessedTableManager =
       (Account, $$AccountsTableReferences),
       Account,
       PrefetchHooks Function({
-        bool transactionsRefs,
         bool loansRefs,
         bool recurringRulesRefs,
         bool goalsRefs,
@@ -7960,6 +7927,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       required String payee,
       Value<bool> isRecurring,
       Value<String?> refId,
+      Value<String?> toAccountId,
       Value<String> currency,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -7978,6 +7946,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> payee,
       Value<bool> isRecurring,
       Value<String?> refId,
+      Value<String?> toAccountId,
       Value<String> currency,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -8000,6 +7969,23 @@ final class $$TransactionsTableReferences
       $_db.accounts,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $AccountsTable _toAccountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('transactions__to_account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager? get toAccountId {
+    final $_column = $_itemColumn<String>('to_account_id');
+    if ($_column == null) return null;
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_toAccountIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -8086,6 +8072,29 @@ class $$TransactionsTableFilterComposer
     final $$AccountsTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$AccountsTableFilterComposer get toAccountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toAccountId,
       referencedTable: $db.accounts,
       getReferencedColumn: (t) => t.id,
       builder:
@@ -8202,6 +8211,29 @@ class $$TransactionsTableOrderingComposer
     );
     return composer;
   }
+
+  $$AccountsTableOrderingComposer get toAccountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransactionsTableAnnotationComposer
@@ -8276,6 +8308,29 @@ class $$TransactionsTableAnnotationComposer
     );
     return composer;
   }
+
+  $$AccountsTableAnnotationComposer get toAccountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toAccountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$TransactionsTableTableManager
@@ -8291,7 +8346,7 @@ class $$TransactionsTableTableManager
           $$TransactionsTableUpdateCompanionBuilder,
           (Transaction, $$TransactionsTableReferences),
           Transaction,
-          PrefetchHooks Function({bool accountId})
+          PrefetchHooks Function({bool accountId, bool toAccountId})
         > {
   $$TransactionsTableTableManager(_$AppDatabase db, $TransactionsTable table)
     : super(
@@ -8316,6 +8371,7 @@ class $$TransactionsTableTableManager
                 Value<String> payee = const Value.absent(),
                 Value<bool> isRecurring = const Value.absent(),
                 Value<String?> refId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -8332,6 +8388,7 @@ class $$TransactionsTableTableManager
                 payee: payee,
                 isRecurring: isRecurring,
                 refId: refId,
+                toAccountId: toAccountId,
                 currency: currency,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -8350,6 +8407,7 @@ class $$TransactionsTableTableManager
                 required String payee,
                 Value<bool> isRecurring = const Value.absent(),
                 Value<String?> refId = const Value.absent(),
+                Value<String?> toAccountId = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -8366,6 +8424,7 @@ class $$TransactionsTableTableManager
                 payee: payee,
                 isRecurring: isRecurring,
                 refId: refId,
+                toAccountId: toAccountId,
                 currency: currency,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -8380,7 +8439,7 @@ class $$TransactionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({accountId = false}) {
+          prefetchHooksCallback: ({accountId = false, toAccountId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -8413,6 +8472,19 @@ class $$TransactionsTableTableManager
                               )
                               as T;
                     }
+                    if (toAccountId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.toAccountId,
+                                referencedTable: $$TransactionsTableReferences
+                                    ._toAccountIdTable(db),
+                                referencedColumn: $$TransactionsTableReferences
+                                    ._toAccountIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
 
                     return state;
                   },
@@ -8437,7 +8509,7 @@ typedef $$TransactionsTableProcessedTableManager =
       $$TransactionsTableUpdateCompanionBuilder,
       (Transaction, $$TransactionsTableReferences),
       Transaction,
-      PrefetchHooks Function({bool accountId})
+      PrefetchHooks Function({bool accountId, bool toAccountId})
     >;
 typedef $$BudgetsTableCreateCompanionBuilder =
     BudgetsCompanion Function({

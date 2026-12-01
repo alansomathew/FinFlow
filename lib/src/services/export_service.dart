@@ -97,7 +97,6 @@ class ExportService {
                       ],
                     ),
                     ...pageRows.map((t) {
-                      final isDebit = t.bucket != BudgetBucket.income;
                       return pw.TableRow(
                         children: [
                           _pdfCell(dateFormat.format(t.date)),
@@ -106,7 +105,7 @@ class ExportService {
                           ),
                           _pdfCell(t.bucket.displayName),
                           _pdfCell(
-                            '${isDebit ? '-' : '+'}${currency.format(t.amount)}',
+                            '${t.amountSign}${currency.format(t.amount)}',
                             alignRight: true,
                           ),
                         ],

@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -119,10 +119,15 @@ class AppDatabase extends _$AppDatabase {
         // includes every transaction, so the opening balance is that
         // minus the net of the account's transactions.
         await m.addColumn(accounts, accounts.openingBalance);
-        await backfillOpeningBalances();
+        // Transfers (and their to_account_id column) only exist from v16.
+        await backfillOpeningBalances(includeTransfers: false);
       }
       if (from < 15) {
+        // The v15 rebuild creates transactions with the current schema, so
+        // it already includes v16's to_account_id (see newColumns there).
         await _migrateMoneyToPaise(m);
+      } else if (from < 16) {
+        await m.addColumn(transactions, transactions.toAccountId);
       }
     },
     beforeOpen: (details) async {
@@ -131,16 +136,26 @@ class AppDatabase extends _$AppDatabase {
   );
 
   /// Sets each account's opening balance to its stored balance minus the
-  /// net of its transactions (income adds, everything else subtracts).
+  /// net of its transactions (income adds, everything else subtracts, and
+  /// a transfer adds to its to-account).
   /// Used by the v14 migration and after seeding demo data, where the
   /// stored balance is the intended *current* balance.
-  Future<void> backfillOpeningBalances() {
+  Future<void> backfillOpeningBalances({bool includeTransfers = true}) {
+    // Money a transfer moved *into* each account. Left out while upgrading
+    // from before v16, when the to_account_id column does not exist yet.
+    final transfersIn = includeTransfers
+        ? ''' - COALESCE((
+        SELECT SUM(t.amount)
+        FROM transactions t
+        WHERE t.to_account_id = accounts.id AND t.deleted_at IS NULL
+      ), 0)'''
+        : '';
     return customStatement('''
       UPDATE accounts SET opening_balance = balance - COALESCE((
         SELECT SUM(CASE WHEN t.bucket = 'income' THEN t.amount ELSE -t.amount END)
         FROM transactions t
         WHERE t.account_id = accounts.id AND t.deleted_at IS NULL
-      ), 0)
+      ), 0)$transfersIn
     ''');
   }
 
@@ -180,6 +195,8 @@ class AppDatabase extends _$AppDatabase {
       TableMigration(
         transactions,
         columnTransformer: {transactions.amount: paise('amount')},
+        // Columns added after v15 do not exist in the old table yet.
+        newColumns: [transactions.toAccountId],
       ),
     );
     await m.alterTable(

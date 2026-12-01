@@ -7,7 +7,6 @@ import '../../../database/soft_delete.dart';
 import '../../../utils/month_key.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
-import '../../transactions/domain/transaction.dart';
 
 class BudgetModel {
   final String category;
@@ -137,8 +136,8 @@ class BudgetRepository {
         .getTransactions();
     final spentByCategory = <String, double>{};
     for (final tx in transactions) {
-      if (tx.bucket == BudgetBucket.income) {
-        continue; // budgets track spending, not income
+      if (!tx.isSpending) {
+        continue; // budgets track spending, not income or transfers
       }
       if (monthKeyOf(tx.date) != targetMonth) continue;
       spentByCategory[tx.category] =

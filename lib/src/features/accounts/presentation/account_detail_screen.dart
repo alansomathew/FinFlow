@@ -157,7 +157,7 @@ class AccountDetailScreen extends ConsumerWidget {
     final transactionsAsync = ref.watch(transactionListProvider);
     final linkedTransactions =
         transactionsAsync.valueOrNull
-            ?.where((t) => t.accountId == current.id)
+            ?.where((t) => t.touches(current.id))
             .toList()
           ?..sort((a, b) => b.date.compareTo(a.date));
 
@@ -457,7 +457,10 @@ class AccountDetailScreen extends ConsumerWidget {
             else
               ...linkedTransactions.map((t) {
                 final category = TransactionCategory.getByName(t.category);
-                final isDebit = t.bucket != BudgetBucket.income;
+                // Signed by its effect on *this* account, so a card bill
+                // payment shows as money in on the card and out on the bank.
+                final effect = t.effectOn(current.id);
+                final isDebit = effect < 0;
                 return Card(
                   color: colors.cardBg,
                   margin: const EdgeInsets.only(bottom: 8),

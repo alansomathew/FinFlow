@@ -37,6 +37,11 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   bool _isRecurring = false;
   String _frequency = 'monthly';
 
+  /// Transfer mode: money moves from [_selectedAccount] to [_toAccount];
+  /// no category, and it counts as neither income nor spending.
+  late bool _isTransfer;
+  AccountModel? _toAccount;
+
   bool get _isEditing => widget.existing != null;
 
   @override
@@ -52,6 +57,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ? TransactionCategory.getByName(existing.category)
         : TransactionCategory.presets.first;
     _selectedDate = existing?.date ?? DateTime.now();
+    _isTransfer = existing?.isTransfer ?? false;
   }
 
   @override
@@ -114,15 +120,34 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
 
     final amount = double.parse(_amountController.text);
 
+    final toAccount = _toAccount;
+    if (_isTransfer && (toAccount == null || toAccount == _selectedAccount)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pick two different accounts')),
+      );
+      return;
+    }
+    final category = !_isTransfer
+        ? _selectedCategory
+        : toAccount!.type == 'credit_card'
+        ? TransactionCategory.cardPayment
+        : TransactionCategory.transfer;
+    final enteredPayee = _payeeController.text.trim();
+    final payee = enteredPayee.isNotEmpty || !_isTransfer
+        ? enteredPayee
+        : 'Transfer to ${toAccount!.name}';
+    final toAccountId = _isTransfer ? toAccount!.id : null;
+
     if (_isEditing) {
       final updated = TransactionModel(
         id: widget.existing!.id,
         amount: amount,
-        category: _selectedCategory.name,
-        bucket: _selectedCategory.bucket,
+        category: category.name,
+        bucket: category.bucket,
         accountId: _selectedAccount!.id,
+        toAccountId: toAccountId,
         date: _selectedDate,
-        payee: _payeeController.text.trim(),
+        payee: payee,
         note: _noteController.text.trim(),
         isRecurring: widget.existing!.isRecurring,
         refId: widget.existing!.refId,
@@ -135,18 +160,19 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       final tx = TransactionModel(
         id: const Uuid().v4(),
         amount: amount,
-        category: _selectedCategory.name,
-        bucket: _selectedCategory.bucket,
+        category: category.name,
+        bucket: category.bucket,
         accountId: _selectedAccount!.id,
+        toAccountId: toAccountId,
         date: _selectedDate,
-        payee: _payeeController.text.trim(),
+        payee: payee,
         note: _noteController.text.trim(),
         isRecurring: _isRecurring,
       );
       await ref.read(transactionListProvider.notifier).add(tx);
       await ref.read(accountListProvider.notifier).refresh();
 
-      if (_isRecurring) {
+      if (_isRecurring && !_isTransfer) {
         final recurringRepo = ref.read(recurringRepositoryProvider);
         if (await recurringRepo.canAddRule()) {
           await recurringRepo.addRule(
@@ -221,6 +247,27 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   ),
                   AppSizes.h16,
 
+                  if (!_isEditing) ...[
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(
+                          value: false,
+                          label: Text('Income / Expense'),
+                          icon: Icon(Icons.receipt_long_rounded),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          label: Text('Transfer'),
+                          icon: Icon(Icons.swap_horiz_rounded),
+                        ),
+                      ],
+                      selected: {_isTransfer},
+                      onSelectionChanged: (selection) =>
+                          setState(() => _isTransfer = selection.first),
+                    ),
+                    AppSizes.h16,
+                  ],
+
                   // Amount Field
                   TextFormField(
                     controller: _amountController,
@@ -269,7 +316,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     controller: _payeeController,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
-                      labelText: 'Payee / Merchant',
+                      labelText: _isTransfer
+                          ? 'Description (optional)'
+                          : 'Payee / Merchant',
                       labelStyle: TextStyle(color: colors.textSecondary),
                       fillColor: colors.cardBg,
                       filled: true,
@@ -283,7 +332,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                       ),
                     ),
                     validator: (val) =>
-                        val == null || val.isEmpty ? 'Enter payee' : null,
+                        !_isTransfer && (val == null || val.isEmpty)
+                        ? 'Enter payee'
+                        : null,
                   ),
                   AppSizes.h12,
 
@@ -303,8 +354,14 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               orElse: () => accounts.first,
                             )
                           : accounts.first;
+                      _toAccount ??= accounts.firstWhere(
+                        (a) => _isEditing
+                            ? a.id == widget.existing!.toAccountId
+                            : a != _selectedAccount,
+                        orElse: () => accounts.last,
+                      );
 
-                      return Container(
+                      final fromPicker = Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         decoration: BoxDecoration(
                           color: colors.cardBg,
@@ -317,7 +374,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                           dropdownColor: colors.surface,
                           decoration: InputDecoration(
                             border: InputBorder.none,
-                            labelText: 'Debit/Credit Account',
+                            labelText: _isTransfer
+                                ? 'From account'
+                                : 'Debit/Credit Account',
                             labelStyle: TextStyle(color: colors.textSecondary),
                           ),
                           style: const TextStyle(color: Colors.white),
@@ -336,6 +395,45 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                           },
                         ),
                       );
+                      if (!_isTransfer) return fromPicker;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          fromPicker,
+                          AppSizes.h12,
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: colors.cardBg,
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
+                              ),
+                            ),
+                            child: DropdownButtonFormField<AccountModel>(
+                              initialValue: _toAccount,
+                              dropdownColor: colors.surface,
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                labelText: 'To account',
+                                labelStyle: TextStyle(
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                              style: const TextStyle(color: Colors.white),
+                              items: accounts.map((acc) {
+                                return DropdownMenuItem<AccountModel>(
+                                  value: acc,
+                                  child: Text(acc.name),
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                setState(() => _toAccount = val);
+                              },
+                            ),
+                          ),
+                        ],
+                      );
                     },
                     loading: () =>
                         const Center(child: CircularProgressIndicator()),
@@ -343,56 +441,57 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   ),
                   AppSizes.h12,
 
-                  // Category Selector Dropdown
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: colors.cardBg,
-                      borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-                    ),
-                    child: DropdownButtonFormField<TransactionCategory>(
-                      // _selectedCategory can be a non-preset category for
-                      // a transaction whose stored category name doesn't
-                      // match any preset (e.g. an older SMS-imported
-                      // transaction from before category confirmation was
-                      // added) -- TransactionCategory.getByName() always
-                      // succeeds via a fallback, so the dropdown's value
-                      // must include that fallback instance too, or this
-                      // throws "There should be exactly one item with
-                      // [DropdownButton]'s value" since it wouldn't appear
-                      // in a preset-only items list at all.
-                      initialValue: _selectedCategory,
-                      dropdownColor: colors.surface,
-                      decoration: InputDecoration(
-                        border: InputBorder.none,
-                        labelText: 'Category & Bucket',
-                        labelStyle: TextStyle(color: colors.textSecondary),
+                  // Category Selector Dropdown (not for transfers)
+                  if (!_isTransfer)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: colors.cardBg,
+                        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
                       ),
-                      style: const TextStyle(color: Colors.white),
-                      items:
-                          [
-                            ...TransactionCategory.presets,
-                            if (!TransactionCategory.presets.any(
-                              (c) => c.name == _selectedCategory.name,
-                            ))
-                              _selectedCategory,
-                          ].map((cat) {
-                            return DropdownMenuItem<TransactionCategory>(
-                              value: cat,
-                              child: Text(
-                                '${cat.icon} ${cat.name} (${cat.bucket.displayName})',
-                              ),
-                            );
-                          }).toList(),
-                      onChanged: (val) {
-                        if (val != null) {
-                          setState(() {
-                            _selectedCategory = val;
-                          });
-                        }
-                      },
+                      child: DropdownButtonFormField<TransactionCategory>(
+                        // _selectedCategory can be a non-preset category for
+                        // a transaction whose stored category name doesn't
+                        // match any preset (e.g. an older SMS-imported
+                        // transaction from before category confirmation was
+                        // added) -- TransactionCategory.getByName() always
+                        // succeeds via a fallback, so the dropdown's value
+                        // must include that fallback instance too, or this
+                        // throws "There should be exactly one item with
+                        // [DropdownButton]'s value" since it wouldn't appear
+                        // in a preset-only items list at all.
+                        initialValue: _selectedCategory,
+                        dropdownColor: colors.surface,
+                        decoration: InputDecoration(
+                          border: InputBorder.none,
+                          labelText: 'Category & Bucket',
+                          labelStyle: TextStyle(color: colors.textSecondary),
+                        ),
+                        style: const TextStyle(color: Colors.white),
+                        items:
+                            [
+                              ...TransactionCategory.presets,
+                              if (!TransactionCategory.presets.any(
+                                (c) => c.name == _selectedCategory.name,
+                              ))
+                                _selectedCategory,
+                            ].map((cat) {
+                              return DropdownMenuItem<TransactionCategory>(
+                                value: cat,
+                                child: Text(
+                                  '${cat.icon} ${cat.name} (${cat.bucket.displayName})',
+                                ),
+                              );
+                            }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() {
+                              _selectedCategory = val;
+                            });
+                          }
+                        },
+                      ),
                     ),
-                  ),
                   AppSizes.h12,
 
                   // Date Picker
@@ -445,7 +544,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     ),
                   ),
 
-                  if (!_isEditing) ...[
+                  if (!_isEditing && !_isTransfer) ...[
                     AppSizes.h12,
                     Material(
                       // Material, not Container/DecoratedBox: SwitchListTile

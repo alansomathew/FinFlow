@@ -321,7 +321,7 @@ class _TransactionsTabState extends ConsumerState<TransactionsTab> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           trailing: Text(
-                            '${isDebit ? "-" : "+"}${_formatCurrency(t.amount)}',
+                            '${t.amountSign}${_formatCurrency(t.amount)}',
                             style: TextStyle(
                               color: isDebit
                                   ? colors.textPrimary

@@ -10,6 +10,7 @@ import '../../../utils/sms_parser.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
+import '../../transactions/presentation/transfer_accounts_dialog.dart';
 import '../data/sms_device_service.dart';
 import '../data/sms_repository.dart';
 import '../domain/sms_duplicate_detector.dart';
@@ -307,6 +308,10 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
       accounts,
       parsed.accountLast4,
     );
+    if (parsed.isCardPayment) {
+      await _recordCardPayment(sms, parsed, accounts, bestGuessAccount);
+      return;
+    }
     final defaultCategory = TransactionCategory.getByName(parsed.payee);
     final choice = await _pickCategoryAndAccount(
       defaultCategory,
@@ -322,6 +327,92 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
       category: choice.category,
       account: choice.account,
     );
+    await ref.read(accountListProvider.notifier).refresh();
+    if (!mounted) return;
+    await _refresh();
+  }
+
+  /// A card bill payment is a transfer: money leaves a bank account and the
+  /// card's outstanding goes down. The SMS names one side (the card, for
+  /// the card's "payment received" SMS; the bank, for the bank's "debited
+  /// towards credit card" SMS) and the user confirms both.
+  Future<void> _recordCardPayment(
+    SmsInboxData sms,
+    ParsedSms parsed,
+    List<AccountModel> accounts,
+    AccountModel? matched,
+  ) async {
+    if (accounts.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Add both the paying bank account and the credit card first.',
+          ),
+        ),
+      );
+      return;
+    }
+    final fromCardSms = parsed.type == 'credit';
+    final cards = accounts.where((a) => a.type == 'credit_card').toList();
+
+    // The card being paid: matched from the card's SMS, else the first card.
+    final card =
+        (fromCardSms ? matched : null) ??
+        (cards.isNotEmpty ? cards.first : null);
+
+    // Paying account: matched from the bank's SMS, else whichever account
+    // paid this card last time, else the first account that is not a card.
+    AccountModel? payer = fromCardSms ? null : matched;
+    if (payer == null && card != null) {
+      final existing = await ref
+          .read(transactionRepositoryProvider)
+          .getTransactions();
+      TransactionModel? last;
+      for (final t in existing) {
+        if (!t.isTransfer || t.toAccountId != card.id) continue;
+        if (last == null || t.date.isAfter(last.date)) last = t;
+      }
+      final lastPayerId = last?.accountId;
+      payer = accounts.where((a) => a.id == lastPayerId).firstOrNull;
+    }
+    final paidFrom =
+        payer ??
+        accounts.firstWhere(
+          (a) => a.type != 'credit_card',
+          orElse: () => accounts.first,
+        );
+    final paidTo =
+        card ??
+        accounts.firstWhere((a) => a != paidFrom, orElse: () => accounts.last);
+
+    if (!mounted) return;
+    final choice = await showTransferAccountsDialog(
+      context,
+      title: 'Record card payment',
+      subtitle: '₹${parsed.amount.toStringAsFixed(2)} credit card bill payment',
+      accounts: accounts,
+      from: paidFrom,
+      to: paidTo,
+    );
+    if (!mounted || choice == null) return;
+
+    await ref
+        .read(transactionListProvider.notifier)
+        .add(
+          TransactionModel(
+            id: const Uuid().v4(),
+            amount: parsed.amount,
+            category: TransactionCategory.cardPayment.name,
+            bucket: BudgetBucket.transfer,
+            accountId: choice.from.id,
+            toAccountId: choice.to.id,
+            date: sms.date,
+            payee: 'Card bill payment',
+            note: 'Auto-parsed from SMS alert',
+            refId: parsed.refId,
+          ),
+        );
+    await ref.read(smsRepositoryProvider).markParsed(sms.id);
     await ref.read(accountListProvider.notifier).refresh();
     if (!mounted) return;
     await _refresh();
@@ -549,13 +640,19 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (parsed.isCardPayment)
+                        if (parsed.isCardPayment &&
+                            _matches[sms.id] != DuplicateMatch.recordedTransfer)
                           _duplicateNote(
-                            'Credit card bill payment: not income. FinFlow '
-                            "can't record transfers yet, so Skip it for now "
-                            'to keep your income totals right.',
+                            'Credit card bill payment: it will be recorded '
+                            'as a transfer from your bank to the card, not '
+                            'as income or spending.',
                           ),
-                        if (_matches[sms.id] == DuplicateMatch.duplicate)
+                        if (_matches[sms.id] == DuplicateMatch.recordedTransfer)
+                          _duplicateNote(
+                            'Already recorded as a card payment or transfer. '
+                            'Skip it.',
+                          )
+                        else if (_matches[sms.id] == DuplicateMatch.duplicate)
                           _duplicateNote(
                             'Looks already recorded: same reference, or the '
                             'same amount and account within 5 minutes. Skip '
@@ -608,9 +705,11 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
                                 ),
                               ),
                             ),
-                            child: const Text(
-                              'Add',
-                              style: TextStyle(
+                            child: Text(
+                              parsed != null && parsed.isCardPayment
+                                  ? 'Record card payment'
+                                  : 'Add',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 11,
                               ),

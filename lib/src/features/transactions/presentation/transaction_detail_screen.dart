@@ -84,6 +84,13 @@ class TransactionDetailScreen extends ConsumerWidget {
             .firstOrNull
             ?.name ??
         'Closed Account';
+    final toAccountName = current.toAccountId == null
+        ? ''
+        : accountsAsync.valueOrNull
+                  ?.where((a) => a.id == current.toAccountId)
+                  .firstOrNull
+                  ?.name ??
+              'Closed Account';
 
     final category = TransactionCategory.getByName(current.category);
     final isDebit = current.bucket != BudgetBucket.income;
@@ -133,7 +140,7 @@ class TransactionDetailScreen extends ConsumerWidget {
                   ),
                   AppSizes.h12,
                   Text(
-                    '${isDebit ? "-" : "+"}${currency.format(current.amount)}',
+                    '${current.amountSign}${currency.format(current.amount)}',
                     style: TextStyle(
                       color: isDebit ? colors.textPrimary : colors.success,
                       fontSize: 30,
@@ -165,9 +172,17 @@ class TransactionDetailScreen extends ConsumerWidget {
                   Divider(color: colors.border, height: 1),
                   _DetailRow(
                     icon: Icons.account_balance_wallet_rounded,
-                    label: 'Account',
+                    label: current.isTransfer ? 'From' : 'Account',
                     value: accountName,
                   ),
+                  if (current.isTransfer) ...[
+                    Divider(color: colors.border, height: 1),
+                    _DetailRow(
+                      icon: Icons.call_received_rounded,
+                      label: 'To',
+                      value: toAccountName,
+                    ),
+                  ],
                   Divider(color: colors.border, height: 1),
                   _DetailRow(
                     icon: Icons.calendar_month_rounded,

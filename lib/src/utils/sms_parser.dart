@@ -8,9 +8,10 @@ class ParsedSms {
   final String refId;
   final int confidenceScore;
 
-  /// A payment *to* a credit card ("Payment of Rs X received on your
-  /// Credit Card"). It is a credit to the card, but not income: the money
-  /// came from the user's own bank account, so it is a transfer.
+  /// A credit card bill payment, seen from the card ("Payment of Rs X
+  /// received on your Credit Card", [type] 'credit') or from the paying
+  /// bank ("debited towards Credit Card", [type] 'debit'). Either way it is
+  /// a transfer between the user's own accounts, not income or spending.
   final bool isCardPayment;
 
   ParsedSms({
@@ -143,15 +144,25 @@ class SmsParser {
       final merchantMatch =
           datedMerchantRegex.firstMatch(text) ?? merchantRegex.firstMatch(text);
 
-      // 6. Credit card bill payment: a credit that mentions both a card and
-      // a payment, and is not a refund, reversal or cashback.
-      final isCardPayment =
-          type == 'credit' &&
-          text.contains('CARD') &&
-          text.contains('PAYMENT') &&
+      // 6. Credit card bill payment, from either side:
+      // - the card's SMS: a credit mentioning a card and a payment
+      //   ("Payment of Rs X received on your Credit Card XX6006");
+      // - the bank's SMS: a debit towards a credit card ("Rs X debited from
+      //   A/c XX9999 towards HDFC Credit Card"), but not card spending.
+      // Refunds, reversals and cashback are never card payments.
+      final notRefund =
           !text.contains('REFUND') &&
           !text.contains('REVERSAL') &&
           !text.contains('CASHBACK');
+      final cardSide =
+          type == 'credit' && text.contains('CARD') && text.contains('PAYMENT');
+      final bankSide =
+          type == 'debit' &&
+          (text.contains('CREDIT CARD') || text.contains('CC PAYMENT')) &&
+          (text.contains('PAYMENT') || text.contains('TOWARDS')) &&
+          !text.contains('SPENT') &&
+          !text.contains('USING');
+      final isCardPayment = notRefund && (cardSide || bankSide);
       if (isCardPayment) confidence += 20;
 
       if (merchantMatch != null) {
