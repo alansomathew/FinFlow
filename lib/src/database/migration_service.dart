@@ -27,18 +27,30 @@ class MigrationService {
       final accounts = (await db.select(db.accounts).get())
           .map(AccountModel.fromRow)
           .toList();
-      final transactions = (await db.select(db.transactions).get())
-          .map(TransactionModel.fromRow)
-          .toList();
-      final budgets = (await db.select(db.budgets).get())
-          .map(BudgetModel.fromRow)
-          .toList();
-      final loans = (await db.select(db.loans).get())
-          .map(LoanModel.fromRow)
-          .toList();
-      final investments = (await db.select(db.investments).get())
-          .map(InvestmentModel.fromRow)
-          .toList();
+      final transactions =
+          (await (db.select(
+                db.transactions,
+              )..where((t) => t.deletedAt.isNull())).get())
+              .map(TransactionModel.fromRow)
+              .toList();
+      final budgets =
+          (await (db.select(
+                db.budgets,
+              )..where((t) => t.deletedAt.isNull())).get())
+              .map(BudgetModel.fromRow)
+              .toList();
+      final loans =
+          (await (db.select(
+                db.loans,
+              )..where((t) => t.deletedAt.isNull())).get())
+              .map(LoanModel.fromRow)
+              .toList();
+      final investments =
+          (await (db.select(
+                db.investments,
+              )..where((t) => t.deletedAt.isNull())).get())
+              .map(InvestmentModel.fromRow)
+              .toList();
       final sms = await db.select(db.smsInbox).get();
 
       debugPrint(

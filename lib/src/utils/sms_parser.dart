@@ -8,6 +8,11 @@ class ParsedSms {
   final String refId;
   final int confidenceScore;
 
+  /// A payment *to* a credit card ("Payment of Rs X received on your
+  /// Credit Card"). It is a credit to the card, but not income: the money
+  /// came from the user's own bank account, so it is a transfer.
+  final bool isCardPayment;
+
   ParsedSms({
     required this.amount,
     required this.accountLast4,
@@ -15,6 +20,7 @@ class ParsedSms {
     required this.type,
     required this.refId,
     required this.confidenceScore,
+    this.isCardPayment = false,
   });
 
   Map<String, dynamic> toMap() {
@@ -25,6 +31,7 @@ class ParsedSms {
       'type': type,
       'refId': refId,
       'confidenceScore': confidenceScore,
+      'isCardPayment': isCardPayment,
     };
   }
 }
@@ -96,7 +103,13 @@ class SmsParser {
         r'(?:A/C|CARD|ACC|ACCOUNT)\s*(?:XX|X)*(\d{4})',
         caseSensitive: false,
       );
-      final accountMatch = accountRegex.firstMatch(text);
+      // "card ending 5631" (HDFC card alerts) has no A/C or XX before it.
+      final endingRegex = RegExp(
+        r'\bENDING\s+(?:IN\s+|WITH\s+)?[X*]*(\d{4})',
+        caseSensitive: false,
+      );
+      final accountMatch =
+          accountRegex.firstMatch(text) ?? endingRegex.firstMatch(text);
       if (accountMatch != null) {
         accountLast4 = accountMatch.group(1) ?? '0000';
         confidence += 25;
@@ -104,7 +117,7 @@ class SmsParser {
 
       // 4. Parse Ref / UPI ID
       final refRegex = RegExp(
-        r'(?:REF|REF\s*NO|UPI|TXN|TXN\s*ID)[:\s]*([\w\d]{6,16})',
+        r'(?:REF|REF\s*NO|UPI|TXN|TXN\s*ID)[:#\s]*([\w\d]{6,16})',
         caseSensitive: false,
       );
       final refMatch = refRegex.firstMatch(text);
@@ -114,15 +127,38 @@ class SmsParser {
       }
 
       // 5. Parse Payee / Merchant Name
-      // Look for "TO MERCHANT" or "AT MERCHANT" or "INFO/MERCHANT"
-      final merchantRegex = RegExp(
-        r'(?:TO|AT|INFO|INFO\s*FOR|SHOP)\s+([A-Z0-9\s\-]{3,15})(?:\.|\s+ON|\s+REF|\s+BAL)',
+      // ICICI card style first: "... on 22-Nov-26 on BHARAT FUEL CEN."
+      final datedMerchantRegex = RegExp(
+        r"\bON\s+\d{1,2}-[A-Z]{3}-\d{2,4}\s+(?:ON|AT)\s+"
+        r"([A-Z0-9][A-Z0-9 &'\-]{2,30}?)\.",
         caseSensitive: false,
       );
-      final merchantMatch = merchantRegex.firstMatch(text);
+      // Then "TO MERCHANT" / "AT MERCHANT" / "INFO/MERCHANT". The \b stops
+      // "AT" matching inside words such as BHARAT.
+      final merchantRegex = RegExp(
+        r'\b(?:TO|AT|INFO|INFO\s*FOR|SHOP)\s+([A-Z0-9\s\-]{3,15})'
+        r'(?:\.|\s+ON|\s+REF|\s+BAL)',
+        caseSensitive: false,
+      );
+      final merchantMatch =
+          datedMerchantRegex.firstMatch(text) ?? merchantRegex.firstMatch(text);
+
+      // 6. Credit card bill payment: a credit that mentions both a card and
+      // a payment, and is not a refund, reversal or cashback.
+      final isCardPayment =
+          type == 'credit' &&
+          text.contains('CARD') &&
+          text.contains('PAYMENT') &&
+          !text.contains('REFUND') &&
+          !text.contains('REVERSAL') &&
+          !text.contains('CASHBACK');
+      if (isCardPayment) confidence += 20;
+
       if (merchantMatch != null) {
         payee = merchantMatch.group(1)?.trim() ?? 'Unknown Merchant';
         confidence += 20;
+      } else if (isCardPayment) {
+        payee = 'Card bill payment';
       } else {
         // Fallback: search for prominent Indian merchants
         final merchants = [
@@ -156,6 +192,7 @@ class SmsParser {
           type: type,
           refId: refId,
           confidenceScore: confidence,
+          isCardPayment: isCardPayment,
         );
       }
     } catch (e) {

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
+import '../../../database/soft_delete.dart';
 import '../../../utils/month_key.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
@@ -68,6 +69,8 @@ class BudgetModel {
       monthYear: Value(monthYear),
       limitAmount: Value(limitAmount),
       rolloverEnabled: Value(rolloverEnabled),
+      // Saving an item always makes it live again.
+      deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
     );
   }
@@ -168,6 +171,7 @@ class BudgetRepository {
             .collection('budgets')
             .get();
         months = snapshot.docs
+            .where((d) => isLiveDocument(d.data()))
             .map((d) => d.data()['month_year'] as String)
             .toSet()
             .toList();
@@ -261,6 +265,7 @@ class BudgetRepository {
             .where('month_year', isEqualTo: monthYear)
             .get();
         return querySnapshot.docs
+            .where((doc) => isLiveDocument(doc.data()))
             .map((doc) => BudgetModel.fromMap(doc.data()))
             .toList();
       } catch (e) {
@@ -346,7 +351,7 @@ class BudgetRepository {
             .doc(user.uid)
             .collection('budgets')
             .doc('${category}_$monthYear')
-            .delete();
+            .set(softDeleteFields(), SetOptions(merge: true));
         await _deleteLocal(category, monthYear);
       } catch (e) {
         await _deleteLocal(category, monthYear);
@@ -355,10 +360,11 @@ class BudgetRepository {
   }
 
   Future<void> _deleteLocal(String category, String monthYear) async {
-    await (_db.delete(_db.budgets)..where(
+    final now = DateTime.now();
+    await (_db.update(_db.budgets)..where(
           (t) => t.category.equals(category) & t.monthYear.equals(monthYear),
         ))
-        .go();
+        .write(BudgetsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
   }
 }
 

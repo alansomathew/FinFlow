@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
+import '../../../database/soft_delete.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../auth/data/auth_repository.dart';
 
@@ -88,6 +89,8 @@ class GoalModel {
       icon: Value(icon),
       colorHex: Value(colorHex),
       linkedAccountId: Value(linkedAccountId),
+      // Saving an item always makes it live again.
+      deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
     );
   }
@@ -124,6 +127,7 @@ class GoalsRepository {
             .collection('goals')
             .get();
         return querySnapshot.docs
+            .where((doc) => isLiveDocument(doc.data()))
             .map((doc) => GoalModel.fromMap(doc.data()))
             .toList();
       } catch (e) {
@@ -191,7 +195,7 @@ class GoalsRepository {
             .doc(user.uid)
             .collection('goals')
             .doc(id)
-            .delete();
+            .set(softDeleteFields(), SetOptions(merge: true));
         await _deleteLocal(id);
       } catch (e) {
         await _deleteLocal(id);
@@ -200,7 +204,10 @@ class GoalsRepository {
   }
 
   Future<void> _deleteLocal(String id) async {
-    await (_db.delete(_db.goals)..where((t) => t.id.equals(id))).go();
+    final now = DateTime.now();
+    await (_db.update(_db.goals)..where((t) => t.id.equals(id))).write(
+      GoalsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
   }
 }
 
