@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../paise_converter.dart';
+
 /// The user's declared monthly income for a given calendar month, entered
 /// via the Salary-Based 50/30/20 Planner. Kept per-month (not a single
 /// global value) since income can genuinely change month to month, and so
@@ -7,7 +9,7 @@ import 'package:drift/drift.dart';
 /// limits already do.
 class MonthlyIncome extends Table {
   TextColumn get monthYear => text()(); // 'YYYY-MM'
-  RealColumn get salaryAmount => real()();
+  IntColumn get salaryAmount => integer().map(const PaiseConverter())();
 
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();

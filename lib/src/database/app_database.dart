@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 
 import '../utils/month_key.dart';
+import 'paise_converter.dart';
 import 'tables/accounts_table.dart';
 import 'tables/budgets_table.dart';
 import 'tables/custom_categories_table.dart';
@@ -50,23 +51,21 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
-      // Indexes for the query patterns the app actually runs: filtering
-      // a single account's history and date-range/category reporting.
-      await customStatement(
-        'CREATE INDEX idx_transactions_account_date ON transactions (account_id, date);',
-      );
-      await customStatement(
-        'CREATE INDEX idx_transactions_category ON transactions (category);',
-      );
+      await _createTransactionIndexes();
       await _seedLocalSettings();
     },
     onUpgrade: (m, from, to) async {
+      // Rebuilding a parent table (v15 rebuilds accounts) must not trip
+      // the ON DELETE RESTRICT foreign keys. A fresh connection starts with
+      // foreign keys off and beforeOpen turns them back on; this makes
+      // that explicit.
+      await customStatement('PRAGMA foreign_keys = OFF;');
       if (from < 2) {
         await m.createTable(localSettings);
         await _seedLocalSettings();
@@ -122,6 +121,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(accounts, accounts.openingBalance);
         await backfillOpeningBalances();
       }
+      if (from < 15) {
+        await _migrateMoneyToPaise(m);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
@@ -140,6 +142,101 @@ class AppDatabase extends _$AppDatabase {
         WHERE t.account_id = accounts.id AND t.deleted_at IS NULL
       ), 0)
     ''');
+  }
+
+  /// Indexes for the query patterns the app actually runs: filtering a
+  /// single account's history and date-range/category reporting. Created
+  /// by SQL rather than declared on the table, so a table rebuild (v15)
+  /// drops them and they are created again here.
+  Future<void> _createTransactionIndexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_account_date '
+      'ON transactions (account_id, date);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_category '
+      'ON transactions (category);',
+    );
+  }
+
+  /// v15: every money column moves from REAL rupees to INTEGER paise (see
+  /// PaiseConverter). Each table is rebuilt with its new column types and
+  /// every amount is multiplied by 100 and rounded on the way across.
+  Future<void> _migrateMoneyToPaise(Migrator m) async {
+    Expression<int> paise(String column) =>
+        CustomExpression<int>('CAST(ROUND($column * 100) AS INTEGER)');
+
+    await m.alterTable(
+      TableMigration(
+        accounts,
+        columnTransformer: {
+          accounts.balance: paise('balance'),
+          accounts.creditLimit: paise('credit_limit'),
+          accounts.openingBalance: paise('opening_balance'),
+        },
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        transactions,
+        columnTransformer: {transactions.amount: paise('amount')},
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        budgets,
+        columnTransformer: {budgets.limitAmount: paise('limit_amount')},
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        goals,
+        columnTransformer: {
+          goals.targetAmount: paise('target_amount'),
+          goals.currentAmount: paise('current_amount'),
+        },
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        investments,
+        columnTransformer: {
+          investments.purchasePrice: paise('purchase_price'),
+          investments.currentPrice: paise('current_price'),
+        },
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        loans,
+        columnTransformer: {
+          loans.loanAmount: paise('loan_amount'),
+          loans.emiAmount: paise('emi_amount'),
+        },
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        recurringRules,
+        columnTransformer: {recurringRules.amount: paise('amount')},
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        monthlyIncome,
+        columnTransformer: {monthlyIncome.salaryAmount: paise('salary_amount')},
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        netWorthSnapshots,
+        columnTransformer: {
+          netWorthSnapshots.assets: paise('assets'),
+          netWorthSnapshots.liabilities: paise('liabilities'),
+        },
+      ),
+    );
+    await _createTransactionIndexes();
   }
 
   Future<void> _seedLocalSettings() async {

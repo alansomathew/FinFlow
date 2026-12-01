@@ -1,9 +1,11 @@
 import 'package:drift/drift.dart';
+
+import '../paise_converter.dart';
 import 'accounts_table.dart';
 
 class Transactions extends Table {
   TextColumn get id => text()();
-  RealColumn get amount => real()();
+  IntColumn get amount => integer().map(const PaiseConverter())();
   TextColumn get category => text()();
   TextColumn get bucket => text()();
   TextColumn get accountId =>
