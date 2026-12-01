@@ -18,8 +18,11 @@ class Goals extends Table {
   /// Optional -- purely informational (e.g. "this goal's money lives in
   /// HDFC Savings"); contributions are always manual, never auto-tracked
   /// from this account's transactions.
-  TextColumn get linkedAccountId =>
-      text().nullable().references(Accounts, #id, onDelete: KeyAction.setNull)();
+  TextColumn get linkedAccountId => text().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   TextColumn get currency => text().withDefault(const Constant('INR'))();
 

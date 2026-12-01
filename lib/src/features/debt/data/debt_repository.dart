@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../auth/data/auth_repository.dart';
 
@@ -96,7 +97,7 @@ class DebtRepository {
   final Ref _ref;
   DebtRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   Future<List<LoanModel>> getLoans() async {
     final user = _ref.read(authProvider);

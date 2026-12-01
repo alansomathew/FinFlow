@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
+import '../database/database_provider.dart';
 
 /// The device's theme and language preferences, both stored on the same
 /// single-row `local_settings` table as [isProProvider] -- this is the
 /// natural starting point for the full Settings module Phase 12 will
 /// eventually build out.
 final themeModeProvider = StreamProvider<ThemeMode>((ref) {
-  return AppDatabase.instance.watchLocalSettings().map((row) {
+  return ref.watch(appDatabaseProvider).watchLocalSettings().map((row) {
     switch (row.themeMode) {
       case 'light':
         return ThemeMode.light;
@@ -34,7 +35,7 @@ Future<void> setThemeMode(ThemeMode mode) {
 /// selector entry for but the OS + Flutter's localization resolution
 /// still support.
 final localeProvider = StreamProvider<Locale?>((ref) {
-  return AppDatabase.instance.watchLocalSettings().map((row) {
+  return ref.watch(appDatabaseProvider).watchLocalSettings().map((row) {
     return row.languageCode != null ? Locale(row.languageCode!) : null;
   });
 });

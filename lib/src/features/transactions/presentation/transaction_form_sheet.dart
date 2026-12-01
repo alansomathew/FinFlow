@@ -253,10 +253,12 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     ),
                     validator: (val) {
                       if (val == null || val.isEmpty) return 'Enter amount';
-                      if (double.tryParse(val) == null)
+                      if (double.tryParse(val) == null) {
                         return 'Enter a valid number';
-                      if (double.parse(val) <= 0)
+                      }
+                      if (double.parse(val) <= 0) {
                         return 'Amount must be greater than zero';
+                      }
                       return null;
                     },
                   ),

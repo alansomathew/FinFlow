@@ -72,14 +72,13 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
       parsed.accountLast4,
     );
 
-    final dup = resolvedAccount != null
-        ? SmsDuplicateDetector.isDuplicate(
-            parsed: parsed,
-            smsDate: DateTime.now(),
-            resolvedAccountId: resolvedAccount.id,
-            existingTransactions: txs,
-          )
-        : false;
+    final match = SmsDuplicateDetector.check(
+      parsed: parsed,
+      smsDate: DateTime.now(),
+      resolvedAccountId: resolvedAccount?.id,
+      existingTransactions: txs,
+    );
+    final dup = match == DuplicateMatch.duplicate;
 
     setState(() {
       _parsedResult = parsed;
@@ -437,7 +436,7 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: colors.primary.withOpacity(0.2),
+                                color: colors.primary.withValues(alpha: 0.2),
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               child: Text(

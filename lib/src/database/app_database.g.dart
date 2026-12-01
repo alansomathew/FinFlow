@@ -46,6 +46,18 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _openingBalanceMeta = const VerificationMeta(
+    'openingBalance',
+  );
+  @override
+  late final GeneratedColumn<double> openingBalance = GeneratedColumn<double>(
+    'opening_balance',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0.0),
+  );
   static const VerificationMeta _creditLimitMeta = const VerificationMeta(
     'creditLimit',
   );
@@ -155,6 +167,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     name,
     type,
     balance,
+    openingBalance,
     creditLimit,
     cardDueDate,
     colorHex,
@@ -205,6 +218,15 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
       );
     } else if (isInserting) {
       context.missing(_balanceMeta);
+    }
+    if (data.containsKey('opening_balance')) {
+      context.handle(
+        _openingBalanceMeta,
+        openingBalance.isAcceptableOrUnknown(
+          data['opening_balance']!,
+          _openingBalanceMeta,
+        ),
+      );
     }
     if (data.containsKey('credit_limit')) {
       context.handle(
@@ -293,6 +315,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.double,
         data['${effectivePrefix}balance'],
       )!,
+      openingBalance: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}opening_balance'],
+      )!,
       creditLimit: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}credit_limit'],
@@ -342,7 +368,17 @@ class Account extends DataClass implements Insertable<Account> {
   final String id;
   final String name;
   final String type;
+
+  /// Legacy stored balance. No longer read for display: the shown balance
+  /// is [openingBalance] plus every transaction on the account (see
+  /// AccountsRepository.getAccounts). Kept until the integer-paise
+  /// migration (plan step 1.2) rebuilds this table.
   final double balance;
+
+  /// Balance before any transaction recorded in FinFlow. Set when the user
+  /// enters or edits the account's current balance:
+  /// opening = entered balance - net of this account's transactions.
+  final double openingBalance;
   final double creditLimit;
   final String? cardDueDate;
   final String colorHex;
@@ -369,6 +405,7 @@ class Account extends DataClass implements Insertable<Account> {
     required this.name,
     required this.type,
     required this.balance,
+    required this.openingBalance,
     required this.creditLimit,
     this.cardDueDate,
     required this.colorHex,
@@ -386,6 +423,7 @@ class Account extends DataClass implements Insertable<Account> {
     map['name'] = Variable<String>(name);
     map['type'] = Variable<String>(type);
     map['balance'] = Variable<double>(balance);
+    map['opening_balance'] = Variable<double>(openingBalance);
     map['credit_limit'] = Variable<double>(creditLimit);
     if (!nullToAbsent || cardDueDate != null) {
       map['card_due_date'] = Variable<String>(cardDueDate);
@@ -412,6 +450,7 @@ class Account extends DataClass implements Insertable<Account> {
       name: Value(name),
       type: Value(type),
       balance: Value(balance),
+      openingBalance: Value(openingBalance),
       creditLimit: Value(creditLimit),
       cardDueDate: cardDueDate == null && nullToAbsent
           ? const Value.absent()
@@ -442,6 +481,7 @@ class Account extends DataClass implements Insertable<Account> {
       name: serializer.fromJson<String>(json['name']),
       type: serializer.fromJson<String>(json['type']),
       balance: serializer.fromJson<double>(json['balance']),
+      openingBalance: serializer.fromJson<double>(json['openingBalance']),
       creditLimit: serializer.fromJson<double>(json['creditLimit']),
       cardDueDate: serializer.fromJson<String?>(json['cardDueDate']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
@@ -461,6 +501,7 @@ class Account extends DataClass implements Insertable<Account> {
       'name': serializer.toJson<String>(name),
       'type': serializer.toJson<String>(type),
       'balance': serializer.toJson<double>(balance),
+      'openingBalance': serializer.toJson<double>(openingBalance),
       'creditLimit': serializer.toJson<double>(creditLimit),
       'cardDueDate': serializer.toJson<String?>(cardDueDate),
       'colorHex': serializer.toJson<String>(colorHex),
@@ -478,6 +519,7 @@ class Account extends DataClass implements Insertable<Account> {
     String? name,
     String? type,
     double? balance,
+    double? openingBalance,
     double? creditLimit,
     Value<String?> cardDueDate = const Value.absent(),
     String? colorHex,
@@ -492,6 +534,7 @@ class Account extends DataClass implements Insertable<Account> {
     name: name ?? this.name,
     type: type ?? this.type,
     balance: balance ?? this.balance,
+    openingBalance: openingBalance ?? this.openingBalance,
     creditLimit: creditLimit ?? this.creditLimit,
     cardDueDate: cardDueDate.present ? cardDueDate.value : this.cardDueDate,
     colorHex: colorHex ?? this.colorHex,
@@ -508,6 +551,9 @@ class Account extends DataClass implements Insertable<Account> {
       name: data.name.present ? data.name.value : this.name,
       type: data.type.present ? data.type.value : this.type,
       balance: data.balance.present ? data.balance.value : this.balance,
+      openingBalance: data.openingBalance.present
+          ? data.openingBalance.value
+          : this.openingBalance,
       creditLimit: data.creditLimit.present
           ? data.creditLimit.value
           : this.creditLimit,
@@ -531,6 +577,7 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('balance: $balance, ')
+          ..write('openingBalance: $openingBalance, ')
           ..write('creditLimit: $creditLimit, ')
           ..write('cardDueDate: $cardDueDate, ')
           ..write('colorHex: $colorHex, ')
@@ -550,6 +597,7 @@ class Account extends DataClass implements Insertable<Account> {
     name,
     type,
     balance,
+    openingBalance,
     creditLimit,
     cardDueDate,
     colorHex,
@@ -568,6 +616,7 @@ class Account extends DataClass implements Insertable<Account> {
           other.name == this.name &&
           other.type == this.type &&
           other.balance == this.balance &&
+          other.openingBalance == this.openingBalance &&
           other.creditLimit == this.creditLimit &&
           other.cardDueDate == this.cardDueDate &&
           other.colorHex == this.colorHex &&
@@ -584,6 +633,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<String> name;
   final Value<String> type;
   final Value<double> balance;
+  final Value<double> openingBalance;
   final Value<double> creditLimit;
   final Value<String?> cardDueDate;
   final Value<String> colorHex;
@@ -599,6 +649,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.name = const Value.absent(),
     this.type = const Value.absent(),
     this.balance = const Value.absent(),
+    this.openingBalance = const Value.absent(),
     this.creditLimit = const Value.absent(),
     this.cardDueDate = const Value.absent(),
     this.colorHex = const Value.absent(),
@@ -615,6 +666,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     required String name,
     required String type,
     required double balance,
+    this.openingBalance = const Value.absent(),
     this.creditLimit = const Value.absent(),
     this.cardDueDate = const Value.absent(),
     required String colorHex,
@@ -635,6 +687,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<String>? name,
     Expression<String>? type,
     Expression<double>? balance,
+    Expression<double>? openingBalance,
     Expression<double>? creditLimit,
     Expression<String>? cardDueDate,
     Expression<String>? colorHex,
@@ -651,6 +704,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (name != null) 'name': name,
       if (type != null) 'type': type,
       if (balance != null) 'balance': balance,
+      if (openingBalance != null) 'opening_balance': openingBalance,
       if (creditLimit != null) 'credit_limit': creditLimit,
       if (cardDueDate != null) 'card_due_date': cardDueDate,
       if (colorHex != null) 'color_hex': colorHex,
@@ -669,6 +723,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<String>? name,
     Value<String>? type,
     Value<double>? balance,
+    Value<double>? openingBalance,
     Value<double>? creditLimit,
     Value<String?>? cardDueDate,
     Value<String>? colorHex,
@@ -685,6 +740,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       name: name ?? this.name,
       type: type ?? this.type,
       balance: balance ?? this.balance,
+      openingBalance: openingBalance ?? this.openingBalance,
       creditLimit: creditLimit ?? this.creditLimit,
       cardDueDate: cardDueDate ?? this.cardDueDate,
       colorHex: colorHex ?? this.colorHex,
@@ -712,6 +768,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     }
     if (balance.present) {
       map['balance'] = Variable<double>(balance.value);
+    }
+    if (openingBalance.present) {
+      map['opening_balance'] = Variable<double>(openingBalance.value);
     }
     if (creditLimit.present) {
       map['credit_limit'] = Variable<double>(creditLimit.value);
@@ -753,6 +812,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('name: $name, ')
           ..write('type: $type, ')
           ..write('balance: $balance, ')
+          ..write('openingBalance: $openingBalance, ')
           ..write('creditLimit: $creditLimit, ')
           ..write('cardDueDate: $cardDueDate, ')
           ..write('colorHex: $colorHex, ')
@@ -7130,6 +7190,7 @@ typedef $$AccountsTableCreateCompanionBuilder =
       required String name,
       required String type,
       required double balance,
+      Value<double> openingBalance,
       Value<double> creditLimit,
       Value<String?> cardDueDate,
       required String colorHex,
@@ -7147,6 +7208,7 @@ typedef $$AccountsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String> type,
       Value<double> balance,
+      Value<double> openingBalance,
       Value<double> creditLimit,
       Value<String?> cardDueDate,
       Value<String> colorHex,
@@ -7263,6 +7325,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<double> get balance => $composableBuilder(
     column: $table.balance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get openingBalance => $composableBuilder(
+    column: $table.openingBalance,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7441,6 +7508,11 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get openingBalance => $composableBuilder(
+    column: $table.openingBalance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get creditLimit => $composableBuilder(
     column: $table.creditLimit,
     builder: (column) => ColumnOrderings(column),
@@ -7507,6 +7579,11 @@ class $$AccountsTableAnnotationComposer
 
   GeneratedColumn<double> get balance =>
       $composableBuilder(column: $table.balance, builder: (column) => column);
+
+  GeneratedColumn<double> get openingBalance => $composableBuilder(
+    column: $table.openingBalance,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get creditLimit => $composableBuilder(
     column: $table.creditLimit,
@@ -7677,6 +7754,7 @@ class $$AccountsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<double> balance = const Value.absent(),
+                Value<double> openingBalance = const Value.absent(),
                 Value<double> creditLimit = const Value.absent(),
                 Value<String?> cardDueDate = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
@@ -7692,6 +7770,7 @@ class $$AccountsTableTableManager
                 name: name,
                 type: type,
                 balance: balance,
+                openingBalance: openingBalance,
                 creditLimit: creditLimit,
                 cardDueDate: cardDueDate,
                 colorHex: colorHex,
@@ -7709,6 +7788,7 @@ class $$AccountsTableTableManager
                 required String name,
                 required String type,
                 required double balance,
+                Value<double> openingBalance = const Value.absent(),
                 Value<double> creditLimit = const Value.absent(),
                 Value<String?> cardDueDate = const Value.absent(),
                 required String colorHex,
@@ -7724,6 +7804,7 @@ class $$AccountsTableTableManager
                 name: name,
                 type: type,
                 balance: balance,
+                openingBalance: openingBalance,
                 creditLimit: creditLimit,
                 cardDueDate: cardDueDate,
                 colorHex: colorHex,

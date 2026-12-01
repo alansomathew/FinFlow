@@ -74,7 +74,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
 
                   // Source Dropdown
                   DropdownButtonFormField<BudgetModel>(
-                    value: source,
+                    initialValue: source,
                     dropdownColor: colors.surface,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
@@ -107,7 +107,8 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
 
                   // Destination Dropdown
                   DropdownButtonFormField<BudgetModel>(
-                    value: destination,
+                    key: ValueKey(destination),
+                    initialValue: destination,
                     dropdownColor: colors.surface,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
@@ -317,7 +318,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   DropdownButtonFormField<TransactionCategory>(
-                    value: selected,
+                    initialValue: selected,
                     dropdownColor: colors.surface,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
@@ -675,10 +676,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                       'Enter your monthly salary to get a suggested '
                       '50/30/20 split, then allocate it across categories.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: colors.textMuted,
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: colors.textMuted, fontSize: 12),
                     ),
                     AppSizes.h16,
                     ElevatedButton.icon(

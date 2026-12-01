@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 
 const int kFreeSmsParseLimit = 100;
@@ -12,7 +13,7 @@ class SmsRepository {
   final Ref _ref;
   SmsRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   Future<List<SmsInboxData>> getPendingInbox() async {
     final query = _db.select(_db.smsInbox)

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../utils/month_key.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
@@ -107,7 +108,7 @@ class BudgetRepository {
   final Ref _ref;
   BudgetRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   /// Returns [monthYear]'s budgets (defaults to the current month) with
   /// spentAmount derived live from real transactions. If no rows exist yet
@@ -133,8 +134,9 @@ class BudgetRepository {
         .getTransactions();
     final spentByCategory = <String, double>{};
     for (final tx in transactions) {
-      if (tx.bucket == BudgetBucket.income)
+      if (tx.bucket == BudgetBucket.income) {
         continue; // budgets track spending, not income
+      }
       if (monthKeyOf(tx.date) != targetMonth) continue;
       spentByCategory[tx.category] =
           (spentByCategory[tx.category] ?? 0) + tx.amount;

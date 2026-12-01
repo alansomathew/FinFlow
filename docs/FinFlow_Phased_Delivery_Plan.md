@@ -1,0 +1,439 @@
+# FinFlow — Phased Delivery Plan (whole application)
+
+Status: **APPROVED 2026-12-01** (user: "start with coding") — executing P0
+Date: 2026-12-01
+Inputs: `docs/FinFlow_Requirements_SRS.txt`, `docs/FinFlow_Project_Plan.txt`, `docs/DEVELOPMENT_ROADMAP.md`,
+FinFlow System Architecture doc (ADR-001…005 + System Design tab), FinFlow Code vs Plan Gap Report (2026-12-01).
+Ticket: none yet — see "Tickets" below (to be created before any step is worked).
+
+Goal: take FinFlow from "screens work for a guest on one phone" to a correct, offline-first app that
+plans each user's month, enforces a daily budget with rebalance alerts, scores financial stability, and
+ships to the Play Store in Q2 2027 (target late April / May).
+
+Naming: program phases are **P0–P9** so they don't collide with the roadmap's Phases 1–12.
+Mapping to the roadmap is given per phase.
+
+Sizes: XS ≤1 file · S 2–3 files · M 4–7 files · L/XL must be split (none remain below).
+
+---
+
+## Phases
+
+### P0 — Safety net and visible-bug fixes
+Roadmap: cross-cutting fixes. Why first: users see wrong numbers today; tests make P1 safe.
+Verified when: `flutter analyze` clean, `flutter test` green with the new tests, and a manual
+check on a device on the 31st-day case (fake clock in test) shows a finite daily limit.
+Files to touch: `lib/src/database/app_database.dart`, all `*_repository.dart`, `dashboard_tab.dart`,
+`sms_parser.dart`, `sms_duplicate_detector.dart`, `home_screen.dart`, `test/*`.
+
+#### Step 0.1: Inject AppDatabase through a Riverpod provider (Size: M)
+- Acceptance: no repository references `AppDatabase.instance`; tests can override the DB with `AppDatabase.forTesting(NativeDatabase.memory())`.
+- Verification command: `flutter analyze && flutter test`
+- Files likely touched: `app_database.dart` (add `appDatabaseProvider`), 9 repositories, `pro_tier_service.dart`, `app_settings_service.dart`
+- Test seams: repository constructors via `ProviderContainer(overrides: …)`
+- Blocked by: none
+
+#### Step 0.2: Characterisation tests for money paths (Size: M)
+- Acceptance: tests for add/edit/delete keeping account balance right (guest path); budget spend for a month excludes income and other months; dedupe cases (bank+UPI pair, two ₹20 same day, refund vs spend).
+- Verification command: `flutter test test/transaction_repository_test.dart test/budget_repository_test.dart test/sms_duplicate_detector_test.dart`
+- Files likely touched: 3 new test files
+- Test seams: `TransactionRepository`, `BudgetRepository.getBudgets`, `SmsDuplicateDetector.isDuplicate`
+- Blocked by: 0.1
+
+#### Step 0.3: Fix daily chip month length (Size: XS)
+- Acceptance: days left = real days in month − today + 1; never divides by zero; Feb/30/31 covered by a test.
+- Verification command: `flutter test test/daily_limit_test.dart`
+- Files likely touched: `dashboard_tab.dart` (extract `daysLeftInMonth()` to `utils/month_key.dart`)
+- Test seams: pure function
+- Blocked by: none
+
+#### Step 0.4: Fix SMS debit/credit detection order (Size: S)
+- Acceptance: "debited … credited to X" parses as debit; "credited … by debit of" parses as credit (earliest keyword wins); amounts without "Rs" (SBI "debited by 500.0") parse.
+- Verification command: `flutter test test/sms_parser_test.dart`
+- Files likely touched: `sms_parser.dart`, `sms_parser_test.dart`
+- Test seams: `SmsParser.parse`
+- Blocked by: none
+
+#### Step 0.5: Dedupe tightening (Size: S)
+- Acceptance: exact ref-id match = duplicate; amount+account+type within ±5 min = duplicate; same-day-only match = "possible duplicate" shown in review sheet, user decides.
+- Verification command: `flutter test test/sms_duplicate_detector_test.dart`
+- Files likely touched: `sms_duplicate_detector.dart`, `sms_review_sheet.dart`
+- Test seams: `SmsDuplicateDetector` (returns enum `duplicate | possible | unique`)
+- Blocked by: 0.2
+
+#### Step 0.6: Hide Pro toggle in release; honest dashboard tips (Size: S)
+- Acceptance: Pro switch only renders under `kDebugMode`; `_generateAiTip` states only computed facts (no fixed merchant names, no fixed "1.5 months", no "₹1.2L").
+- Verification command: `flutter analyze && flutter build apk --release` then manual check of profile menu
+- Files likely touched: `home_screen.dart`, `dashboard_tab.dart`
+- Test seams: widget test on the tip function extracted to `insights/domain/simple_tips.dart`
+- Blocked by: none
+
+**Checkpoint A** after P0.
+
+---
+
+### P1 — Correct, local-first data layer (ADR-001, ADR-005)
+Roadmap: re-opens Phase 1 data decisions. Highest-risk phase → done early.
+Verified when: on a signed-in test account, airplane-mode add/edit/delete completes instantly, survives app
+kill, and appears in Firestore within 30 s of reconnect; balances match on two devices.
+Files to touch: `lib/src/database/**`, all repositories, new `lib/src/sync/**`, `migration_service.dart`, `clear_data_service.dart`.
+
+#### Step 1.1: Derived account balances (Size: M)
+- Acceptance: `accounts.opening_balance` added (schema v14, backfilled from current balance minus net transactions); displayed balance = opening + Σ transactions; `_adjustBalance` deleted.
+- Verification command: `flutter test test/transaction_repository_test.dart test/migration_v14_test.dart`
+- Files likely touched: `accounts_table.dart`, `app_database.dart`, `accounts_repository.dart`, `transaction_repository.dart`, `net_worth_calculator.dart`
+- Test seams: `AccountsRepository.watchAccounts()`; Drift schema migration test
+- Blocked by: 0.2
+
+#### Step 1.2: Money to integer paise (Size: M)
+- Acceptance: every money column is `IntColumn …Paise` (schema v15, multiply-and-round backfill); domain models carry `int`; display formats from paise.
+- Verification command: `dart run build_runner build --delete-conflicting-outputs && flutter test`
+- Files likely touched: 9 table files, `app_database.dart`, domain models, `utils/money.dart` (new)
+- Test seams: migration test v14→v15 with fractional amounts; formatter unit test
+- Blocked by: 1.1
+- Note: in-place migration confirmed (only test devices have data).
+
+#### Step 1.3: Soft deletes everywhere (Size: S)
+- Acceptance: deletes set `deletedAt` + `updatedAt`; all queries filter `deletedAt IS NULL`; Firestore receives `deleted: true` instead of a delete.
+- Verification command: `flutter test test/transaction_repository_test.dart`
+- Files likely touched: repositories with delete methods, `transactions_table.dart`
+- Test seams: repository delete → watch stream excludes row
+- Blocked by: 1.1
+
+#### Step 1.4: Outbox + push worker (Size: M)
+- Acceptance: `outbox` and `sync_state` tables (v16); every repository write inserts row + outbox entry in one Drift transaction; `SyncWorker` pushes in batches ≤400 with backoff (2s→15 min, 10 tries then "needs attention").
+- Verification command: `flutter test test/sync_worker_test.dart` (fake Firestore via `fake_cloud_firestore`)
+- Files likely touched: `lib/src/sync/outbox_table.dart`, `sync_worker.dart`, `app_database.dart`, `pubspec.yaml` (`connectivity_plus`, dev `fake_cloud_firestore`)
+- Test seams: `SyncWorker.drain()`
+- Blocked by: 1.3
+
+#### Step 1.5: Pull listener + Drift-only reads — transactions & accounts (Size: M)
+- Acceptance: `TransactionRepository` and `AccountsRepository` read only from Drift streams; Firestore listener upserts when remote `updatedAt` is newer; list providers become `StreamProvider`s.
+- Verification command: `flutter test test/sync_pull_test.dart` + manual two-device check
+- Files likely touched: `sync/pull_listener.dart`, `transaction_repository.dart`, `accounts_repository.dart`, `transactions_tab.dart`, `accounts_list_screen.dart`
+- Test seams: `PullListener.apply(snapshot)`
+- Blocked by: 1.4
+
+#### Step 1.6: Drift-only reads — budgets, income, categories, goals, loans, investments (Size: M)
+- Acceptance: same pattern as 1.5 for the remaining six repositories; no `FirebaseFirestore` import left in any repository.
+- Verification command: `grep -r "cloud_firestore" lib/src/features` returns nothing; `flutter test`
+- Files likely touched: 6 repositories + their list screens
+- Test seams: repository watch streams
+- Blocked by: 1.5
+
+#### Step 1.7: Guest migration, sign-out and Clear All Data on the sync layer (Size: S)
+- Acceptance: sign-in with guest data = enqueue all rows; sign-out wipes Drift + outbox; Clear All Data deletes cloud then local (keeps current fail-loud behaviour); regression test for the Phase-1 data-loss bug.
+- Verification command: `flutter test test/migration_service_test.dart`
+- Files likely touched: `migration_service.dart`, `clear_data_service.dart`, `auth_repository.dart`
+- Test seams: `MigrationService.migrate()` with failing fake Firestore
+- Blocked by: 1.6
+
+#### Step 1.8: Monthly totals table for budgets/dashboard (Size: S)
+- Acceptance: `category_month_totals` updated in the same transaction as each write; budget screen no longer loads all transactions; nightly self-check rebuild.
+- Verification command: `flutter test test/budget_repository_test.dart`
+- Files likely touched: new table, `transaction_repository.dart`, `budget_repository.dart`
+- Test seams: `BudgetRepository.watchBudgets(month)`
+- Blocked by: 1.2
+
+**Checkpoint B** after P1 (manual airplane-mode + two-device test, then tag `v0.2.0`).
+
+---
+
+### P2 — Notifications and the daily budget (the vision core)
+Roadmap: Phase 4 deferred alerts + new daily budget design.
+Verified when: on a device, spending past today's limit shows a notification within 2 s with the
+rebalanced limit, offline; 80%/100% envelope alerts fire once each; streak shows on dashboard.
+Files to touch: `pubspec.yaml`, `AndroidManifest.xml`, new `lib/src/features/insights/**`, `lib/src/services/notification_service.dart`, `dashboard_tab.dart`, `budget_tab.dart`.
+
+#### Step 2.1: Notification service and permission (Size: S)
+- Acceptance: `flutter_local_notifications` with channels (alerts, daily, summaries); Android 13 `POST_NOTIFICATIONS` request with rationale; tapping opens the right screen.
+- Verification command: `flutter build apk --debug` + manual test on Android 13+ device
+- Files likely touched: `pubspec.yaml`, `AndroidManifest.xml`, `services/notification_service.dart`, `app_router.dart`
+- Test seams: `NotificationService` interface with a fake for tests
+- Blocked by: none (can run in parallel with P1)
+
+#### Step 2.2: StabilityEngine.dailyLimit (Size: S)
+- Acceptance: flexible budget = Wants + variable Needs (category flag) minus fixed commitments; limit = remaining ÷ days left incl. today; worked example ₹15,000 → day-5 overspend → ₹464 passes.
+- Verification command: `flutter test test/stability_engine_test.dart`
+- Files likely touched: `insights/domain/stability_engine.dart`, `transaction.dart` (category `isFixed` flag)
+- Test seams: pure Dart
+- Blocked by: 1.2
+
+#### Step 2.3: daily_budget_log, day close and streak (Size: S)
+- Acceptance: table (date, limit, spent, status, alerted_at); day closes at local midnight or next app open; streak = consecutive `within` days.
+- Verification command: `flutter test test/daily_budget_log_test.dart`
+- Files likely touched: new table, `app_database.dart`, `insights/data/daily_budget_repository.dart`
+- Test seams: repository with a fake clock
+- Blocked by: 2.2, 1.4
+
+#### Step 2.4: Overspend alert with rebalance and guardrails (Size: M)
+- Acceptance: on any transaction save, recompute; if over limit send one alert per day with new limit; red zone < 50% of starting limit offers in-bucket move; ₹0 floor; quiet hours 22:00–07:00.
+- Verification command: `flutter test test/overspend_alert_test.dart` + manual airplane-mode check
+- Files likely touched: `insights/application/daily_budget_controller.dart`, `transaction_repository.dart` hook, `notification_service.dart`, `dashboard_tab.dart` (chip + streak)
+- Test seams: controller with fake notifier and clock
+- Blocked by: 2.1, 2.3
+
+#### Step 2.5: Morning and 9 PM scheduled notifications (Size: S)
+- Acceptance: 08:00 "Today's budget"; 21:00 summary + tomorrow's limit; both user-toggleable; rescheduled after reboot.
+- Verification command: manual device test across a reboot
+- Files likely touched: `notification_service.dart`, `AndroidManifest.xml` (boot receiver)
+- Test seams: scheduling function returns planned times (unit test)
+- Blocked by: 2.4
+
+#### Step 2.6: Envelope 80%/100% alerts and rollover (Size: S)
+- Acceptance: alert once per envelope per month at each threshold; `rolloverEnabled` adds unspent amount to next month's limit during carry-forward.
+- Verification command: `flutter test test/budget_alerts_test.dart test/budget_repository_test.dart`
+- Files likely touched: `budget_repository.dart`, `insights/application/envelope_alerts.dart`
+- Test seams: repository + alert controller
+- Blocked by: 2.1, 1.8
+
+**Checkpoint C** after P2 (one-week dogfood on your own phone).
+
+---
+
+### P3 — Monthly plan and Financial Health Score
+Roadmap: new (SRS FR-11 Health Score).
+Verified when: month close produces a plan and a score; the dashboard shows the 12-month score trend and the single biggest improvement action.
+
+#### Step 3.1: MonthlyPlan generation (Size: M)
+- Acceptance: income (salary planner, else 3-month median credits) − fixed commitments → envelopes 50/30/20, adjusted when commitments exceed Needs; saved in `monthly_plans`.
+- Verification command: `flutter test test/monthly_plan_test.dart`
+- Files likely touched: `stability_engine.dart`, new `monthly_plans` table, `salary_budget_planner_sheet.dart`
+- Test seams: pure Dart
+- Blocked by: 2.2
+
+#### Step 3.2: Health Score and trend card (Size: M)
+- Acceptance: five components with the weights and bounds in the architecture doc; missing components drop and weights re-normalise; `health_scores` table; dashboard card with trend + top action.
+- Verification command: `flutter test test/health_score_test.dart`
+- Files likely touched: `insights/domain/health_score.dart`, new table, `dashboard_tab.dart`
+- Test seams: pure Dart
+- Blocked by: 3.1
+
+#### Step 3.3: Client-side month close (Size: S)
+- Acceptance: on first open after the reset day, archive totals, compute score, create next plan; idempotent per month.
+- Verification command: `flutter test test/month_close_test.dart`
+- Files likely touched: `insights/application/month_close.dart`
+- Test seams: fake clock
+- Blocked by: 3.2
+
+---
+
+### P4 — On-device background engine (Spark plan, no Cloud Functions)
+Roadmap: Phase 4/6/8 deferred server jobs, done client-side per gate answer (launch stays on Spark).
+Verified when: with the app closed for 24 h, a due recurring rule and an EMI are posted, reminders fire,
+and the month close runs on the reset day; re-running the job never double-posts.
+Files to touch: `pubspec.yaml` (`workmanager`), `lib/src/background/**`, `recurring_repository.dart`,
+`debt_repository.dart`, `firestore.rules`, `tool/rules_test/**`, `.github/workflows/ci.yaml`.
+
+#### Step 4.1: WorkManager background runner (Size: S)
+- Acceptance: periodic job (~every 6 h, plus on boot and app open) opens Drift in a background isolate and runs registered tasks; a run log table records each run.
+- Verification command: `flutter test test/background_runner_test.dart` + manual `adb shell cmd jobscheduler run` check
+- Files likely touched: `pubspec.yaml`, `background/runner.dart`, `main.dart`, `AndroidManifest.xml`
+- Test seams: `BackgroundRunner.runOnce(db, clock)`
+- Blocked by: 1.4
+
+#### Step 4.2: Idempotent scheduled posting (recurring, EMI, SIP) (Size: M)
+- Acceptance: posted transaction id = `{ruleId}_{dueDate}` so app-open and background runs cannot double-post; EMI posting updates loan outstanding principal; posts go through the outbox.
+- Verification command: `flutter test test/scheduled_posting_test.dart`
+- Files likely touched: `recurring_repository.dart`, `debt_repository.dart`, `background/tasks/post_scheduled.dart`
+- Test seams: task run twice with same clock → one row
+- Blocked by: 4.1, 1.7
+
+#### Step 4.3: Local reminders and background month close (Size: S)
+- Acceptance: card-due 7/3/1 days, EMI 3 days, SIP day reminders scheduled locally (NFR-02); month close (3.3) also runs from the background job.
+- Verification command: `flutter test test/reminder_schedule_test.dart`
+- Files likely touched: `background/tasks/reminders.dart`, `notification_service.dart`, `month_close.dart`
+- Test seams: scheduling function returns planned notifications
+- Blocked by: 4.1, 3.3, 2.1
+
+#### Step 4.4: Firestore rules hardening + rules tests in CI (Size: S)
+- Acceptance: field validation (int paise, `updatedAt` present, `deleted` bool); unknown collections denied; rules tests run on the emulator in CI (emulator needs no Blaze).
+- Verification command: `firebase emulators:exec --only firestore "npm --prefix tool/rules_test test"`
+- Files likely touched: `firestore.rules`, `tool/rules_test/**`, `.github/workflows/ci.yaml`
+- Test seams: `@firebase/rules-unit-testing`
+- Blocked by: 1.2
+
+Not at launch (moves to P10 with Blaze): cross-device push alerts, server-side month close for users who never open the app, server-verified purchases.
+
+**Checkpoint D** after P4.
+
+---
+
+### P5 — Security, settings and onboarding (launch-blocking)
+Roadmap: Phase 12 items.
+Verified when: release APK opens behind biometric lock, DB file is unreadable with `sqlite3`, Crashlytics receives a test crash, new install completes the wizard.
+
+#### Step 5.1: Settings screen (Size: M)
+- Acceptance: theme, language, currency, notification toggles, quiet hours, budget reset day, unspent-money choice, biometric toggle, export, delete account, sign out.
+- Verification command: widget test `test/settings_screen_test.dart`
+- Files likely touched: `features/settings/**`, `app_router.dart`, `home_screen.dart` (menu slimmed)
+- Blocked by: 2.5
+
+#### Step 5.2: Biometric lock and auto-lock (Size: S)
+- Acceptance: `local_auth`; Never/1/2/5/10 min; FLAG_SECURE on balance screens.
+- Verification command: manual device test
+- Files likely touched: `pubspec.yaml`, `services/app_lock_service.dart`, `app.dart`, `MainActivity.kt`
+- Blocked by: 5.1
+
+#### Step 5.3: SQLCipher encryption with migration (Size: M)
+- Acceptance: key in Android Keystore via `flutter_secure_storage`; existing plaintext DB re-encrypted once on upgrade; fallback re-sync from cloud if migration fails for signed-in users.
+- Verification command: `flutter test test/encryption_migration_test.dart` + manual `adb pull` check
+- Files likely touched: `pubspec.yaml` (`sqlcipher_flutter_libs`), `app_database.dart`
+- Blocked by: 1.7
+
+#### Step 5.4: App Check, Crashlytics, Performance (Size: S)
+- Acceptance: Play Integrity App Check enforced on Firestore and Firebase AI Logic; all `catch (e)` log to Crashlytics.
+- Verification command: test crash visible in console; App Check metrics show verified requests
+- Files likely touched: `pubspec.yaml`, `main.dart`, repositories
+- Blocked by: none
+
+#### Step 5.5: Onboarding wizard (Size: M)
+- Acceptance: 5 skippable steps (currency → account → income → budget → SMS + notifications permission); re-open from Settings.
+- Verification command: widget test `test/onboarding_test.dart`
+- Files likely touched: `features/onboarding/**`, `app_router.dart`, `splash_screen.dart`
+- Blocked by: 3.1, 5.1
+
+---
+
+### P6 — Investments live data and AI tips (client-side)
+Roadmap: Phases 8 (deferred feeds) and 10, done without Cloud Functions.
+Verified when: NAVs refresh daily without user input; Gemini tips appear within the tier quota, and a template tip shows offline or over quota.
+
+#### Step 6.1: On-device AMFI NAV fetch (Size: M)
+- Acceptance: background task downloads the AMFI daily NAV file once per weekday, updates holdings linked by scheme code into a local `prices` table; manual price stays as an override; fund search uses the same file.
+- Verification command: `flutter test test/amfi_nav_parser_test.dart`
+- Files likely touched: `features/investments/data/amfi_nav_source.dart`, new `prices` table, `background/tasks/fetch_prices.dart`, `investment_form_sheet.dart`
+- Test seams: parser on a saved sample file
+- Blocked by: 4.1
+
+#### Step 6.2: SIP tracker, reminders and XIRR (Size: M)
+- Acceptance: SIP rules (amount, day, step-up); reminder on debit day; invested vs current value; XIRR per SIP.
+- Verification command: `flutter test test/xirr_test.dart test/sip_tracker_test.dart`
+- Files likely touched: `features/investments/**`, `recurring_rules_table.dart` (kind = sip)
+- Test seams: pure Dart XIRR
+- Blocked by: 6.1, 4.2
+
+#### Step 6.3: Gemini tips via Firebase AI Logic from the app (Size: M)
+- Acceptance: `firebase_ai` with App Check; sends only the anonymised monthly summary (totals and ratios); Free 3/week, Pro 20/day counted locally; template fallback; opt-out toggle in Settings.
+- Verification command: `flutter test test/insight_prompt_builder_test.dart test/insight_quota_test.dart`
+- Files likely touched: `features/insights/data/gemini_tips_source.dart`, `insights/application/tips_controller.dart`, `dashboard_tab.dart`, `pubspec.yaml`
+- Test seams: prompt builder (asserts no merchant names, account digits or SMS text) and quota with fake clock
+- Blocked by: 3.2, 5.4
+
+### P7 — SMS coverage
+Roadmap: Phase 3 completion.
+Verified when: a labelled corpus of ≥ 200 real (anonymised) SMS from ≥ 15 banks/UPI apps parses with ≥ 95% amount/type accuracy.
+
+#### Step 7.1: Test corpus and bank-specific patterns (Size: M)
+- Acceptance: corpus file with expected outputs; per-bank pattern table; accuracy test.
+- Verification command: `flutter test test/sms_corpus_test.dart`
+- Blocked by: 0.4
+
+#### Step 7.2: Patterns delivered via Remote Config (Size: S)
+- Acceptance: patterns JSON fetched with 12 h cache; bundled fallback; rollback tested.
+- Verification command: `flutter test test/sms_patterns_loader_test.dart`
+- Blocked by: 7.1
+
+### P8 — Monetisation and release
+Roadmap: Phases 11 (billing) and 12 (launch).
+Verified when: a closed-testing build installs from Play, Pro purchase unlocks after server verification, Data Safety + SMS declaration approved.
+
+#### Step 8.1: Play Billing, client-side entitlement (Size: M)
+- Acceptance: `in_app_purchase` with monthly ₹149 and yearly ₹999 products; `isPro` comes from Play's purchase state (restored on reinstall); debug toggle removed.
+- Verification command: Play license-tester purchase and restore on the closed track
+- Files likely touched: `pubspec.yaml`, `services/billing_service.dart`, `pro_tier_service.dart`, `home_screen.dart`
+- Test seams: `BillingService` fake → `isProProvider`
+- Blocked by: 0.6
+- Known risk (accepted for launch): no server verification, so a tampered app could unlock Pro; fixed in P10.
+
+#### Step 8.2: Release signing, versioning, CI release build (Size: S)
+- Acceptance: upload keystore (secrets in GitHub Actions), AAB build job, version from tags.
+- Verification command: CI `build-release-aab` job green
+- Blocked by: none
+
+#### Step 8.3: Store readiness (Size: S)
+- Acceptance: README matches shipped features; SMS permission declaration; Data Safety form; privacy policy URL; listing assets.
+- Verification command: Play Console pre-launch report clean
+- Blocked by: 5.3, 7.1, 8.2
+
+### P10 — Move to Blaze and Cloud Functions (post-launch)
+Server-side `monthlyClose`, `postScheduled`, `budgetThresholds` + FCM for cross-device alerts, `fetchPrices` shared cache, `generateInsights` with server quotas, `verifyPurchase` with Play RTDN, `deleteUserData`. Scope as in the System Design tab; detailed steps written at pickup.
+
+### P9 — Pro extras (post-launch, fog)
+Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS import, weekly budget mode.
+**Fog:** researched at pickup; joint wallet needs a new conflict model (append-only shared ledger).
+
+---
+
+## Dependency frontier (what can run in parallel)
+
+- Start now: 0.1, 0.3, 0.4, 0.6, 2.1, 5.4, 8.2
+- After 0.1 → 0.2 → (0.5, 1.1) → 1.2/1.3 → 1.4 → 1.5 → 1.6 → 1.7
+- P2 needs 1.2 (+1.4 for 2.3); P3 needs P2; P4 needs 1.4/1.7; P5/P6/P7/P8 as listed per step.
+- Launch = P0–P8 all done (gate answer). P9 and P10 are post-launch.
+
+## Execution notes
+
+- 2026-12-01 P0: found that `SmsDuplicateDetector.isDuplicate` was never called anywhere, so SMS dedupe was not active at all (the gap report listed it as built). Step 0.5 now wires the new `check()` into the SMS review sheet as labels; nothing is auto-skipped.
+- 2026-12-01 P0: tests 0.2 and 0.5 written together against the new dedupe behaviour rather than characterising the old, unused one.
+- UI/top-level setters (`login_screen.dart`, `migration_service.dart`, `clear_data_service.dart`, `setThemeMode`, `setLanguageCode`, `setProTierForTesting`) still use `AppDatabase.instance`; they move with step 1.7.
+
+- 2026-12-01 1.1: balance = opening balance + net of transactions (income adds, other buckets subtract). Schema v14 adds `accounts.opening_balance`, backfilled as stored balance minus transactions; the demo seeder runs the same backfill. Cloud documents without `opening_balance` use their `balance` as the opening value (transactions never updated it in Firestore). The stored `balance` column is kept, unread, until step 1.2 rebuilds the money columns. Covered by a method-level backfill test, not a full Drift schema-upgrade test.
+
+## Decision log
+
+| Decision | Chosen option | Why |
+| --- | --- | --- |
+| Phase order | Bug fixes → data layer → daily budget → score → backend → security → AI/investments → release | Fix wrong numbers first; data layer is highest risk and everything builds on it |
+| Sync model | Outbox + Drift-only reads (ADR-001) | Offline-first NFR; fixes stale balances and silent write loss |
+| Money type | Integer paise (ADR-005) | No rounding drift in limits, EMIs, scores |
+| Balances | Derived, not stored | Removes the signed-in balance bug class |
+| Daily alerts | On device first, server only for other devices | < 2 s, works offline |
+| Dedupe same-day rule | Downgrade to "possible duplicate" prompt | SRS rule silently drops real repeat purchases |
+| Phase naming | P0–P10 | Avoid clashing with roadmap Phases 1–12 |
+| Launch scope | All of P0–P8, target Q2 2027 (late April / May) | Gate answer: 40 steps at ~2/week ≈ 20 weeks |
+| Firebase plan | Stay on Spark until after launch; server-dependent work done on device | Gate answer; keeps cost at zero pre-revenue |
+| Background jobs | WorkManager on the phone, idempotent ids | Replaces Cloud Functions for launch |
+| AI tips | Gemini via Firebase AI Logic called from the app + App Check, local quotas | Works on Spark with no server; small anonymised prompts; quotas are soft until P10 |
+| Ollama (self-hosted model) | Rejected for production (gate answer); optional for prompt prototyping on the dev PC | Ollama runs on a PC/server, not on Android: production use needs a rented GPU server (cost, uptime, security) and breaks the no-server launch. Revisit only if Gemini cost or privacy becomes a blocker; on-device options (Gemini Nano, Gemma via MediaPipe) are the better fallback then |
+| Purchases | Client-side Play entitlement | No Functions to verify; accepted risk until P10 |
+| Migrations | In-place with backfill | Gate answer: only test devices have data |
+| Tracking | One GitHub Issue per step, blockers first | Gate answer |
+
+## Not yet specified
+
+- P4: Android may delay WorkManager jobs on battery-saver phones (Xiaomi, Oppo, Vivo); measure at 4.1 pickup and add an "unrestricted battery" prompt if needed
+- P6: confirm Firebase AI Logic's Gemini Developer API runs on the Spark plan and its free quota, at 6.3 pickup
+- P6: stock-price provider (roadmap open decision #1) — open; P6 ships MF NAV only unless decided
+- P6: Gemini model tier and monthly cap — answered at 6.3 pickup against real cost
+- P7: source of real SMS samples for the corpus (your own phone + volunteers?) — **Q7**
+- P9: fog, researched at pickup
+
+## Always / Never
+
+- Always: one PR per step on `feat/…`/`fix/…` branches per README conventions; CI green before merge; tests land with the step; migrations have upgrade tests.
+- Always: Drift is the source of truth after P1; money is integer paise after 1.2.
+- Never: iOS/web, Account Aggregator/Plaid, ads, Syncfusion, raw SMS leaving the device, LLM computing numbers.
+- Never (before launch): Cloud Functions, Blaze plan, FCM server pushes.
+- Never: a new feature on a repository that still reads Firestore directly (after 1.6).
+
+## Progress
+
+| Phase | Status |
+| --- | --- |
+| P0 Safety net & visible bugs | Done 2026-12-01 — format clean, analyze clean, 47 tests pass |
+| P1 Local-first data layer | In progress — 1.1 code written, awaiting build_runner + tests |
+| P2 Notifications & daily budget | Not started |
+| P3 Monthly plan & Health Score | Not started |
+| P4 On-device background engine | Not started |
+| P5 Security, settings, onboarding | Not started |
+| P6 Investments live data & AI tips | Not started |
+| P7 SMS coverage | Not started |
+| P8 Monetisation & release | Not started |
+| P9 Pro extras | Fog / post-launch |
+| P10 Blaze + Cloud Functions | Post-launch |
+
+## Tickets
+
+Every step above becomes one GitHub Issue before any step is worked, created blockers-first, each
+description starting `Blocked by: #…`, on alansomathew/FinFlow (confirmed).

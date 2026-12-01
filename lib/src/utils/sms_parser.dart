@@ -30,6 +30,26 @@ class ParsedSms {
 }
 
 class SmsParser {
+  static const _creditKeywords = ['CREDITED', 'RECEIVED', 'DEPOSITED'];
+  static const _debitKeywords = [
+    'DEBITED',
+    'SPENT',
+    'CHARGED',
+    'PAID TO',
+    'SENT',
+    'WITHDRAWN',
+  ];
+
+  /// Index of the earliest of [keywords] in [text], or -1 if none appear.
+  static int _firstIndexOf(String text, List<String> keywords) {
+    var first = -1;
+    for (final k in keywords) {
+      final i = text.indexOf(k);
+      if (i >= 0 && (first < 0 || i < first)) first = i;
+    }
+    return first;
+  }
+
   // Regex pattern matcher for Indian Bank SMS notifications
   static ParsedSms? parse(String messageBody) {
     try {
@@ -41,24 +61,30 @@ class SmsParser {
       String refId = '';
       int confidence = 0;
 
-      // 1. Determine transaction type (debit / credit)
-      if (text.contains('CREDITED') ||
-          text.contains('RECEIVED') ||
-          text.contains('DEPOSITED')) {
+      // 1. Determine transaction type (debit / credit). Whichever keyword
+      // comes first wins: "A/c XX123 debited for Rs 500; SWIGGY credited"
+      // is a debit even though it also says "credited", and "Rs 500
+      // credited to A/c XX123 by debit of ..." is a credit.
+      final creditAt = _firstIndexOf(text, _creditKeywords);
+      final debitAt = _firstIndexOf(text, _debitKeywords);
+      if (creditAt >= 0 && (debitAt < 0 || creditAt < debitAt)) {
         type = 'credit';
-      } else if (text.contains('DEBITED') ||
-          text.contains('SPENT') ||
-          text.contains('CHARGED') ||
-          text.contains('PAID TO')) {
+      } else {
         type = 'debit';
       }
 
-      // 2. Parse Amount
+      // 2. Parse Amount: "Rs 1,850.00" / "INR 500" first, then amounts
+      // written without a currency word ("debited by 500.0", SBI UPI style).
       final amountRegex = RegExp(
         r'(?:RS\.?|INR)\s*([\d,]+\.?\d*)',
         caseSensitive: false,
       );
-      final amountMatch = amountRegex.firstMatch(text);
+      final bareAmountRegex = RegExp(
+        r'(?:DEBITED|CREDITED)\s+(?:BY|FOR|WITH)\s+([\d,]+(?:\.\d+)?)',
+        caseSensitive: false,
+      );
+      final amountMatch =
+          amountRegex.firstMatch(text) ?? bareAmountRegex.firstMatch(text);
       if (amountMatch != null) {
         final rawAmount = amountMatch.group(1)?.replaceAll(',', '') ?? '0';
         amount = double.tryParse(rawAmount);

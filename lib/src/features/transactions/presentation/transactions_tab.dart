@@ -296,7 +296,9 @@ class _TransactionsTabState extends ConsumerState<TransactionsTab> {
                             ),
                           ),
                           leading: CircleAvatar(
-                            backgroundColor: t.bucket.color.withOpacity(0.15),
+                            backgroundColor: t.bucket.color.withValues(
+                              alpha: 0.15,
+                            ),
                             child: Text(
                               category.icon,
                               style: const TextStyle(fontSize: 18),

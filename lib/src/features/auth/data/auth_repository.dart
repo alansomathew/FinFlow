@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,13 +64,19 @@ class GoogleSignInCancelled implements Exception {}
 const _guestProfileKey = 'guest_profile';
 
 class AuthNotifier extends StateNotifier<UserProfile?> {
-  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  late final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   StreamSubscription<fb_auth.User?>? _authSub;
   bool _googleSignInReady = false;
 
   AuthNotifier() : super(null) {
     _init();
   }
+
+  /// Test-only: starts with [initial] and never touches Firebase or Google
+  /// Sign-In, so repositories can be tested against a fixed guest or
+  /// signed-in user without platform channels.
+  @visibleForTesting
+  AuthNotifier.test(super.initial);
 
   Future<void> _init() async {
     // Fire-and-forget: initialize() must be called before authenticate(),

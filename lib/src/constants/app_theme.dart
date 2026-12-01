@@ -167,8 +167,7 @@ class AppTheme {
 
   static ThemeData dark() => _build(Brightness.dark, AppColorExtension.dark);
 
-  static ThemeData light() =>
-      _build(Brightness.light, AppColorExtension.light);
+  static ThemeData light() => _build(Brightness.light, AppColorExtension.light);
 
   static ThemeData _build(Brightness brightness, AppColorExtension colors) {
     final base = brightness == Brightness.dark
@@ -179,15 +178,16 @@ class AppTheme {
       brightness: brightness,
       scaffoldBackgroundColor: colors.background,
       primaryColor: colors.primary,
-      colorScheme: (brightness == Brightness.dark
-              ? const ColorScheme.dark()
-              : const ColorScheme.light())
-          .copyWith(
-            primary: colors.primary,
-            secondary: colors.secondary,
-            surface: colors.surface,
-            error: colors.error,
-          ),
+      colorScheme:
+          (brightness == Brightness.dark
+                  ? const ColorScheme.dark()
+                  : const ColorScheme.light())
+              .copyWith(
+                primary: colors.primary,
+                secondary: colors.secondary,
+                surface: colors.surface,
+                error: colors.error,
+              ),
       textTheme: GoogleFonts.outfitTextTheme(base.textTheme).copyWith(
         bodyLarge: GoogleFonts.outfit(color: colors.textPrimary, fontSize: 16),
         bodyMedium: GoogleFonts.outfit(

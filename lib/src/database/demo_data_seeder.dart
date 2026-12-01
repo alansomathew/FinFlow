@@ -346,6 +346,11 @@ class DemoDataSeeder {
             );
       }
 
+      // The balances seeded above are the intended *current* balances, so
+      // derive each account's opening balance from them and the seeded
+      // transactions.
+      await db.backfillOpeningBalances();
+
       // 6. Seed SMS alerts in simulated queue
       await db
           .into(db.smsInbox)

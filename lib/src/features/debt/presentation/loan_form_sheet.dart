@@ -373,7 +373,8 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
                         _selectedAccount = _isEditing && !_isCardEmi
                             ? accounts.firstWhere(
                                 (a) => a.id == widget.existing!.debitAccountId,
-                                orElse: () => eligible.firstOrNull ?? accounts.first,
+                                orElse: () =>
+                                    eligible.firstOrNull ?? accounts.first,
                               )
                             : eligible.firstOrNull;
                       }
@@ -403,8 +404,7 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
                                       !newEligible.any(
                                         (a) => a.id == _selectedAccount!.id,
                                       )) {
-                                    _selectedAccount =
-                                        newEligible.firstOrNull;
+                                    _selectedAccount = newEligible.firstOrNull;
                                   }
                                 });
                               },

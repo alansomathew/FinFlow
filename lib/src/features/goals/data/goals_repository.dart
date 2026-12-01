@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../auth/data/auth_repository.dart';
 
@@ -109,7 +110,7 @@ class GoalsRepository {
   final Ref _ref;
   GoalsRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   Future<List<GoalModel>> getGoals() async {
     final user = _ref.read(authProvider);
@@ -253,9 +254,7 @@ class GoalListNotifier extends StateNotifier<AsyncValue<List<GoalModel>>> {
 }
 
 final goalListProvider =
-    StateNotifierProvider<GoalListNotifier, AsyncValue<List<GoalModel>>>((
-      ref,
-    ) {
+    StateNotifierProvider<GoalListNotifier, AsyncValue<List<GoalModel>>>((ref) {
       final repo = ref.watch(goalsRepositoryProvider);
       return GoalListNotifier(repo);
     });

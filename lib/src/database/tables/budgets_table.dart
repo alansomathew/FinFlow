@@ -19,7 +19,8 @@ class Budgets extends Table {
 
   /// Pro-tier: unspent budget from this category carries over into next
   /// month's limit instead of resetting.
-  BoolColumn get rolloverEnabled => boolean().withDefault(const Constant(false))();
+  BoolColumn get rolloverEnabled =>
+      boolean().withDefault(const Constant(false))();
 
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();

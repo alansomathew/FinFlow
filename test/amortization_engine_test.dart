@@ -120,80 +120,92 @@ void main() {
   });
 
   group('AmortizationEngine.simulatePayoff (Snowball vs Avalanche)', () {
-    test('Avalanche never pays more total interest than Snowball when rates differ', () {
-      // Three loans: A is small and clears first regardless of method (no
-      // redirection is possible until *something* frees up budget, since
-      // the combined minimum EMIs exactly equal the total budget). Once A
-      // clears, B and C disagree on which method should go first -- B has
-      // the smaller balance but the lower rate, C has the larger balance
-      // but the higher rate -- so this is exactly the case where Snowball
-      // (smallest balance) and Avalanche (highest rate) diverge.
-      final loans = [
-        const LoanSnapshot(
-          id: 'small-first',
-          lenderName: 'A',
-          balance: 15000,
-          annualRate: 5,
-          emiAmount: 3000,
-        ),
-        const LoanSnapshot(
-          id: 'small-balance-low-rate',
-          lenderName: 'B',
-          balance: 40000,
-          annualRate: 8,
-          emiAmount: 1500,
-        ),
-        const LoanSnapshot(
-          id: 'large-balance-high-rate',
-          lenderName: 'C',
-          balance: 90000,
-          annualRate: 24,
-          emiAmount: 3500,
-        ),
-      ];
+    test(
+      'Avalanche never pays more total interest than Snowball when rates differ',
+      () {
+        // Three loans: A is small and clears first regardless of method (no
+        // redirection is possible until *something* frees up budget, since
+        // the combined minimum EMIs exactly equal the total budget). Once A
+        // clears, B and C disagree on which method should go first -- B has
+        // the smaller balance but the lower rate, C has the larger balance
+        // but the higher rate -- so this is exactly the case where Snowball
+        // (smallest balance) and Avalanche (highest rate) diverge.
+        final loans = [
+          const LoanSnapshot(
+            id: 'small-first',
+            lenderName: 'A',
+            balance: 15000,
+            annualRate: 5,
+            emiAmount: 3000,
+          ),
+          const LoanSnapshot(
+            id: 'small-balance-low-rate',
+            lenderName: 'B',
+            balance: 40000,
+            annualRate: 8,
+            emiAmount: 1500,
+          ),
+          const LoanSnapshot(
+            id: 'large-balance-high-rate',
+            lenderName: 'C',
+            balance: 90000,
+            annualRate: 24,
+            emiAmount: 3500,
+          ),
+        ];
 
-      final snowball = AmortizationEngine.simulatePayoff(
-        loans,
-        priority: AmortizationEngine.snowballPriority,
-      );
-      final avalanche = AmortizationEngine.simulatePayoff(
-        loans,
-        priority: AmortizationEngine.avalanchePriority,
-      );
+        final snowball = AmortizationEngine.simulatePayoff(
+          loans,
+          priority: AmortizationEngine.snowballPriority,
+        );
+        final avalanche = AmortizationEngine.simulatePayoff(
+          loans,
+          priority: AmortizationEngine.avalanchePriority,
+        );
 
-      expect(avalanche.totalInterestPaid, lessThan(snowball.totalInterestPaid));
-    });
+        expect(
+          avalanche.totalInterestPaid,
+          lessThan(snowball.totalInterestPaid),
+        );
+      },
+    );
 
-    test('order has no effect on interest when every loan shares the same rate', () {
-      final loans = [
-        const LoanSnapshot(
-          id: 'loan-1',
-          lenderName: 'A',
-          balance: 50000,
-          annualRate: 10,
-          emiAmount: 3000,
-        ),
-        const LoanSnapshot(
-          id: 'loan-2',
-          lenderName: 'B',
-          balance: 80000,
-          annualRate: 10,
-          emiAmount: 4000,
-        ),
-      ];
+    test(
+      'order has no effect on interest when every loan shares the same rate',
+      () {
+        final loans = [
+          const LoanSnapshot(
+            id: 'loan-1',
+            lenderName: 'A',
+            balance: 50000,
+            annualRate: 10,
+            emiAmount: 3000,
+          ),
+          const LoanSnapshot(
+            id: 'loan-2',
+            lenderName: 'B',
+            balance: 80000,
+            annualRate: 10,
+            emiAmount: 4000,
+          ),
+        ];
 
-      final snowball = AmortizationEngine.simulatePayoff(
-        loans,
-        priority: AmortizationEngine.snowballPriority,
-      );
-      final avalanche = AmortizationEngine.simulatePayoff(
-        loans,
-        priority: AmortizationEngine.avalanchePriority,
-      );
+        final snowball = AmortizationEngine.simulatePayoff(
+          loans,
+          priority: AmortizationEngine.snowballPriority,
+        );
+        final avalanche = AmortizationEngine.simulatePayoff(
+          loans,
+          priority: AmortizationEngine.avalanchePriority,
+        );
 
-      expect(avalanche.totalInterestPaid, closeTo(snowball.totalInterestPaid, 0.5));
-      expect(avalanche.monthsToPayoff, snowball.monthsToPayoff);
-    });
+        expect(
+          avalanche.totalInterestPaid,
+          closeTo(snowball.totalInterestPaid, 0.5),
+        );
+        expect(avalanche.monthsToPayoff, snowball.monthsToPayoff);
+      },
+    );
 
     test('an empty portfolio pays off instantly with no interest', () {
       final result = AmortizationEngine.simulatePayoff(
