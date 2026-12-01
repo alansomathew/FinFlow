@@ -1,11 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
-import '../../../database/soft_delete.dart';
+import '../../../sync/cloud_writer.dart';
 import '../../../utils/month_key.dart';
-import '../../auth/data/auth_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 
 class BudgetModel {
@@ -106,11 +104,17 @@ class BudgetModel {
   int get hashCode => Object.hash(category, monthYear);
 }
 
+/// Firestore document id for one category's budget in one month.
+String budgetDocId(String category, String monthYear) =>
+    '${category}_$monthYear';
+
 class BudgetRepository {
   final Ref _ref;
   BudgetRepository(this._ref);
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
+  CloudWriter? get _cloud => _ref.read(cloudWriterProvider);
+  static const _collection = 'budgets';
 
   /// Returns [monthYear]'s budgets (defaults to the current month) with
   /// spentAmount derived live from real transactions. If no rows exist yet
@@ -149,72 +153,22 @@ class BudgetRepository {
         .toList();
   }
 
-  /// All distinct months with at least one budget row, most recent first --
-  /// backs the Monthly History view.
   Future<List<String>> getAvailableMonths() async {
-    final user = _ref.read(authProvider);
-    List<String> months;
-    if (user == null || user.isGuest) {
-      final rows =
-          await (_db.selectOnly(_db.budgets)
-                ..addColumns([_db.budgets.monthYear])
-                ..where(_db.budgets.deletedAt.isNull())
-                ..groupBy([_db.budgets.monthYear]))
-              .get();
-      months = rows.map((r) => r.read(_db.budgets.monthYear)!).toList();
-    } else {
-      try {
-        final snapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('budgets')
+    final rows =
+        await (_db.selectOnly(_db.budgets)
+              ..addColumns([_db.budgets.monthYear])
+              ..where(_db.budgets.deletedAt.isNull())
+              ..groupBy([_db.budgets.monthYear]))
             .get();
-        months = snapshot.docs
-            .where((d) => isLiveDocument(d.data()))
-            .map((d) => d.data()['month_year'] as String)
-            .toSet()
-            .toList();
-      } catch (e) {
-        final rows =
-            await (_db.selectOnly(_db.budgets)
-                  ..addColumns([_db.budgets.monthYear])
-                  ..where(_db.budgets.deletedAt.isNull())
-                  ..groupBy([_db.budgets.monthYear]))
-                .get();
-        months = rows.map((r) => r.read(_db.budgets.monthYear)!).toList();
-      }
-    }
+    final months = rows.map((r) => r.read(_db.budgets.monthYear)!).toList();
     months.sort((a, b) => b.compareTo(a));
     return months;
   }
 
   /// The salary/income figure entered for [monthYear] via the Salary-Based
-  /// 50/30/20 Planner, or null if none has been saved yet. Local-only for
-  /// guests, write-through (Firestore + local) for signed-in users, same
-  /// pattern as every other per-month value in this repository.
+  /// 50/30/20 Planner, or null if none has been saved yet. Read from the
+  /// phone database; CloudSync keeps it current with other devices.
   Future<double?> getMonthlyIncome(String monthYear) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalMonthlyIncome(monthYear);
-    } else {
-      try {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('monthlyIncome')
-            .doc(monthYear)
-            .get();
-        if (doc.exists) {
-          return (doc.data()?['salary_amount'] as num?)?.toDouble();
-        }
-        return _getLocalMonthlyIncome(monthYear);
-      } catch (e) {
-        return _getLocalMonthlyIncome(monthYear);
-      }
-    }
-  }
-
-  Future<double?> _getLocalMonthlyIncome(String monthYear) async {
     final row = await (_db.select(
       _db.monthlyIncome,
     )..where((t) => t.monthYear.equals(monthYear))).getSingleOrNull();
@@ -222,22 +176,11 @@ class BudgetRepository {
   }
 
   Future<void> setMonthlyIncome(String monthYear, double amount) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _setLocalMonthlyIncome(monthYear, amount);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('monthlyIncome')
-            .doc(monthYear)
-            .set({'month_year': monthYear, 'salary_amount': amount});
-        await _setLocalMonthlyIncome(monthYear, amount);
-      } catch (e) {
-        await _setLocalMonthlyIncome(monthYear, amount);
-      }
-    }
+    await _setLocalMonthlyIncome(monthYear, amount);
+    _cloud?.set('monthlyIncome', monthYear, {
+      'month_year': monthYear,
+      'salary_amount': amount,
+    });
   }
 
   Future<void> _setLocalMonthlyIncome(String monthYear, double amount) async {
@@ -252,28 +195,6 @@ class BudgetRepository {
   }
 
   Future<List<BudgetModel>> _getLimits(String monthYear) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      return _getLocalLimits(monthYear);
-    } else {
-      try {
-        final querySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('budgets')
-            .where('month_year', isEqualTo: monthYear)
-            .get();
-        return querySnapshot.docs
-            .where((doc) => isLiveDocument(doc.data()))
-            .map((doc) => BudgetModel.fromMap(doc.data()))
-            .toList();
-      } catch (e) {
-        return _getLocalLimits(monthYear);
-      }
-    }
-  }
-
-  Future<List<BudgetModel>> _getLocalLimits(String monthYear) async {
     final rows =
         await (_db.select(_db.budgets)..where(
               (t) => t.deletedAt.isNull() & t.monthYear.equals(monthYear),
@@ -317,22 +238,12 @@ class BudgetRepository {
   }
 
   Future<void> saveBudget(BudgetModel budget) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _upsertLocal(budget);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('budgets')
-            .doc('${budget.category}_${budget.monthYear}')
-            .set(budget.toMap());
-        await _upsertLocal(budget);
-      } catch (e) {
-        await _upsertLocal(budget);
-      }
-    }
+    await _upsertLocal(budget);
+    _cloud?.set(
+      _collection,
+      budgetDocId(budget.category, budget.monthYear),
+      budget.toMap(),
+    );
   }
 
   Future<void> _upsertLocal(BudgetModel budget) async {
@@ -340,22 +251,8 @@ class BudgetRepository {
   }
 
   Future<void> deleteBudget(String category, String monthYear) async {
-    final user = _ref.read(authProvider);
-    if (user == null || user.isGuest) {
-      await _deleteLocal(category, monthYear);
-    } else {
-      try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('budgets')
-            .doc('${category}_$monthYear')
-            .set(softDeleteFields(), SetOptions(merge: true));
-        await _deleteLocal(category, monthYear);
-      } catch (e) {
-        await _deleteLocal(category, monthYear);
-      }
-    }
+    await _deleteLocal(category, monthYear);
+    _cloud?.markDeleted(_collection, budgetDocId(category, monthYear));
   }
 
   Future<void> _deleteLocal(String category, String monthYear) async {
