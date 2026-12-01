@@ -549,6 +549,12 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (parsed.isCardPayment)
+                          _duplicateNote(
+                            'Credit card bill payment: not income. FinFlow '
+                            "can't record transfers yet, so Skip it for now "
+                            'to keep your income totals right.',
+                          ),
                         if (_matches[sms.id] == DuplicateMatch.duplicate)
                           _duplicateNote(
                             'Looks already recorded: same reference, or the '

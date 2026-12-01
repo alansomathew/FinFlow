@@ -100,7 +100,16 @@ Files to touch: `lib/src/database/**`, all repositories, new `lib/src/sync/**`, 
 - Test seams: repository delete → watch stream excludes row
 - Blocked by: 1.1
 
-#### Step 1.4: Outbox + push worker (Size: M)
+#### Step 1.3b: Transfers between own accounts, starting with card bill payments (Size: M)
+- Acceptance: a card bill payment is recorded as one transfer that lowers the paying bank account and reduces the card's outstanding, and is excluded from income, spending, budgets, savings rate and the Health Score; the bank "debited towards card" SMS and the card "payment received" SMS for the same payment become one transfer, not a spend plus an income; the SMS review offers "Record as card payment" with a paying-account picker.
+- Verification command: `flutter test test/transfer_test.dart test/sms_parser_test.dart`
+- Files likely touched: `transaction.dart` (transfer buckets), `account_balance.dart`, `budget_repository.dart`, `analytics_tab.dart`, `dashboard_tab.dart`, `simple_tips.dart`, `export_service.dart`, `sms_review_sheet.dart`, `sms_sandbox_sheet.dart`, `sms_duplicate_detector.dart`, `transactions_tab.dart`, `account_detail_screen.dart`
+- Test seams: `netChangeByAccount`, `BudgetRepository.getBudgets`, `buildSimpleTip`, `SmsDuplicateDetector.check`
+- Blocked by: 1.3
+- Decisions (gate 2026-12-01): ask for the paying account each time (picker defaults to the account last used for that card); a bank "debited towards card" SMS matching a recorded card payment (same amount within 2 days) is labelled "already recorded as card payment"; card payments already saved as Income are left as they are; transfers work between any two accounts (bank, card, wallet, cash), with a Transfer option in the add-transaction form.
+- Prerequisite done 2026-12-01: parser flags card bill payments (`ParsedSms.isCardPayment`), reads "card ending NNNN" and "Ref#", and no longer matches "AT" inside merchant names; the review sheet warns that card payments are not income.
+
+
 - Acceptance: `outbox` and `sync_state` tables (v16); every repository write inserts row + outbox entry in one Drift transaction; `SyncWorker` pushes in batches ≤400 with backoff (2s→15 min, 10 tries then "needs attention").
 - Verification command: `flutter test test/sync_worker_test.dart` (fake Firestore via `fake_cloud_firestore`)
 - Files likely touched: `lib/src/sync/outbox_table.dart`, `sync_worker.dart`, `app_database.dart`, `pubspec.yaml` (`connectivity_plus`, dev `fake_cloud_firestore`)
@@ -386,6 +395,8 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 - 2026-12-01 1.3: deletes in transactions, loans, goals, investments and budgets are soft (local `deletedAt` + `updatedAt`; Firestore `deleted: true` merged in). Cloud reads skip deleted documents; saving an item clears its deleted mark (matters for budgets, keyed by category + month); guest-to-cloud upload skips deleted rows. Custom categories and recurring rules have no delete path today.
 - Found while doing 1.3, for step 1.7: the guest-to-cloud migration never uploads savings goals, custom categories or monthly income, and it uploads closed accounts as open (AccountModel carries no closed flag).
+
+- 2026-12-01: user reported card bill payments showing as income in the SMS review (samples: HDFC "Online Payment … credited to your card ending 5631", ICICI "Payment … received on your ICICI Bank Credit Card XX6006 through BBPS"). Root cause: FinFlow has no transfer concept, so any credit becomes Income. Added step 1.3b; parser fixes shipped with step 1.3's branch.
 
 ## Decision log
 

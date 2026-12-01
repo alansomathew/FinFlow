@@ -77,6 +77,61 @@ void main() {
       expect(parsed.accountLast4, '1234');
     });
 
+    test('HDFC card bill payment is a card payment, not income', () {
+      const sms =
+          'HDFC Bank Cardmember, Online Payment of Rs.14198 vide Ref# '
+          'VE17L3ZUQ was credited to your card ending 5631 On 30/NOV/2026'
+          '_value Date 30/NOV/2026';
+      final parsed = SmsParser.parse(sms);
+
+      expect(parsed, isNotNull);
+      expect(parsed!.amount, 14198.0);
+      expect(parsed.accountLast4, '5631');
+      expect(parsed.refId, 'VE17L3ZUQ');
+      expect(parsed.type, 'credit');
+      expect(parsed.isCardPayment, isTrue);
+      expect(parsed.payee, 'Card bill payment');
+    });
+
+    test('ICICI card bill payment via BBPS is a card payment', () {
+      const sms =
+          'Payment of Rs 3,555.66 has been received on your ICICI Bank '
+          'Credit Card XX6006 through Bharat Bill Payment System on '
+          '17-NOV-26.';
+      final parsed = SmsParser.parse(sms);
+
+      expect(parsed, isNotNull);
+      expect(parsed!.amount, 3555.66);
+      expect(parsed.accountLast4, '6006');
+      expect(parsed.isCardPayment, isTrue);
+    });
+
+    test('ICICI card spend reads the full merchant name', () {
+      const sms =
+          'INR 1,101.00 spent using ICICI Bank Card XX6006 on 22-Nov-26 on '
+          'BHARAT FUEL CEN. Avl Limit: INR 77,819.00. If not you, call '
+          '1800 2662/SMS BLOCK 6006 to 9215676766.';
+      final parsed = SmsParser.parse(sms);
+
+      expect(parsed, isNotNull);
+      expect(parsed!.amount, 1101.0);
+      expect(parsed.type, 'debit');
+      expect(parsed.accountLast4, '6006');
+      expect(parsed.payee, 'BHARAT FUEL CEN');
+      expect(parsed.isCardPayment, isFalse);
+    });
+
+    test('a refund to a card is a credit but not a card payment', () {
+      const sms =
+          'Refund of Rs 499.00 credited to your ICICI Bank Card XX6006 '
+          'from AMAZON. Ref 998877665544.';
+      final parsed = SmsParser.parse(sms);
+
+      expect(parsed, isNotNull);
+      expect(parsed!.type, 'credit');
+      expect(parsed.isCardPayment, isFalse);
+    });
+
     test('Non-financial SMS Parsing Fallback', () {
       const sms = 'Meeting scheduled at 4 PM tomorrow. Please join.';
       final parsed = SmsParser.parse(sms);

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
@@ -174,10 +175,24 @@ class AccountsRepository {
             .doc(user.uid)
             .collection('accounts')
             .get();
-        return querySnapshot.docs
-            .where((doc) => doc.data()['closed'] != true)
-            .map((doc) => AccountModel.fromMap(doc.data()))
-            .toList();
+        // One account per id. Older documents may lack an 'id' field (or
+        // repeat one); without this they all read as id '' and every
+        // account dropdown asserts on duplicate values. The document id is
+        // the account id everywhere FinFlow writes accounts.
+        final byId = <String, AccountModel>{};
+        for (final doc in querySnapshot.docs) {
+          final data = doc.data();
+          if (data['closed'] == true) continue;
+          final storedId = data['id'];
+          final id = storedId is String && storedId.isNotEmpty
+              ? storedId
+              : doc.id;
+          if (byId.containsKey(id)) {
+            debugPrint('Duplicate cloud account id $id; keeping one copy.');
+          }
+          byId[id] = AccountModel.fromMap({...data, 'id': id});
+        }
+        return byId.values.toList();
       } catch (e) {
         return _getLocalAccounts();
       }
