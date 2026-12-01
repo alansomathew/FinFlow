@@ -305,6 +305,8 @@ class TransactionModel {
       payee: Value(payee),
       isRecurring: Value(isRecurring),
       refId: Value(refId.isEmpty ? null : refId),
+      // Saving an item always makes it live again.
+      deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
     );
   }

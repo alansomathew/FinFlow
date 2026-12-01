@@ -3,6 +3,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
+import '../../../database/soft_delete.dart';
 import '../../auth/data/auth_repository.dart';
 
 class InvestmentModel {
@@ -69,6 +70,8 @@ class InvestmentModel {
       purchasePrice: Value(purchasePrice),
       currentPrice: Value(currentPrice),
       datePurchased: Value(datePurchased),
+      // Saving an item always makes it live again.
+      deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
     );
   }
@@ -92,6 +95,7 @@ class InvestmentsRepository {
             .collection('investments')
             .get();
         return querySnapshot.docs
+            .where((doc) => isLiveDocument(doc.data()))
             .map((doc) => InvestmentModel.fromMap(doc.data()))
             .toList();
       } catch (e) {
@@ -143,7 +147,7 @@ class InvestmentsRepository {
             .doc(user.uid)
             .collection('investments')
             .doc(id)
-            .delete();
+            .set(softDeleteFields(), SetOptions(merge: true));
         await _deleteLocal(id);
       } catch (e) {
         await _deleteLocal(id);
@@ -152,7 +156,10 @@ class InvestmentsRepository {
   }
 
   Future<void> _deleteLocal(String id) async {
-    await (_db.delete(_db.investments)..where((t) => t.id.equals(id))).go();
+    final now = DateTime.now();
+    await (_db.update(_db.investments)..where((t) => t.id.equals(id))).write(
+      InvestmentsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
   }
 }
 

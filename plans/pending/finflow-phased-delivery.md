@@ -384,6 +384,9 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 - 2026-12-01 1.2 (deviation from the step's acceptance): money is stored as INTEGER paise through a Drift `PaiseConverter`, but domain models and screens still work in `double` rupees. Every write is rounded to the paisa and SQL sums are exact; converting the domain arithmetic to `int` is deferred to the StabilityEngine work (2.2/3.x), where the new money math is written. Reason: the type converter changes 11 files instead of ~60, with no UI risk. Schema v15 rebuilds the 9 money tables with `alterTable`, recreates the two SQL-created transaction indexes, and is covered by a real v13→v15 upgrade test. Firestore documents still hold rupee doubles until the sync layer (1.4) defines the cloud schema.
 
+- 2026-12-01 1.3: deletes in transactions, loans, goals, investments and budgets are soft (local `deletedAt` + `updatedAt`; Firestore `deleted: true` merged in). Cloud reads skip deleted documents; saving an item clears its deleted mark (matters for budgets, keyed by category + month); guest-to-cloud upload skips deleted rows. Custom categories and recurring rules have no delete path today.
+- Found while doing 1.3, for step 1.7: the guest-to-cloud migration never uploads savings goals, custom categories or monthly income, and it uploads closed accounts as open (AccountModel carries no closed flag).
+
 ## Decision log
 
 | Decision | Chosen option | Why |
@@ -426,7 +429,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Phase | Status |
 | --- | --- |
 | P0 Safety net & visible bugs | Done 2026-12-01 — format clean, analyze clean, 47 tests pass |
-| P1 Local-first data layer | In progress — 1.1 merged to master; 1.2 code written, awaiting build_runner + tests |
+| P1 Local-first data layer | In progress — 1.1 merged (PR #1), 1.2 merged (PR #2); 1.3 code written, awaiting tests |
 | P2 Notifications & daily budget | Not started |
 | P3 Monthly plan & Health Score | Not started |
 | P4 On-device background engine | Not started |

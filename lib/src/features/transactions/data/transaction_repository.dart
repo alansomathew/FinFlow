@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
+import '../../../database/soft_delete.dart';
 import '../../auth/data/auth_repository.dart';
 import '../domain/transaction.dart';
 
@@ -25,6 +26,7 @@ class TransactionRepository {
             .orderBy('date', descending: true)
             .get();
         return querySnapshot.docs
+            .where((doc) => isLiveDocument(doc.data()))
             .map((doc) => TransactionModel.fromMap(doc.data()))
             .toList();
       } catch (e) {
@@ -107,7 +109,7 @@ class TransactionRepository {
             .doc(user.uid)
             .collection('transactions')
             .doc(id)
-            .delete();
+            .set(softDeleteFields(), SetOptions(merge: true));
         await _deleteLocal(id);
       } catch (e) {
         await _deleteLocal(id);
@@ -116,7 +118,10 @@ class TransactionRepository {
   }
 
   Future<void> _deleteLocal(String id) async {
-    await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
+    final now = DateTime.now();
+    await (_db.update(_db.transactions)..where((t) => t.id.equals(id))).write(
+      TransactionsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
   }
 }
 
