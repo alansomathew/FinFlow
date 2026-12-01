@@ -78,7 +78,9 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
       resolvedAccountId: resolvedAccount?.id,
       existingTransactions: txs,
     );
-    final dup = match == DuplicateMatch.duplicate;
+    final dup =
+        match == DuplicateMatch.duplicate ||
+        match == DuplicateMatch.recordedTransfer;
 
     setState(() {
       _parsedResult = parsed;

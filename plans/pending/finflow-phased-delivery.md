@@ -398,6 +398,10 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 - 2026-12-01: user reported card bill payments showing as income in the SMS review (samples: HDFC "Online Payment … credited to your card ending 5631", ICICI "Payment … received on your ICICI Bank Credit Card XX6006 through BBPS"). Root cause: FinFlow has no transfer concept, so any credit becomes Income. Added step 1.3b; parser fixes shipped with step 1.3's branch.
 
+- 2026-12-01 1.3b: a transfer is one transaction row with bucket `transfer`, `accountId` = from, new nullable `to_account_id` = to (schema v16). Category is "Card Payment" when the to-account is a credit card, else "Transfer"; neither is a preset, so they never appear in category or budget pickers. Balances: from −amount, to +amount (`netChangeByAccount`, `effectOn`, backfill SQL). Excluded from budgets, tips, analytics top categories and income/expense trend. SMS: bank-side "debited towards Credit Card" is also flagged as a card payment; new `DuplicateMatch.recordedTransfer` (same ref, or same amount within 2 days on either account; unknown account only if the SMS is itself a card payment). Migration note: the v15 table rebuild must list post-v15 columns in `newColumns`, and v16's `addColumn` runs only when upgrading from exactly v15. Recurring transfers are not supported (repeat toggle hidden in Transfer mode).
+
+- 2026-12-01 1.3b fix: the v14 upgrade step called the shared backfill, which now reads `to_account_id`; from v13 that column does not exist until the v15 rebuild, so every upgrade from v13 or older would have failed on first launch. Caught by `money_migration_test`. The v14 step now calls `backfillOpeningBalances(includeTransfers: false)`. Lesson: a migration step must not call code that reads the *current* schema; it should use SQL written for the schema at that version.
+
 ## Decision log
 
 | Decision | Chosen option | Why |
@@ -440,7 +444,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Phase | Status |
 | --- | --- |
 | P0 Safety net & visible bugs | Done 2026-12-01 — format clean, analyze clean, 47 tests pass |
-| P1 Local-first data layer | In progress — 1.1 merged (PR #1), 1.2 merged (PR #2); 1.3 code written, awaiting tests |
+| P1 Local-first data layer | In progress — 1.1 (PR #1), 1.2 (PR #2), 1.3 (PR #3) merged; 1.3b code written, awaiting build_runner + tests |
 | P2 Notifications & daily budget | Not started |
 | P3 Monthly plan & Health Score | Not started |
 | P4 On-device background engine | Not started |

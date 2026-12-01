@@ -166,6 +166,18 @@ void main() {
     );
   });
 
+  test('v16 transfers column exists after upgrading from v13', () async {
+    final columns = await db
+        .customSelect('PRAGMA table_info(transactions)')
+        .get();
+    expect(
+      columns.map((c) => c.read<String>('name')),
+      contains('to_account_id'),
+    );
+    final rows = await db.select(db.transactions).get();
+    expect(rows.every((t) => t.toAccountId == null), isTrue);
+  });
+
   test('foreign keys still hold after the rebuild', () async {
     final problems = await db.customSelect('PRAGMA foreign_key_check').get();
     expect(problems, isEmpty);

@@ -15,6 +15,14 @@ class Transactions extends Table {
   TextColumn get payee => text()();
   BoolColumn get isRecurring => boolean().withDefault(const Constant(false))();
   TextColumn get refId => text().nullable()();
+
+  /// Set only for transfers (bucket 'transfer'): the account the money
+  /// moved *to*. [accountId] is the account it moved *from*.
+  TextColumn get toAccountId => text().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   TextColumn get currency => text().withDefault(const Constant('INR'))();
 
   DateTimeColumn get createdAt =>
