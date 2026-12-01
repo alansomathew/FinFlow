@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../paise_converter.dart';
+
 /// One day's net-worth reading, keyed by calendar date so recomputing
 /// "today" more than once just overwrites the same row instead of
 /// accumulating duplicates. Trend charts read this history directly --
@@ -7,8 +9,8 @@ import 'package:drift/drift.dart';
 /// of *what it was*, not something that can be recomputed after the fact.
 class NetWorthSnapshots extends Table {
   TextColumn get date => text()(); // 'YYYY-MM-DD'
-  RealColumn get assets => real()();
-  RealColumn get liabilities => real()();
+  IntColumn get assets => integer().map(const PaiseConverter())();
+  IntColumn get liabilities => integer().map(const PaiseConverter())();
 
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();

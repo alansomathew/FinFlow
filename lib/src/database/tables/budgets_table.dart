@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 
+import '../paise_converter.dart';
+
 /// A category's budget *limit* for one calendar month. Deliberately has no
 /// stored "spent" column -- how much has been spent is always derived live
 /// from the transactions table (see BudgetRepository), never cached here,
@@ -14,7 +16,7 @@ import 'package:drift/drift.dart';
 class Budgets extends Table {
   TextColumn get category => text()();
   TextColumn get monthYear => text()(); // 'YYYY-MM'
-  RealColumn get limitAmount => real()();
+  IntColumn get limitAmount => integer().map(const PaiseConverter())();
   TextColumn get currency => text().withDefault(const Constant('INR'))();
 
   /// Pro-tier: unspent budget from this category carries over into next

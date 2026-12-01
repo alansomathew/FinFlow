@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart';
+
+import '../paise_converter.dart';
 import 'accounts_table.dart';
 
 /// A recurring-transaction template: everything needed to materialize a real
@@ -8,7 +10,7 @@ import 'accounts_table.dart';
 /// reliable app-closed execution once Phase 4 stands up that infra.
 class RecurringRules extends Table {
   TextColumn get id => text()();
-  RealColumn get amount => real()();
+  IntColumn get amount => integer().map(const PaiseConverter())();
   TextColumn get category => text()();
   TextColumn get bucket => text()();
   TextColumn get accountId =>

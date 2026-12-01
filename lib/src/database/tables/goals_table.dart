@@ -1,4 +1,6 @@
 import 'package:drift/drift.dart';
+
+import '../paise_converter.dart';
 import 'accounts_table.dart';
 
 /// A savings goal, e.g. "Emergency Fund" or "Europe Trip". Unlike budgets,
@@ -9,8 +11,9 @@ import 'accounts_table.dart';
 class Goals extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
-  RealColumn get targetAmount => real()();
-  RealColumn get currentAmount => real().withDefault(const Constant(0.0))();
+  IntColumn get targetAmount => integer().map(const PaiseConverter())();
+  IntColumn get currentAmount =>
+      integer().withDefault(const Constant(0)).map(const PaiseConverter())();
   DateTimeColumn get targetDate => dateTime().nullable()();
   TextColumn get icon => text().withDefault(const Constant('🎯'))();
   TextColumn get colorHex => text().withDefault(const Constant('#6366F1'))();

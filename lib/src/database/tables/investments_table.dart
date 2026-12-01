@@ -1,12 +1,14 @@
 import 'package:drift/drift.dart';
 
+import '../paise_converter.dart';
+
 class Investments extends Table {
   TextColumn get id => text()();
   TextColumn get type => text()(); // 'SIP', 'Mutual Fund', 'Stock'
   TextColumn get name => text()();
   RealColumn get unitsQuantity => real()();
-  RealColumn get purchasePrice => real()();
-  RealColumn get currentPrice => real()();
+  IntColumn get purchasePrice => integer().map(const PaiseConverter())();
+  IntColumn get currentPrice => integer().map(const PaiseConverter())();
   TextColumn get datePurchased => text()();
   TextColumn get currency => text().withDefault(const Constant('INR'))();
 

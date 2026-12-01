@@ -87,7 +87,7 @@ Files to touch: `lib/src/database/**`, all repositories, new `lib/src/sync/**`, 
 
 #### Step 1.2: Money to integer paise (Size: M)
 - Acceptance: every money column is `IntColumn …Paise` (schema v15, multiply-and-round backfill); domain models carry `int`; display formats from paise.
-- Verification command: `dart run build_runner build --delete-conflicting-outputs && flutter test`
+- Verification command: `dart run build_runner build && flutter test`
 - Files likely touched: 9 table files, `app_database.dart`, domain models, `utils/money.dart` (new)
 - Test seams: migration test v14→v15 with fractional amounts; formatter unit test
 - Blocked by: 1.1
@@ -380,13 +380,17 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 - 2026-12-01 1.1: balance = opening balance + net of transactions (income adds, other buckets subtract). Schema v14 adds `accounts.opening_balance`, backfilled as stored balance minus transactions; the demo seeder runs the same backfill. Cloud documents without `opening_balance` use their `balance` as the opening value (transactions never updated it in Firestore). The stored `balance` column is kept, unread, until step 1.2 rebuilds the money columns. Covered by a method-level backfill test, not a full Drift schema-upgrade test.
 
+- 2026-12-01: the installed build_runner no longer accepts `--delete-conflicting-outputs` (it warns and ignores it); plan commands now use `dart run build_runner build`. The README still shows the old flag.
+
+- 2026-12-01 1.2 (deviation from the step's acceptance): money is stored as INTEGER paise through a Drift `PaiseConverter`, but domain models and screens still work in `double` rupees. Every write is rounded to the paisa and SQL sums are exact; converting the domain arithmetic to `int` is deferred to the StabilityEngine work (2.2/3.x), where the new money math is written. Reason: the type converter changes 11 files instead of ~60, with no UI risk. Schema v15 rebuilds the 9 money tables with `alterTable`, recreates the two SQL-created transaction indexes, and is covered by a real v13→v15 upgrade test. Firestore documents still hold rupee doubles until the sync layer (1.4) defines the cloud schema.
+
 ## Decision log
 
 | Decision | Chosen option | Why |
 | --- | --- | --- |
 | Phase order | Bug fixes → data layer → daily budget → score → backend → security → AI/investments → release | Fix wrong numbers first; data layer is highest risk and everything builds on it |
 | Sync model | Outbox + Drift-only reads (ADR-001) | Offline-first NFR; fixes stale balances and silent write loss |
-| Money type | Integer paise (ADR-005) | No rounding drift in limits, EMIs, scores |
+| Money type | Integer paise on disk now (1.2, via converter); integer domain math with the StabilityEngine | No rounding drift in limits, EMIs, scores |
 | Balances | Derived, not stored | Removes the signed-in balance bug class |
 | Daily alerts | On device first, server only for other devices | < 2 s, works offline |
 | Dedupe same-day rule | Downgrade to "possible duplicate" prompt | SRS rule silently drops real repeat purchases |
@@ -422,7 +426,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Phase | Status |
 | --- | --- |
 | P0 Safety net & visible bugs | Done 2026-12-01 — format clean, analyze clean, 47 tests pass |
-| P1 Local-first data layer | In progress — 1.1 code written, awaiting build_runner + tests |
+| P1 Local-first data layer | In progress — 1.1 merged to master; 1.2 code written, awaiting build_runner + tests |
 | P2 Notifications & daily budget | Not started |
 | P3 Monthly plan & Health Score | Not started |
 | P4 On-device background engine | Not started |

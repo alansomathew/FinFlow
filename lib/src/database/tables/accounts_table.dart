@@ -1,20 +1,24 @@
 import 'package:drift/drift.dart';
 
+import '../paise_converter.dart';
+
 class Accounts extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get type => text()(); // 'bank', 'credit_card', 'wallet', 'cash'
-  /// Legacy stored balance. No longer read for display: the shown balance
-  /// is [openingBalance] plus every transaction on the account (see
-  /// AccountsRepository.getAccounts). Kept until the integer-paise
-  /// migration (plan step 1.2) rebuilds this table.
-  RealColumn get balance => real()();
+  /// Last balance the user entered (or the pre-v14 running balance). Not
+  /// read for display: the shown balance is [openingBalance] plus every
+  /// transaction on the account (see AccountsRepository.getAccounts).
+  /// Stored in paise via [PaiseConverter], like every money column.
+  IntColumn get balance => integer().map(const PaiseConverter())();
 
   /// Balance before any transaction recorded in FinFlow. Set when the user
   /// enters or edits the account's current balance:
   /// opening = entered balance - net of this account's transactions.
-  RealColumn get openingBalance => real().withDefault(const Constant(0.0))();
-  RealColumn get creditLimit => real().withDefault(const Constant(0.0))();
+  IntColumn get openingBalance =>
+      integer().withDefault(const Constant(0)).map(const PaiseConverter())();
+  IntColumn get creditLimit =>
+      integer().withDefault(const Constant(0)).map(const PaiseConverter())();
   TextColumn get cardDueDate => text().nullable()();
   TextColumn get colorHex => text()();
   TextColumn get currency => text().withDefault(const Constant('INR'))();

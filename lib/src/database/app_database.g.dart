@@ -35,41 +35,35 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _balanceMeta = const VerificationMeta(
-    'balance',
-  );
   @override
-  late final GeneratedColumn<double> balance = GeneratedColumn<double>(
-    'balance',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _openingBalanceMeta = const VerificationMeta(
-    'openingBalance',
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> balance =
+      GeneratedColumn<int>(
+        'balance',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($AccountsTable.$converterbalance);
   @override
-  late final GeneratedColumn<double> openingBalance = GeneratedColumn<double>(
-    'opening_balance',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0.0),
-  );
-  static const VerificationMeta _creditLimitMeta = const VerificationMeta(
-    'creditLimit',
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> openingBalance =
+      GeneratedColumn<int>(
+        'opening_balance',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      ).withConverter<double>($AccountsTable.$converteropeningBalance);
   @override
-  late final GeneratedColumn<double> creditLimit = GeneratedColumn<double>(
-    'credit_limit',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0.0),
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> creditLimit =
+      GeneratedColumn<int>(
+        'credit_limit',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      ).withConverter<double>($AccountsTable.$convertercreditLimit);
   static const VerificationMeta _cardDueDateMeta = const VerificationMeta(
     'cardDueDate',
   );
@@ -211,32 +205,6 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     } else if (isInserting) {
       context.missing(_typeMeta);
     }
-    if (data.containsKey('balance')) {
-      context.handle(
-        _balanceMeta,
-        balance.isAcceptableOrUnknown(data['balance']!, _balanceMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_balanceMeta);
-    }
-    if (data.containsKey('opening_balance')) {
-      context.handle(
-        _openingBalanceMeta,
-        openingBalance.isAcceptableOrUnknown(
-          data['opening_balance']!,
-          _openingBalanceMeta,
-        ),
-      );
-    }
-    if (data.containsKey('credit_limit')) {
-      context.handle(
-        _creditLimitMeta,
-        creditLimit.isAcceptableOrUnknown(
-          data['credit_limit']!,
-          _creditLimitMeta,
-        ),
-      );
-    }
     if (data.containsKey('card_due_date')) {
       context.handle(
         _cardDueDateMeta,
@@ -311,18 +279,24 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
-      balance: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}balance'],
-      )!,
-      openingBalance: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}opening_balance'],
-      )!,
-      creditLimit: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}credit_limit'],
-      )!,
+      balance: $AccountsTable.$converterbalance.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}balance'],
+        )!,
+      ),
+      openingBalance: $AccountsTable.$converteropeningBalance.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}opening_balance'],
+        )!,
+      ),
+      creditLimit: $AccountsTable.$convertercreditLimit.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}credit_limit'],
+        )!,
+      ),
       cardDueDate: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}card_due_date'],
@@ -362,6 +336,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
   $AccountsTable createAlias(String alias) {
     return $AccountsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converterbalance = const PaiseConverter();
+  static TypeConverter<double, int> $converteropeningBalance =
+      const PaiseConverter();
+  static TypeConverter<double, int> $convertercreditLimit =
+      const PaiseConverter();
 }
 
 class Account extends DataClass implements Insertable<Account> {
@@ -369,10 +349,10 @@ class Account extends DataClass implements Insertable<Account> {
   final String name;
   final String type;
 
-  /// Legacy stored balance. No longer read for display: the shown balance
-  /// is [openingBalance] plus every transaction on the account (see
-  /// AccountsRepository.getAccounts). Kept until the integer-paise
-  /// migration (plan step 1.2) rebuilds this table.
+  /// Last balance the user entered (or the pre-v14 running balance). Not
+  /// read for display: the shown balance is [openingBalance] plus every
+  /// transaction on the account (see AccountsRepository.getAccounts).
+  /// Stored in paise via [PaiseConverter], like every money column.
   final double balance;
 
   /// Balance before any transaction recorded in FinFlow. Set when the user
@@ -422,9 +402,21 @@ class Account extends DataClass implements Insertable<Account> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['type'] = Variable<String>(type);
-    map['balance'] = Variable<double>(balance);
-    map['opening_balance'] = Variable<double>(openingBalance);
-    map['credit_limit'] = Variable<double>(creditLimit);
+    {
+      map['balance'] = Variable<int>(
+        $AccountsTable.$converterbalance.toSql(balance),
+      );
+    }
+    {
+      map['opening_balance'] = Variable<int>(
+        $AccountsTable.$converteropeningBalance.toSql(openingBalance),
+      );
+    }
+    {
+      map['credit_limit'] = Variable<int>(
+        $AccountsTable.$convertercreditLimit.toSql(creditLimit),
+      );
+    }
     if (!nullToAbsent || cardDueDate != null) {
       map['card_due_date'] = Variable<String>(cardDueDate);
     }
@@ -686,9 +678,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? type,
-    Expression<double>? balance,
-    Expression<double>? openingBalance,
-    Expression<double>? creditLimit,
+    Expression<int>? balance,
+    Expression<int>? openingBalance,
+    Expression<int>? creditLimit,
     Expression<String>? cardDueDate,
     Expression<String>? colorHex,
     Expression<String>? currency,
@@ -767,13 +759,19 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       map['type'] = Variable<String>(type.value);
     }
     if (balance.present) {
-      map['balance'] = Variable<double>(balance.value);
+      map['balance'] = Variable<int>(
+        $AccountsTable.$converterbalance.toSql(balance.value),
+      );
     }
     if (openingBalance.present) {
-      map['opening_balance'] = Variable<double>(openingBalance.value);
+      map['opening_balance'] = Variable<int>(
+        $AccountsTable.$converteropeningBalance.toSql(openingBalance.value),
+      );
     }
     if (creditLimit.present) {
-      map['credit_limit'] = Variable<double>(creditLimit.value);
+      map['credit_limit'] = Variable<int>(
+        $AccountsTable.$convertercreditLimit.toSql(creditLimit.value),
+      );
     }
     if (cardDueDate.present) {
       map['card_due_date'] = Variable<String>(cardDueDate.value);
@@ -843,15 +841,15 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
-  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> amount =
+      GeneratedColumn<int>(
+        'amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($TransactionsTable.$converteramount);
   static const VerificationMeta _categoryMeta = const VerificationMeta(
     'category',
   );
@@ -1018,14 +1016,6 @@ class $TransactionsTable extends Transactions
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_amountMeta);
-    }
     if (data.containsKey('category')) {
       context.handle(
         _categoryMeta,
@@ -1124,10 +1114,12 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}amount'],
-      )!,
+      amount: $TransactionsTable.$converteramount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}amount'],
+        )!,
+      ),
       category: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category'],
@@ -1183,6 +1175,8 @@ class $TransactionsTable extends Transactions
   $TransactionsTable createAlias(String alias) {
     return $TransactionsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converteramount = const PaiseConverter();
 }
 
 class Transaction extends DataClass implements Insertable<Transaction> {
@@ -1220,7 +1214,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['amount'] = Variable<double>(amount);
+    {
+      map['amount'] = Variable<int>(
+        $TransactionsTable.$converteramount.toSql(amount),
+      );
+    }
     map['category'] = Variable<String>(category);
     map['bucket'] = Variable<String>(bucket);
     map['account_id'] = Variable<String>(accountId);
@@ -1476,7 +1474,7 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
        payee = Value(payee);
   static Insertable<Transaction> custom({
     Expression<String>? id,
-    Expression<double>? amount,
+    Expression<int>? amount,
     Expression<String>? category,
     Expression<String>? bucket,
     Expression<String>? accountId,
@@ -1553,7 +1551,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       map['id'] = Variable<String>(id.value);
     }
     if (amount.present) {
-      map['amount'] = Variable<double>(amount.value);
+      map['amount'] = Variable<int>(
+        $TransactionsTable.$converteramount.toSql(amount.value),
+      );
     }
     if (category.present) {
       map['category'] = Variable<String>(category.value);
@@ -1647,17 +1647,15 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _limitAmountMeta = const VerificationMeta(
-    'limitAmount',
-  );
   @override
-  late final GeneratedColumn<double> limitAmount = GeneratedColumn<double>(
-    'limit_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> limitAmount =
+      GeneratedColumn<int>(
+        'limit_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($BudgetsTable.$converterlimitAmount);
   static const VerificationMeta _currencyMeta = const VerificationMeta(
     'currency',
   );
@@ -1759,17 +1757,6 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     } else if (isInserting) {
       context.missing(_monthYearMeta);
     }
-    if (data.containsKey('limit_amount')) {
-      context.handle(
-        _limitAmountMeta,
-        limitAmount.isAcceptableOrUnknown(
-          data['limit_amount']!,
-          _limitAmountMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_limitAmountMeta);
-    }
     if (data.containsKey('currency')) {
       context.handle(
         _currencyMeta,
@@ -1820,10 +1807,12 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
         DriftSqlType.string,
         data['${effectivePrefix}month_year'],
       )!,
-      limitAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}limit_amount'],
-      )!,
+      limitAmount: $BudgetsTable.$converterlimitAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}limit_amount'],
+        )!,
+      ),
       currency: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
@@ -1851,6 +1840,9 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
   $BudgetsTable createAlias(String alias) {
     return $BudgetsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converterlimitAmount =
+      const PaiseConverter();
 }
 
 class Budget extends DataClass implements Insertable<Budget> {
@@ -1880,7 +1872,11 @@ class Budget extends DataClass implements Insertable<Budget> {
     final map = <String, Expression>{};
     map['category'] = Variable<String>(category);
     map['month_year'] = Variable<String>(monthYear);
-    map['limit_amount'] = Variable<double>(limitAmount);
+    {
+      map['limit_amount'] = Variable<int>(
+        $BudgetsTable.$converterlimitAmount.toSql(limitAmount),
+      );
+    }
     map['currency'] = Variable<String>(currency);
     map['rollover_enabled'] = Variable<bool>(rolloverEnabled);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -2050,7 +2046,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   static Insertable<Budget> custom({
     Expression<String>? category,
     Expression<String>? monthYear,
-    Expression<double>? limitAmount,
+    Expression<int>? limitAmount,
     Expression<String>? currency,
     Expression<bool>? rolloverEnabled,
     Expression<DateTime>? createdAt,
@@ -2105,7 +2101,9 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       map['month_year'] = Variable<String>(monthYear.value);
     }
     if (limitAmount.present) {
-      map['limit_amount'] = Variable<double>(limitAmount.value);
+      map['limit_amount'] = Variable<int>(
+        $BudgetsTable.$converterlimitAmount.toSql(limitAmount.value),
+      );
     }
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
@@ -2170,17 +2168,15 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _loanAmountMeta = const VerificationMeta(
-    'loanAmount',
-  );
   @override
-  late final GeneratedColumn<double> loanAmount = GeneratedColumn<double>(
-    'loan_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> loanAmount =
+      GeneratedColumn<int>(
+        'loan_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($LoansTable.$converterloanAmount);
   static const VerificationMeta _interestRateMeta = const VerificationMeta(
     'interestRate',
   );
@@ -2214,17 +2210,15 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _emiAmountMeta = const VerificationMeta(
-    'emiAmount',
-  );
   @override
-  late final GeneratedColumn<double> emiAmount = GeneratedColumn<double>(
-    'emi_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> emiAmount =
+      GeneratedColumn<int>(
+        'emi_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($LoansTable.$converteremiAmount);
   static const VerificationMeta _debitAccountIdMeta = const VerificationMeta(
     'debitAccountId',
   );
@@ -2342,14 +2336,6 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
     } else if (isInserting) {
       context.missing(_lenderNameMeta);
     }
-    if (data.containsKey('loan_amount')) {
-      context.handle(
-        _loanAmountMeta,
-        loanAmount.isAcceptableOrUnknown(data['loan_amount']!, _loanAmountMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_loanAmountMeta);
-    }
     if (data.containsKey('interest_rate')) {
       context.handle(
         _interestRateMeta,
@@ -2379,14 +2365,6 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
       );
     } else if (isInserting) {
       context.missing(_startDateMeta);
-    }
-    if (data.containsKey('emi_amount')) {
-      context.handle(
-        _emiAmountMeta,
-        emiAmount.isAcceptableOrUnknown(data['emi_amount']!, _emiAmountMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_emiAmountMeta);
     }
     if (data.containsKey('debit_account_id')) {
       context.handle(
@@ -2446,10 +2424,12 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
         DriftSqlType.string,
         data['${effectivePrefix}lender_name'],
       )!,
-      loanAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}loan_amount'],
-      )!,
+      loanAmount: $LoansTable.$converterloanAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}loan_amount'],
+        )!,
+      ),
       interestRate: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}interest_rate'],
@@ -2462,10 +2442,12 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
         DriftSqlType.string,
         data['${effectivePrefix}start_date'],
       )!,
-      emiAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}emi_amount'],
-      )!,
+      emiAmount: $LoansTable.$converteremiAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}emi_amount'],
+        )!,
+      ),
       debitAccountId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}debit_account_id'],
@@ -2497,6 +2479,11 @@ class $LoansTable extends Loans with TableInfo<$LoansTable, Loan> {
   $LoansTable createAlias(String alias) {
     return $LoansTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converterloanAmount =
+      const PaiseConverter();
+  static TypeConverter<double, int> $converteremiAmount =
+      const PaiseConverter();
 }
 
 class Loan extends DataClass implements Insertable<Loan> {
@@ -2538,11 +2525,19 @@ class Loan extends DataClass implements Insertable<Loan> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['lender_name'] = Variable<String>(lenderName);
-    map['loan_amount'] = Variable<double>(loanAmount);
+    {
+      map['loan_amount'] = Variable<int>(
+        $LoansTable.$converterloanAmount.toSql(loanAmount),
+      );
+    }
     map['interest_rate'] = Variable<double>(interestRate);
     map['tenure_months'] = Variable<int>(tenureMonths);
     map['start_date'] = Variable<String>(startDate);
-    map['emi_amount'] = Variable<double>(emiAmount);
+    {
+      map['emi_amount'] = Variable<int>(
+        $LoansTable.$converteremiAmount.toSql(emiAmount),
+      );
+    }
     map['debit_account_id'] = Variable<String>(debitAccountId);
     map['currency'] = Variable<String>(currency);
     map['is_card_emi'] = Variable<bool>(isCardEmi);
@@ -2784,11 +2779,11 @@ class LoansCompanion extends UpdateCompanion<Loan> {
   static Insertable<Loan> custom({
     Expression<String>? id,
     Expression<String>? lenderName,
-    Expression<double>? loanAmount,
+    Expression<int>? loanAmount,
     Expression<double>? interestRate,
     Expression<int>? tenureMonths,
     Expression<String>? startDate,
-    Expression<double>? emiAmount,
+    Expression<int>? emiAmount,
     Expression<String>? debitAccountId,
     Expression<String>? currency,
     Expression<bool>? isCardEmi,
@@ -2859,7 +2854,9 @@ class LoansCompanion extends UpdateCompanion<Loan> {
       map['lender_name'] = Variable<String>(lenderName.value);
     }
     if (loanAmount.present) {
-      map['loan_amount'] = Variable<double>(loanAmount.value);
+      map['loan_amount'] = Variable<int>(
+        $LoansTable.$converterloanAmount.toSql(loanAmount.value),
+      );
     }
     if (interestRate.present) {
       map['interest_rate'] = Variable<double>(interestRate.value);
@@ -2871,7 +2868,9 @@ class LoansCompanion extends UpdateCompanion<Loan> {
       map['start_date'] = Variable<String>(startDate.value);
     }
     if (emiAmount.present) {
-      map['emi_amount'] = Variable<double>(emiAmount.value);
+      map['emi_amount'] = Variable<int>(
+        $LoansTable.$converteremiAmount.toSql(emiAmount.value),
+      );
     }
     if (debitAccountId.present) {
       map['debit_account_id'] = Variable<String>(debitAccountId.value);
@@ -2963,28 +2962,24 @@ class $InvestmentsTable extends Investments
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _purchasePriceMeta = const VerificationMeta(
-    'purchasePrice',
-  );
   @override
-  late final GeneratedColumn<double> purchasePrice = GeneratedColumn<double>(
-    'purchase_price',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _currentPriceMeta = const VerificationMeta(
-    'currentPrice',
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> purchasePrice =
+      GeneratedColumn<int>(
+        'purchase_price',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($InvestmentsTable.$converterpurchasePrice);
   @override
-  late final GeneratedColumn<double> currentPrice = GeneratedColumn<double>(
-    'current_price',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> currentPrice =
+      GeneratedColumn<int>(
+        'current_price',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($InvestmentsTable.$convertercurrentPrice);
   static const VerificationMeta _datePurchasedMeta = const VerificationMeta(
     'datePurchased',
   );
@@ -3101,28 +3096,6 @@ class $InvestmentsTable extends Investments
     } else if (isInserting) {
       context.missing(_unitsQuantityMeta);
     }
-    if (data.containsKey('purchase_price')) {
-      context.handle(
-        _purchasePriceMeta,
-        purchasePrice.isAcceptableOrUnknown(
-          data['purchase_price']!,
-          _purchasePriceMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_purchasePriceMeta);
-    }
-    if (data.containsKey('current_price')) {
-      context.handle(
-        _currentPriceMeta,
-        currentPrice.isAcceptableOrUnknown(
-          data['current_price']!,
-          _currentPriceMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_currentPriceMeta);
-    }
     if (data.containsKey('date_purchased')) {
       context.handle(
         _datePurchasedMeta,
@@ -3183,14 +3156,18 @@ class $InvestmentsTable extends Investments
         DriftSqlType.double,
         data['${effectivePrefix}units_quantity'],
       )!,
-      purchasePrice: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}purchase_price'],
-      )!,
-      currentPrice: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}current_price'],
-      )!,
+      purchasePrice: $InvestmentsTable.$converterpurchasePrice.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}purchase_price'],
+        )!,
+      ),
+      currentPrice: $InvestmentsTable.$convertercurrentPrice.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}current_price'],
+        )!,
+      ),
       datePurchased: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}date_purchased'],
@@ -3218,6 +3195,11 @@ class $InvestmentsTable extends Investments
   $InvestmentsTable createAlias(String alias) {
     return $InvestmentsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converterpurchasePrice =
+      const PaiseConverter();
+  static TypeConverter<double, int> $convertercurrentPrice =
+      const PaiseConverter();
 }
 
 class Investment extends DataClass implements Insertable<Investment> {
@@ -3252,8 +3234,16 @@ class Investment extends DataClass implements Insertable<Investment> {
     map['type'] = Variable<String>(type);
     map['name'] = Variable<String>(name);
     map['units_quantity'] = Variable<double>(unitsQuantity);
-    map['purchase_price'] = Variable<double>(purchasePrice);
-    map['current_price'] = Variable<double>(currentPrice);
+    {
+      map['purchase_price'] = Variable<int>(
+        $InvestmentsTable.$converterpurchasePrice.toSql(purchasePrice),
+      );
+    }
+    {
+      map['current_price'] = Variable<int>(
+        $InvestmentsTable.$convertercurrentPrice.toSql(currentPrice),
+      );
+    }
     map['date_purchased'] = Variable<String>(datePurchased);
     map['currency'] = Variable<String>(currency);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -3469,8 +3459,8 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Expression<String>? type,
     Expression<String>? name,
     Expression<double>? unitsQuantity,
-    Expression<double>? purchasePrice,
-    Expression<double>? currentPrice,
+    Expression<int>? purchasePrice,
+    Expression<int>? currentPrice,
     Expression<String>? datePurchased,
     Expression<String>? currency,
     Expression<DateTime>? createdAt,
@@ -3540,10 +3530,14 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       map['units_quantity'] = Variable<double>(unitsQuantity.value);
     }
     if (purchasePrice.present) {
-      map['purchase_price'] = Variable<double>(purchasePrice.value);
+      map['purchase_price'] = Variable<int>(
+        $InvestmentsTable.$converterpurchasePrice.toSql(purchasePrice.value),
+      );
     }
     if (currentPrice.present) {
-      map['current_price'] = Variable<double>(currentPrice.value);
+      map['current_price'] = Variable<int>(
+        $InvestmentsTable.$convertercurrentPrice.toSql(currentPrice.value),
+      );
     }
     if (datePurchased.present) {
       map['date_purchased'] = Variable<String>(datePurchased.value);
@@ -4592,15 +4586,15 @@ class $RecurringRulesTable extends RecurringRules
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
   @override
-  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
-    'amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> amount =
+      GeneratedColumn<int>(
+        'amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($RecurringRulesTable.$converteramount);
   static const VerificationMeta _categoryMeta = const VerificationMeta(
     'category',
   );
@@ -4746,14 +4740,6 @@ class $RecurringRulesTable extends RecurringRules
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('amount')) {
-      context.handle(
-        _amountMeta,
-        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_amountMeta);
-    }
     if (data.containsKey('category')) {
       context.handle(
         _categoryMeta,
@@ -4842,10 +4828,12 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      amount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}amount'],
-      )!,
+      amount: $RecurringRulesTable.$converteramount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}amount'],
+        )!,
+      ),
       category: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category'],
@@ -4893,6 +4881,8 @@ class $RecurringRulesTable extends RecurringRules
   $RecurringRulesTable createAlias(String alias) {
     return $RecurringRulesTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converteramount = const PaiseConverter();
 }
 
 class RecurringRule extends DataClass implements Insertable<RecurringRule> {
@@ -4928,7 +4918,11 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['amount'] = Variable<double>(amount);
+    {
+      map['amount'] = Variable<int>(
+        $RecurringRulesTable.$converteramount.toSql(amount),
+      );
+    }
     map['category'] = Variable<String>(category);
     map['bucket'] = Variable<String>(bucket);
     map['account_id'] = Variable<String>(accountId);
@@ -5151,7 +5145,7 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
        nextDueDate = Value(nextDueDate);
   static Insertable<RecurringRule> custom({
     Expression<String>? id,
-    Expression<double>? amount,
+    Expression<int>? amount,
     Expression<String>? category,
     Expression<String>? bucket,
     Expression<String>? accountId,
@@ -5220,7 +5214,9 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       map['id'] = Variable<String>(id.value);
     }
     if (amount.present) {
-      map['amount'] = Variable<double>(amount.value);
+      map['amount'] = Variable<int>(
+        $RecurringRulesTable.$converteramount.toSql(amount.value),
+      );
     }
     if (category.present) {
       map['category'] = Variable<String>(category.value);
@@ -5302,29 +5298,25 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _targetAmountMeta = const VerificationMeta(
-    'targetAmount',
-  );
   @override
-  late final GeneratedColumn<double> targetAmount = GeneratedColumn<double>(
-    'target_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _currentAmountMeta = const VerificationMeta(
-    'currentAmount',
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> targetAmount =
+      GeneratedColumn<int>(
+        'target_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($GoalsTable.$convertertargetAmount);
   @override
-  late final GeneratedColumn<double> currentAmount = GeneratedColumn<double>(
-    'current_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0.0),
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> currentAmount =
+      GeneratedColumn<int>(
+        'current_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      ).withConverter<double>($GoalsTable.$convertercurrentAmount);
   static const VerificationMeta _targetDateMeta = const VerificationMeta(
     'targetDate',
   );
@@ -5459,26 +5451,6 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
-    if (data.containsKey('target_amount')) {
-      context.handle(
-        _targetAmountMeta,
-        targetAmount.isAcceptableOrUnknown(
-          data['target_amount']!,
-          _targetAmountMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_targetAmountMeta);
-    }
-    if (data.containsKey('current_amount')) {
-      context.handle(
-        _currentAmountMeta,
-        currentAmount.isAcceptableOrUnknown(
-          data['current_amount']!,
-          _currentAmountMeta,
-        ),
-      );
-    }
     if (data.containsKey('target_date')) {
       context.handle(
         _targetDateMeta,
@@ -5547,14 +5519,18 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      targetAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}target_amount'],
-      )!,
-      currentAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}current_amount'],
-      )!,
+      targetAmount: $GoalsTable.$convertertargetAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}target_amount'],
+        )!,
+      ),
+      currentAmount: $GoalsTable.$convertercurrentAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}current_amount'],
+        )!,
+      ),
       targetDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}target_date'],
@@ -5594,6 +5570,11 @@ class $GoalsTable extends Goals with TableInfo<$GoalsTable, Goal> {
   $GoalsTable createAlias(String alias) {
     return $GoalsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $convertertargetAmount =
+      const PaiseConverter();
+  static TypeConverter<double, int> $convertercurrentAmount =
+      const PaiseConverter();
 }
 
 class Goal extends DataClass implements Insertable<Goal> {
@@ -5632,8 +5613,16 @@ class Goal extends DataClass implements Insertable<Goal> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
-    map['target_amount'] = Variable<double>(targetAmount);
-    map['current_amount'] = Variable<double>(currentAmount);
+    {
+      map['target_amount'] = Variable<int>(
+        $GoalsTable.$convertertargetAmount.toSql(targetAmount),
+      );
+    }
+    {
+      map['current_amount'] = Variable<int>(
+        $GoalsTable.$convertercurrentAmount.toSql(currentAmount),
+      );
+    }
     if (!nullToAbsent || targetDate != null) {
       map['target_date'] = Variable<DateTime>(targetDate);
     }
@@ -5868,8 +5857,8 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
   static Insertable<Goal> custom({
     Expression<String>? id,
     Expression<String>? name,
-    Expression<double>? targetAmount,
-    Expression<double>? currentAmount,
+    Expression<int>? targetAmount,
+    Expression<int>? currentAmount,
     Expression<DateTime>? targetDate,
     Expression<String>? icon,
     Expression<String>? colorHex,
@@ -5939,10 +5928,14 @@ class GoalsCompanion extends UpdateCompanion<Goal> {
       map['name'] = Variable<String>(name.value);
     }
     if (targetAmount.present) {
-      map['target_amount'] = Variable<double>(targetAmount.value);
+      map['target_amount'] = Variable<int>(
+        $GoalsTable.$convertertargetAmount.toSql(targetAmount.value),
+      );
     }
     if (currentAmount.present) {
-      map['current_amount'] = Variable<double>(currentAmount.value);
+      map['current_amount'] = Variable<int>(
+        $GoalsTable.$convertercurrentAmount.toSql(currentAmount.value),
+      );
     }
     if (targetDate.present) {
       map['target_date'] = Variable<DateTime>(targetDate.value);
@@ -6010,26 +6003,24 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _assetsMeta = const VerificationMeta('assets');
   @override
-  late final GeneratedColumn<double> assets = GeneratedColumn<double>(
-    'assets',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _liabilitiesMeta = const VerificationMeta(
-    'liabilities',
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> assets =
+      GeneratedColumn<int>(
+        'assets',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($NetWorthSnapshotsTable.$converterassets);
   @override
-  late final GeneratedColumn<double> liabilities = GeneratedColumn<double>(
-    'liabilities',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> liabilities =
+      GeneratedColumn<int>(
+        'liabilities',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($NetWorthSnapshotsTable.$converterliabilities);
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6064,25 +6055,6 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
     } else if (isInserting) {
       context.missing(_dateMeta);
     }
-    if (data.containsKey('assets')) {
-      context.handle(
-        _assetsMeta,
-        assets.isAcceptableOrUnknown(data['assets']!, _assetsMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_assetsMeta);
-    }
-    if (data.containsKey('liabilities')) {
-      context.handle(
-        _liabilitiesMeta,
-        liabilities.isAcceptableOrUnknown(
-          data['liabilities']!,
-          _liabilitiesMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_liabilitiesMeta);
-    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -6102,14 +6074,18 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
         DriftSqlType.string,
         data['${effectivePrefix}date'],
       )!,
-      assets: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}assets'],
-      )!,
-      liabilities: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}liabilities'],
-      )!,
+      assets: $NetWorthSnapshotsTable.$converterassets.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}assets'],
+        )!,
+      ),
+      liabilities: $NetWorthSnapshotsTable.$converterliabilities.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}liabilities'],
+        )!,
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6121,6 +6097,10 @@ class $NetWorthSnapshotsTable extends NetWorthSnapshots
   $NetWorthSnapshotsTable createAlias(String alias) {
     return $NetWorthSnapshotsTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $converterassets = const PaiseConverter();
+  static TypeConverter<double, int> $converterliabilities =
+      const PaiseConverter();
 }
 
 class NetWorthSnapshot extends DataClass
@@ -6139,8 +6119,16 @@ class NetWorthSnapshot extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['date'] = Variable<String>(date);
-    map['assets'] = Variable<double>(assets);
-    map['liabilities'] = Variable<double>(liabilities);
+    {
+      map['assets'] = Variable<int>(
+        $NetWorthSnapshotsTable.$converterassets.toSql(assets),
+      );
+    }
+    {
+      map['liabilities'] = Variable<int>(
+        $NetWorthSnapshotsTable.$converterliabilities.toSql(liabilities),
+      );
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -6246,8 +6234,8 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<NetWorthSnapshot> {
        liabilities = Value(liabilities);
   static Insertable<NetWorthSnapshot> custom({
     Expression<String>? date,
-    Expression<double>? assets,
-    Expression<double>? liabilities,
+    Expression<int>? assets,
+    Expression<int>? liabilities,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -6283,10 +6271,14 @@ class NetWorthSnapshotsCompanion extends UpdateCompanion<NetWorthSnapshot> {
       map['date'] = Variable<String>(date.value);
     }
     if (assets.present) {
-      map['assets'] = Variable<double>(assets.value);
+      map['assets'] = Variable<int>(
+        $NetWorthSnapshotsTable.$converterassets.toSql(assets.value),
+      );
     }
     if (liabilities.present) {
-      map['liabilities'] = Variable<double>(liabilities.value);
+      map['liabilities'] = Variable<int>(
+        $NetWorthSnapshotsTable.$converterliabilities.toSql(liabilities.value),
+      );
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -6327,17 +6319,15 @@ class $MonthlyIncomeTable extends MonthlyIncome
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _salaryAmountMeta = const VerificationMeta(
-    'salaryAmount',
-  );
   @override
-  late final GeneratedColumn<double> salaryAmount = GeneratedColumn<double>(
-    'salary_amount',
-    aliasedName,
-    false,
-    type: DriftSqlType.double,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumnWithTypeConverter<double, int> salaryAmount =
+      GeneratedColumn<int>(
+        'salary_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyIncomeTable.$convertersalaryAmount);
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6389,17 +6379,6 @@ class $MonthlyIncomeTable extends MonthlyIncome
     } else if (isInserting) {
       context.missing(_monthYearMeta);
     }
-    if (data.containsKey('salary_amount')) {
-      context.handle(
-        _salaryAmountMeta,
-        salaryAmount.isAcceptableOrUnknown(
-          data['salary_amount']!,
-          _salaryAmountMeta,
-        ),
-      );
-    } else if (isInserting) {
-      context.missing(_salaryAmountMeta);
-    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -6425,10 +6404,12 @@ class $MonthlyIncomeTable extends MonthlyIncome
         DriftSqlType.string,
         data['${effectivePrefix}month_year'],
       )!,
-      salaryAmount: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}salary_amount'],
-      )!,
+      salaryAmount: $MonthlyIncomeTable.$convertersalaryAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}salary_amount'],
+        )!,
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6444,6 +6425,9 @@ class $MonthlyIncomeTable extends MonthlyIncome
   $MonthlyIncomeTable createAlias(String alias) {
     return $MonthlyIncomeTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<double, int> $convertersalaryAmount =
+      const PaiseConverter();
 }
 
 class MonthlyIncomeData extends DataClass
@@ -6462,7 +6446,11 @@ class MonthlyIncomeData extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['month_year'] = Variable<String>(monthYear);
-    map['salary_amount'] = Variable<double>(salaryAmount);
+    {
+      map['salary_amount'] = Variable<int>(
+        $MonthlyIncomeTable.$convertersalaryAmount.toSql(salaryAmount),
+      );
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -6569,7 +6557,7 @@ class MonthlyIncomeCompanion extends UpdateCompanion<MonthlyIncomeData> {
        salaryAmount = Value(salaryAmount);
   static Insertable<MonthlyIncomeData> custom({
     Expression<String>? monthYear,
-    Expression<double>? salaryAmount,
+    Expression<int>? salaryAmount,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -6606,7 +6594,9 @@ class MonthlyIncomeCompanion extends UpdateCompanion<MonthlyIncomeData> {
       map['month_year'] = Variable<String>(monthYear.value);
     }
     if (salaryAmount.present) {
-      map['salary_amount'] = Variable<double>(salaryAmount.value);
+      map['salary_amount'] = Variable<int>(
+        $MonthlyIncomeTable.$convertersalaryAmount.toSql(salaryAmount.value),
+      );
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -7323,20 +7313,23 @@ class $$AccountsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get balance => $composableBuilder(
-    column: $table.balance,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get balance =>
+      $composableBuilder(
+        column: $table.balance,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<double> get openingBalance => $composableBuilder(
-    column: $table.openingBalance,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get openingBalance =>
+      $composableBuilder(
+        column: $table.openingBalance,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<double> get creditLimit => $composableBuilder(
-    column: $table.creditLimit,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get creditLimit =>
+      $composableBuilder(
+        column: $table.creditLimit,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get cardDueDate => $composableBuilder(
     column: $table.cardDueDate,
@@ -7503,17 +7496,17 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get balance => $composableBuilder(
+  ColumnOrderings<int> get balance => $composableBuilder(
     column: $table.balance,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get openingBalance => $composableBuilder(
+  ColumnOrderings<int> get openingBalance => $composableBuilder(
     column: $table.openingBalance,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get creditLimit => $composableBuilder(
+  ColumnOrderings<int> get creditLimit => $composableBuilder(
     column: $table.creditLimit,
     builder: (column) => ColumnOrderings(column),
   );
@@ -7577,18 +7570,20 @@ class $$AccountsTableAnnotationComposer
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
-  GeneratedColumn<double> get balance =>
+  GeneratedColumnWithTypeConverter<double, int> get balance =>
       $composableBuilder(column: $table.balance, builder: (column) => column);
 
-  GeneratedColumn<double> get openingBalance => $composableBuilder(
-    column: $table.openingBalance,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get openingBalance =>
+      $composableBuilder(
+        column: $table.openingBalance,
+        builder: (column) => column,
+      );
 
-  GeneratedColumn<double> get creditLimit => $composableBuilder(
-    column: $table.creditLimit,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get creditLimit =>
+      $composableBuilder(
+        column: $table.creditLimit,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get cardDueDate => $composableBuilder(
     column: $table.cardDueDate,
@@ -8026,10 +8021,11 @@ class $$TransactionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get amount =>
+      $composableBuilder(
+        column: $table.amount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get category => $composableBuilder(
     column: $table.category,
@@ -8124,7 +8120,7 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get amount => $composableBuilder(
+  ColumnOrderings<int> get amount => $composableBuilder(
     column: $table.amount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -8220,7 +8216,7 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<double> get amount =>
+  GeneratedColumnWithTypeConverter<double, int> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
 
   GeneratedColumn<String> get category =>
@@ -8487,10 +8483,11 @@ class $$BudgetsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get limitAmount => $composableBuilder(
-    column: $table.limitAmount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get limitAmount =>
+      $composableBuilder(
+        column: $table.limitAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get currency => $composableBuilder(
     column: $table.currency,
@@ -8537,7 +8534,7 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get limitAmount => $composableBuilder(
+  ColumnOrderings<int> get limitAmount => $composableBuilder(
     column: $table.limitAmount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -8583,10 +8580,11 @@ class $$BudgetsTableAnnotationComposer
   GeneratedColumn<String> get monthYear =>
       $composableBuilder(column: $table.monthYear, builder: (column) => column);
 
-  GeneratedColumn<double> get limitAmount => $composableBuilder(
-    column: $table.limitAmount,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get limitAmount =>
+      $composableBuilder(
+        column: $table.limitAmount,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
@@ -8782,10 +8780,11 @@ class $$LoansTableFilterComposer extends Composer<_$AppDatabase, $LoansTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get loanAmount => $composableBuilder(
-    column: $table.loanAmount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get loanAmount =>
+      $composableBuilder(
+        column: $table.loanAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<double> get interestRate => $composableBuilder(
     column: $table.interestRate,
@@ -8802,10 +8801,11 @@ class $$LoansTableFilterComposer extends Composer<_$AppDatabase, $LoansTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get emiAmount => $composableBuilder(
-    column: $table.emiAmount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get emiAmount =>
+      $composableBuilder(
+        column: $table.emiAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get currency => $composableBuilder(
     column: $table.currency,
@@ -8875,7 +8875,7 @@ class $$LoansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get loanAmount => $composableBuilder(
+  ColumnOrderings<int> get loanAmount => $composableBuilder(
     column: $table.loanAmount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -8895,7 +8895,7 @@ class $$LoansTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get emiAmount => $composableBuilder(
+  ColumnOrderings<int> get emiAmount => $composableBuilder(
     column: $table.emiAmount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -8966,10 +8966,11 @@ class $$LoansTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<double> get loanAmount => $composableBuilder(
-    column: $table.loanAmount,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get loanAmount =>
+      $composableBuilder(
+        column: $table.loanAmount,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<double> get interestRate => $composableBuilder(
     column: $table.interestRate,
@@ -8984,7 +8985,7 @@ class $$LoansTableAnnotationComposer
   GeneratedColumn<String> get startDate =>
       $composableBuilder(column: $table.startDate, builder: (column) => column);
 
-  GeneratedColumn<double> get emiAmount =>
+  GeneratedColumnWithTypeConverter<double, int> get emiAmount =>
       $composableBuilder(column: $table.emiAmount, builder: (column) => column);
 
   GeneratedColumn<String> get currency =>
@@ -9243,15 +9244,17 @@ class $$InvestmentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get purchasePrice => $composableBuilder(
-    column: $table.purchasePrice,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get purchasePrice =>
+      $composableBuilder(
+        column: $table.purchasePrice,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<double> get currentPrice => $composableBuilder(
-    column: $table.currentPrice,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get currentPrice =>
+      $composableBuilder(
+        column: $table.currentPrice,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get datePurchased => $composableBuilder(
     column: $table.datePurchased,
@@ -9308,12 +9311,12 @@ class $$InvestmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get purchasePrice => $composableBuilder(
+  ColumnOrderings<int> get purchasePrice => $composableBuilder(
     column: $table.purchasePrice,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get currentPrice => $composableBuilder(
+  ColumnOrderings<int> get currentPrice => $composableBuilder(
     column: $table.currentPrice,
     builder: (column) => ColumnOrderings(column),
   );
@@ -9367,15 +9370,17 @@ class $$InvestmentsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<double> get purchasePrice => $composableBuilder(
-    column: $table.purchasePrice,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get purchasePrice =>
+      $composableBuilder(
+        column: $table.purchasePrice,
+        builder: (column) => column,
+      );
 
-  GeneratedColumn<double> get currentPrice => $composableBuilder(
-    column: $table.currentPrice,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get currentPrice =>
+      $composableBuilder(
+        column: $table.currentPrice,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get datePurchased => $composableBuilder(
     column: $table.datePurchased,
@@ -10106,10 +10111,11 @@ class $$RecurringRulesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get amount => $composableBuilder(
-    column: $table.amount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get amount =>
+      $composableBuilder(
+        column: $table.amount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<String> get category => $composableBuilder(
     column: $table.category,
@@ -10194,7 +10200,7 @@ class $$RecurringRulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get amount => $composableBuilder(
+  ColumnOrderings<int> get amount => $composableBuilder(
     column: $table.amount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -10280,7 +10286,7 @@ class $$RecurringRulesTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<double> get amount =>
+  GeneratedColumnWithTypeConverter<double, int> get amount =>
       $composableBuilder(column: $table.amount, builder: (column) => column);
 
   GeneratedColumn<String> get category =>
@@ -10565,15 +10571,17 @@ class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get targetAmount => $composableBuilder(
-    column: $table.targetAmount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get targetAmount =>
+      $composableBuilder(
+        column: $table.targetAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<double> get currentAmount => $composableBuilder(
-    column: $table.currentAmount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get currentAmount =>
+      $composableBuilder(
+        column: $table.currentAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<DateTime> get targetDate => $composableBuilder(
     column: $table.targetDate,
@@ -10653,12 +10661,12 @@ class $$GoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get targetAmount => $composableBuilder(
+  ColumnOrderings<int> get targetAmount => $composableBuilder(
     column: $table.targetAmount,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get currentAmount => $composableBuilder(
+  ColumnOrderings<int> get currentAmount => $composableBuilder(
     column: $table.currentAmount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -10737,15 +10745,17 @@ class $$GoalsTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<double> get targetAmount => $composableBuilder(
-    column: $table.targetAmount,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get targetAmount =>
+      $composableBuilder(
+        column: $table.targetAmount,
+        builder: (column) => column,
+      );
 
-  GeneratedColumn<double> get currentAmount => $composableBuilder(
-    column: $table.currentAmount,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get currentAmount =>
+      $composableBuilder(
+        column: $table.currentAmount,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<DateTime> get targetDate => $composableBuilder(
     column: $table.targetDate,
@@ -10978,15 +10988,17 @@ class $$NetWorthSnapshotsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get assets => $composableBuilder(
-    column: $table.assets,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get assets =>
+      $composableBuilder(
+        column: $table.assets,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
-  ColumnFilters<double> get liabilities => $composableBuilder(
-    column: $table.liabilities,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get liabilities =>
+      $composableBuilder(
+        column: $table.liabilities,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
@@ -11008,12 +11020,12 @@ class $$NetWorthSnapshotsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get assets => $composableBuilder(
+  ColumnOrderings<int> get assets => $composableBuilder(
     column: $table.assets,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get liabilities => $composableBuilder(
+  ColumnOrderings<int> get liabilities => $composableBuilder(
     column: $table.liabilities,
     builder: (column) => ColumnOrderings(column),
   );
@@ -11036,13 +11048,14 @@ class $$NetWorthSnapshotsTableAnnotationComposer
   GeneratedColumn<String> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
-  GeneratedColumn<double> get assets =>
+  GeneratedColumnWithTypeConverter<double, int> get assets =>
       $composableBuilder(column: $table.assets, builder: (column) => column);
 
-  GeneratedColumn<double> get liabilities => $composableBuilder(
-    column: $table.liabilities,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get liabilities =>
+      $composableBuilder(
+        column: $table.liabilities,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -11183,10 +11196,11 @@ class $$MonthlyIncomeTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get salaryAmount => $composableBuilder(
-    column: $table.salaryAmount,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<double, double, int> get salaryAmount =>
+      $composableBuilder(
+        column: $table.salaryAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
@@ -11213,7 +11227,7 @@ class $$MonthlyIncomeTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get salaryAmount => $composableBuilder(
+  ColumnOrderings<int> get salaryAmount => $composableBuilder(
     column: $table.salaryAmount,
     builder: (column) => ColumnOrderings(column),
   );
@@ -11241,10 +11255,11 @@ class $$MonthlyIncomeTableAnnotationComposer
   GeneratedColumn<String> get monthYear =>
       $composableBuilder(column: $table.monthYear, builder: (column) => column);
 
-  GeneratedColumn<double> get salaryAmount => $composableBuilder(
-    column: $table.salaryAmount,
-    builder: (column) => column,
-  );
+  GeneratedColumnWithTypeConverter<double, int> get salaryAmount =>
+      $composableBuilder(
+        column: $table.salaryAmount,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
