@@ -229,8 +229,9 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
                       if (val == null || val.isEmpty) return 'Enter a target';
                       final parsed = double.tryParse(val);
                       if (parsed == null) return 'Enter a valid number';
-                      if (parsed <= 0)
+                      if (parsed <= 0) {
                         return 'Target must be greater than zero';
+                      }
                       return null;
                     },
                   ),

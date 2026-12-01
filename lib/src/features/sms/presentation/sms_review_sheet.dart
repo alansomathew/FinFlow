@@ -39,6 +39,7 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
   bool _hasPermission = false;
   bool _permanentlyDenied = false;
   List<SmsInboxData> _queue = [];
+  Map<String, DuplicateMatch> _matches = {};
   int _remainingThisMonth = kFreeSmsParseLimit;
 
   @override
@@ -61,15 +62,45 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
         !hasPermission && await device.isPermanentlyDenied();
     final queue = await smsRepo.getPendingInbox();
     final remaining = await smsRepo.parsesRemainingThisMonth();
+    final matches = await _findDuplicates(queue);
 
     if (!mounted) return;
     setState(() {
       _hasPermission = hasPermission;
       _permanentlyDenied = permanentlyDenied;
       _queue = queue;
+      _matches = matches;
       _remainingThisMonth = remaining;
       _loading = false;
     });
+  }
+
+  /// Checks every pending SMS against the ledger so likely duplicates
+  /// (bank SMS + UPI app SMS for one payment) are labelled before the user
+  /// adds them twice. Labels only -- the user still decides on each item.
+  Future<Map<String, DuplicateMatch>> _findDuplicates(
+    List<SmsInboxData> queue,
+  ) async {
+    final matches = <String, DuplicateMatch>{};
+    if (queue.isEmpty) return matches;
+    final existing = await ref
+        .read(transactionRepositoryProvider)
+        .getTransactions();
+    final accounts = await ref.read(accountsRepositoryProvider).getAccounts();
+    for (final sms in queue) {
+      final parsed = SmsParser.parse(sms.messageBody);
+      if (parsed == null) continue;
+      matches[sms.id] = SmsDuplicateDetector.check(
+        parsed: parsed,
+        smsDate: sms.date,
+        resolvedAccountId: SmsDuplicateDetector.resolveAccount(
+          accounts,
+          parsed.accountLast4,
+        )?.id,
+        existingTransactions: existing,
+      );
+    }
+    return matches;
   }
 
   Future<void> _requestPermission() async {
@@ -296,6 +327,26 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
     await _refresh();
   }
 
+  Widget _duplicateNote(String message) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.content_copy_rounded, size: 14, color: colors.warning),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: colors.warning, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _skipItem(SmsInboxData sms) async {
     await ref.read(smsRepositoryProvider).markSkipped(sms.id);
     await _refresh();
@@ -498,6 +549,17 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
+                        if (_matches[sms.id] == DuplicateMatch.duplicate)
+                          _duplicateNote(
+                            'Looks already recorded: same reference, or the '
+                            'same amount and account within 5 minutes. Skip '
+                            'it unless this was a separate payment.',
+                          )
+                        else if (_matches[sms.id] == DuplicateMatch.possible)
+                          _duplicateNote(
+                            'Possible duplicate: a transaction with the same '
+                            'amount and account is already logged today.',
+                          ),
                       ] else ...[
                         AppSizes.h8,
                         Text(

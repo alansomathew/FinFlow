@@ -602,32 +602,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     AppSizes.h12,
                     Divider(color: colors.border, height: 1),
 
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final isPro =
-                            ref.watch(isProProvider).valueOrNull ?? false;
-                        return SwitchListTile(
-                          secondary: Icon(
-                            Icons.workspace_premium_rounded,
-                            color: colors.warning,
-                          ),
-                          title: Text(
-                            l10n.menuProToggleTitle,
-                            style: TextStyle(color: colors.textPrimary),
-                          ),
-                          subtitle: Text(
-                            l10n.menuProToggleSubtitle,
-                            style: TextStyle(
-                              color: colors.textSecondary,
-                              fontSize: 12,
+                    if (showProToggle)
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final isPro =
+                              ref.watch(isProProvider).valueOrNull ?? false;
+                          return SwitchListTile(
+                            secondary: Icon(
+                              Icons.workspace_premium_rounded,
+                              color: colors.warning,
                             ),
-                          ),
-                          value: isPro,
-                          activeThumbColor: colors.warning,
-                          onChanged: (value) => setProTierForTesting(value),
-                        );
-                      },
-                    ),
+                            title: Text(
+                              l10n.menuProToggleTitle,
+                              style: TextStyle(color: colors.textPrimary),
+                            ),
+                            subtitle: Text(
+                              l10n.menuProToggleSubtitle,
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                            value: isPro,
+                            activeThumbColor: colors.warning,
+                            onChanged: (value) => setProTierForTesting(value),
+                          );
+                        },
+                      ),
                     ListTile(
                       leading: Icon(
                         Icons.delete_forever_rounded,

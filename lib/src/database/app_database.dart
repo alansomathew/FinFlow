@@ -50,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -114,11 +114,33 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await m.addColumn(accounts, accounts.cardLast4);
       }
+      if (from < 14) {
+        // Balances become derived (opening + transactions) instead of
+        // being mutated on every save. The stored balance already
+        // includes every transaction, so the opening balance is that
+        // minus the net of the account's transactions.
+        await m.addColumn(accounts, accounts.openingBalance);
+        await backfillOpeningBalances();
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
     },
   );
+
+  /// Sets each account's opening balance to its stored balance minus the
+  /// net of its transactions (income adds, everything else subtracts).
+  /// Used by the v14 migration and after seeding demo data, where the
+  /// stored balance is the intended *current* balance.
+  Future<void> backfillOpeningBalances() {
+    return customStatement('''
+      UPDATE accounts SET opening_balance = balance - COALESCE((
+        SELECT SUM(CASE WHEN t.bucket = 'income' THEN t.amount ELSE -t.amount END)
+        FROM transactions t
+        WHERE t.account_id = accounts.id AND t.deleted_at IS NULL
+      ), 0)
+    ''');
+  }
 
   Future<void> _seedLocalSettings() async {
     await into(

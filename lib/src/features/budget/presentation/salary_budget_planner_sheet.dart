@@ -139,9 +139,7 @@ class _SalaryBudgetPlannerSheetState
         (c) => c.bucket == bucket && !existingNames.contains(c.name),
       ),
       ...customCategories
-          .where(
-            (c) => c.bucket == bucket && !existingNames.contains(c.name),
-          )
+          .where((c) => c.bucket == bucket && !existingNames.contains(c.name))
           .map((c) => c.toTransactionCategory()),
     ];
 
@@ -197,7 +195,10 @@ class _SalaryBudgetPlannerSheetState
                     Text(
                       'Every preset ${bucket.displayName} category already '
                       'has a budget this month -- create a custom one below.',
-                      style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                      style: TextStyle(
+                        color: colors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
                   AppSizes.h8,
                   Align(
@@ -436,9 +437,7 @@ class _SalaryBudgetPlannerSheetState
                     final name = nameController.text.trim();
                     if (name.isEmpty) {
                       ScaffoldMessenger.of(dialogContext).showSnackBar(
-                        const SnackBar(
-                          content: Text('Enter a category name'),
-                        ),
+                        const SnackBar(content: Text('Enter a category name')),
                       );
                       return;
                     }

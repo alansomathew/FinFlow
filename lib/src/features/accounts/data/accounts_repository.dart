@@ -2,8 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../transactions/data/transaction_repository.dart';
+import '../domain/account_balance.dart';
 
 const int kFreeAccountLimit = 3;
 
@@ -11,7 +14,14 @@ class AccountModel {
   final String id;
   final String name;
   final String type; // 'bank', 'credit_card', 'wallet', 'cash'
+
+  /// Current balance. Read from [AccountsRepository.getAccounts] it is
+  /// always [openingBalance] plus the account's transactions; when saving,
+  /// it is the balance the user entered.
   final double balance;
+
+  /// Balance before any transaction recorded in FinFlow.
+  final double openingBalance;
   final double creditLimit;
   final String cardDueDate;
   final String colorHex;
@@ -26,11 +36,31 @@ class AccountModel {
     required this.name,
     required this.type,
     required this.balance,
+    double? openingBalance,
     this.creditLimit = 0.0,
     this.cardDueDate = '',
     required this.colorHex,
     this.cardLast4 = '',
-  });
+  }) : openingBalance = openingBalance ?? balance;
+
+  AccountModel _copyWith({double? balance, double? openingBalance}) {
+    return AccountModel(
+      id: id,
+      name: name,
+      type: type,
+      balance: balance ?? this.balance,
+      openingBalance: openingBalance ?? this.openingBalance,
+      creditLimit: creditLimit,
+      cardDueDate: cardDueDate,
+      colorHex: colorHex,
+      cardLast4: cardLast4,
+    );
+  }
+
+  AccountModel withBalance(double balance) => _copyWith(balance: balance);
+
+  AccountModel withOpeningBalance(double openingBalance) =>
+      _copyWith(openingBalance: openingBalance);
 
   Map<String, dynamic> toMap() {
     return {
@@ -38,6 +68,7 @@ class AccountModel {
       'name': name,
       'type': type,
       'balance': balance,
+      'opening_balance': openingBalance,
       'credit_limit': creditLimit,
       'card_due_date': cardDueDate,
       'color_hex': colorHex,
@@ -46,11 +77,16 @@ class AccountModel {
   }
 
   factory AccountModel.fromMap(Map<String, dynamic> map) {
+    final balance = (map['balance'] as num?)?.toDouble() ?? 0.0;
     return AccountModel(
       id: map['id'] ?? '',
       name: map['name'] ?? '',
       type: map['type'] ?? 'bank',
-      balance: (map['balance'] as num?)?.toDouble() ?? 0.0,
+      balance: balance,
+      // Older cloud documents have no opening balance. Their 'balance' was
+      // never changed by transactions (only the local copy was), so it is
+      // the balance entered before them -- i.e. the opening balance.
+      openingBalance: (map['opening_balance'] as num?)?.toDouble() ?? balance,
       creditLimit: (map['credit_limit'] as num?)?.toDouble() ?? 0.0,
       cardDueDate: map['card_due_date'] ?? '',
       colorHex: map['color_hex'] ?? '#1E1E1E',
@@ -64,6 +100,7 @@ class AccountModel {
       name: row.name,
       type: row.type,
       balance: row.balance,
+      openingBalance: row.openingBalance,
       creditLimit: row.creditLimit,
       cardDueDate: row.cardDueDate ?? '',
       colorHex: row.colorHex,
@@ -77,6 +114,7 @@ class AccountModel {
       name: Value(name),
       type: Value(type),
       balance: Value(balance),
+      openingBalance: Value(openingBalance),
       creditLimit: Value(creditLimit),
       cardDueDate: Value(cardDueDate.isEmpty ? null : cardDueDate),
       colorHex: Value(colorHex),
@@ -105,9 +143,27 @@ class AccountsRepository {
   final Ref _ref;
   AccountsRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
+  /// Active accounts with their current balance: opening balance plus the
+  /// net of every transaction on the account.
   Future<List<AccountModel>> getAccounts() async {
+    final accounts = await _loadAccounts();
+    final net = await _netChangeByAccount();
+    return [
+      for (final a in accounts)
+        a.withBalance(a.openingBalance + (net[a.id] ?? 0)),
+    ];
+  }
+
+  Future<Map<String, double>> _netChangeByAccount() async {
+    final transactions = await _ref
+        .read(transactionRepositoryProvider)
+        .getTransactions();
+    return netChangeByAccount(transactions);
+  }
+
+  Future<List<AccountModel>> _loadAccounts() async {
     final user = _ref.read(authProvider);
     if (user == null || user.isGuest) {
       return _getLocalAccounts();
@@ -144,7 +200,12 @@ class AccountsRepository {
     return (await countAccounts()) < kFreeAccountLimit;
   }
 
-  Future<void> addAccount(AccountModel account) async {
+  /// Saves a new or edited account. [AccountModel.balance] is the current
+  /// balance the user entered; it is stored as an opening balance so that
+  /// opening + existing transactions shows exactly that figure.
+  Future<void> addAccount(AccountModel entered) async {
+    final net = (await _netChangeByAccount())[entered.id] ?? 0;
+    final account = entered.withOpeningBalance(entered.balance - net);
     final user = _ref.read(authProvider);
     if (user == null || user.isGuest) {
       await _upsertLocal(account);

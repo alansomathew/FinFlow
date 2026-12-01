@@ -102,11 +102,10 @@ class _GoalsListScreenState extends ConsumerState<GoalsListScreen> {
 
   void _showContributeDialog(GoalModel goal) {
     final amountController = TextEditingController();
-    final screenContext = context;
     showDialog(
       context: context,
-      builder: (context) {
-        final colors = context.colors;
+      builder: (dialogContext) {
+        final colors = dialogContext.colors;
         return AlertDialog(
           backgroundColor: colors.surface,
           shape: RoundedRectangleBorder(
@@ -141,7 +140,7 @@ class _GoalsListScreenState extends ConsumerState<GoalsListScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: Text(
                 'Cancel',
                 style: TextStyle(color: colors.textSecondary),
@@ -151,12 +150,12 @@ class _GoalsListScreenState extends ConsumerState<GoalsListScreen> {
               onPressed: () async {
                 final amount = double.tryParse(amountController.text) ?? 0.0;
                 if (amount <= 0) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
                     const SnackBar(content: Text('Enter a valid amount')),
                   );
                   return;
                 }
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
                 final crossed = await ref
                     .read(goalListProvider.notifier)
                     .contribute(goal, amount);
@@ -166,14 +165,14 @@ class _GoalsListScreenState extends ConsumerState<GoalsListScreen> {
                   final label = crossed >= 1.0
                       ? 'Goal complete! 🎉'
                       : '${(crossed * 100).toStringAsFixed(0)}% milestone reached!';
-                  ScaffoldMessenger.of(screenContext).showSnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text('$label ${goal.name} is on track.'),
                       backgroundColor: colors.success,
                     ),
                   );
                 } else {
-                  ScaffoldMessenger.of(screenContext).showSnackBar(
+                  ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
                         '${_formatCurrency(amount)} added to ${goal.name}',

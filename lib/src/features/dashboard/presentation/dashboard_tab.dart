@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
+import '../../../utils/month_key.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../accounts/presentation/accounts_list_screen.dart';
@@ -13,6 +14,7 @@ import '../../budget/data/budget_repository.dart';
 import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
+import '../../insights/domain/simple_tips.dart';
 import '../../investments/data/investments_repository.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
 import 'home_screen.dart';
@@ -28,39 +30,6 @@ class DashboardTab extends ConsumerWidget {
       decimalDigits: 0,
     );
     return format.format(amount);
-  }
-
-  // Dynamic AI financial advice generator
-  String _generateAiTip(
-    List<TransactionModel> txs,
-    double monthlyBudget,
-    double totalSpent,
-  ) {
-    if (txs.isEmpty)
-      return "Welcome to FinFlow! Start tracking to receive personalized AI financial advice.";
-
-    // Check dining out
-    final diningOutTxs = txs.where((t) => t.category == 'Dining Out').toList();
-    final diningOutSum = diningOutTxs.fold(0.0, (sum, t) => sum + t.amount);
-    if (diningOutSum > 4000) {
-      return "AI Coach: You spent ${_formatINR(diningOutSum)} on Dining Out. Swiggy/Zomato is your top merchant. Cook at home 2 days/week to save ~₹1,500!";
-    }
-
-    // Check budget limit
-    if (monthlyBudget > 0 && totalSpent / monthlyBudget > 0.85) {
-      return "AI Coach: You have consumed ${(totalSpent / monthlyBudget * 100).toStringAsFixed(0)}% of your monthly budget. Nearing limit, consider postponing Wants.";
-    }
-
-    // Check savings rate
-    final savingsTxs = txs
-        .where((t) => t.bucket == BudgetBucket.savings)
-        .toList();
-    final savingsSum = savingsTxs.fold(0.0, (sum, t) => sum + t.amount);
-    if (savingsSum > 10000) {
-      return "AI Coach: Excellent! Your SIPs and investments of ${_formatINR(savingsSum)} are on track. That grows to ₹1.2L this year!";
-    }
-
-    return "AI Coach: Your Emergency Fund covers only 1.5 months of expenses. Setup a Savings Goal to cover 6 months.";
   }
 
   @override
@@ -119,7 +88,7 @@ class DashboardTab extends ConsumerWidget {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primary.withOpacity(0.3),
+                              color: AppColors.primary.withValues(alpha: 0.3),
                               blurRadius: 15,
                               offset: const Offset(0, 8),
                             ),
@@ -252,7 +221,7 @@ class DashboardTab extends ConsumerWidget {
                         );
                       },
                       loading: () => Container(),
-                      error: (_, __) => Container(),
+                      error: (_, _) => Container(),
                     ),
                   ),
                   AppSizes.w12,
@@ -268,7 +237,7 @@ class DashboardTab extends ConsumerWidget {
                           (sum, b) => sum + b.spentAmount,
                         );
                         final remaining = totalLimit - totalSpent;
-                        final daysLeft = 30 - DateTime.now().day + 1;
+                        final daysLeft = daysLeftInMonth(DateTime.now());
                         final dailyLimit = remaining > 0
                             ? remaining / daysLeft
                             : 0.0;
@@ -284,7 +253,7 @@ class DashboardTab extends ConsumerWidget {
                               AppSizes.radiusMd,
                             ),
                             border: Border.all(
-                              color: AppColors.primary.withOpacity(0.3),
+                              color: AppColors.primary.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Column(
@@ -312,14 +281,14 @@ class DashboardTab extends ConsumerWidget {
                         );
                       },
                       loading: () => Container(),
-                      error: (_, __) => Container(),
+                      error: (_, _) => Container(),
                     ),
                   ),
                 ],
               ),
               AppSizes.h16,
 
-              // AI Coaching Tips Banner
+              // Tips banner (facts from the user's own data)
               transactionsAsync.when(
                 data: (txs) {
                   // Fetch budget numbers
@@ -330,15 +299,21 @@ class DashboardTab extends ConsumerWidget {
                     spent = budgets.fold(0.0, (sum, b) => sum + b.spentAmount);
                   });
 
-                  final tip = _generateAiTip(txs, limit, spent);
+                  final tip = buildSimpleTip(
+                    transactions: txs,
+                    monthlyBudget: limit,
+                    spentThisMonth: spent,
+                    now: DateTime.now(),
+                    formatMoney: _formatINR,
+                  );
 
                   return Container(
                     padding: const EdgeInsets.all(AppSizes.md),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(0.08),
+                      color: AppColors.primary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(AppSizes.radiusMd),
                       border: Border.all(
-                        color: AppColors.primary.withOpacity(0.2),
+                        color: AppColors.primary.withValues(alpha: 0.2),
                       ),
                     ),
                     child: Row(
@@ -365,7 +340,7 @@ class DashboardTab extends ConsumerWidget {
                   );
                 },
                 loading: () => Container(),
-                error: (_, __) => Container(),
+                error: (_, _) => Container(),
               ),
               AppSizes.h16,
 
@@ -427,7 +402,7 @@ class DashboardTab extends ConsumerWidget {
                           child: Row(
                             children: [
                               CircleAvatar(
-                                backgroundColor: color.withOpacity(0.2),
+                                backgroundColor: color.withValues(alpha: 0.2),
                                 child: Text(
                                   g.icon,
                                   style: const TextStyle(fontSize: 16),
@@ -480,7 +455,7 @@ class DashboardTab extends ConsumerWidget {
                   );
                 },
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
               ),
 
               // Financial Module Overview Widgets
@@ -536,7 +511,7 @@ class DashboardTab extends ConsumerWidget {
                         );
                       },
                       loading: () => Container(),
-                      error: (_, __) => Container(),
+                      error: (_, _) => Container(),
                     ),
                   ),
                   AppSizes.w12,
@@ -590,7 +565,7 @@ class DashboardTab extends ConsumerWidget {
                         );
                       },
                       loading: () => Container(),
-                      error: (_, __) => Container(),
+                      error: (_, _) => Container(),
                     ),
                   ),
                 ],
@@ -644,7 +619,7 @@ class DashboardTab extends ConsumerWidget {
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: recent.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                         const Divider(color: AppColors.border, height: 1),
                     itemBuilder: (context, idx) {
                       final t = recent[idx];
@@ -662,7 +637,9 @@ class DashboardTab extends ConsumerWidget {
                           ),
                         ),
                         leading: CircleAvatar(
-                          backgroundColor: t.bucket.color.withOpacity(0.15),
+                          backgroundColor: t.bucket.color.withValues(
+                            alpha: 0.15,
+                          ),
                           child: Text(
                             category.icon,
                             style: const TextStyle(fontSize: 18),

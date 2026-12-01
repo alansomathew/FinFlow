@@ -1,0 +1,79 @@
+import 'package:finflow/src/database/app_database.dart';
+import 'package:finflow/src/features/budget/data/budget_repository.dart';
+import 'package:finflow/src/features/transactions/data/transaction_repository.dart';
+import 'package:finflow/src/features/transactions/domain/transaction.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'repository_test_helpers.dart';
+
+void main() {
+  late AppDatabase db;
+  late ProviderContainer container;
+
+  setUp(() async {
+    db = makeTestDatabase();
+    container = makeTestContainer(db);
+    await insertTestAccount(db, id: 'acc1', balance: 100000);
+  });
+
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+
+  Future<void> addTx(
+    String id,
+    double amount,
+    DateTime date, {
+    BudgetBucket bucket = BudgetBucket.needs,
+  }) {
+    return container
+        .read(transactionRepositoryProvider)
+        .addTransaction(
+          TransactionModel(
+            id: id,
+            amount: amount,
+            category: 'Groceries',
+            bucket: bucket,
+            accountId: 'acc1',
+            date: date,
+            payee: 'Store',
+          ),
+        );
+  }
+
+  test('spent counts only that month and ignores income', () async {
+    final budgets = container.read(budgetRepositoryProvider);
+    await budgets.saveBudget(
+      BudgetModel(
+        category: 'Groceries',
+        monthYear: '2026-03',
+        limitAmount: 5000,
+        spentAmount: 0,
+      ),
+    );
+
+    await addTx('mar-1', 600, DateTime(2026, 3, 2));
+    await addTx('mar-2', 400, DateTime(2026, 3, 31, 23, 30));
+    await addTx('feb', 700, DateTime(2026, 2, 28));
+    await addTx('apr', 900, DateTime(2026, 4, 1));
+    await addTx(
+      'refund',
+      999,
+      DateTime(2026, 3, 10),
+      bucket: BudgetBucket.income,
+    );
+
+    final march = await budgets.getBudgets(monthYear: '2026-03');
+
+    expect(march, hasLength(1));
+    expect(march.single.limitAmount, 5000);
+    expect(march.single.spentAmount, 1000);
+  });
+
+  test('a month with no limits returns nothing', () async {
+    final budgets = container.read(budgetRepositoryProvider);
+    expect(await budgets.getBudgets(monthYear: '2026-03'), isEmpty);
+  });
+}

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../auth/data/auth_repository.dart';
 import '../domain/transaction.dart';
 
@@ -9,7 +10,7 @@ class TransactionRepository {
   final Ref _ref;
   TransactionRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   Future<List<TransactionModel>> getTransactions() async {
     final user = _ref.read(authProvider);
@@ -60,14 +61,11 @@ class TransactionRepository {
     }
   }
 
-  /// Inserts the transaction and adjusts the linked account's balance in a
-  /// single Drift transaction so the two writes can't drift out of sync if
-  /// one half fails.
+  /// Account balances are derived from transactions (opening balance plus
+  /// every transaction on the account), so saving a transaction only
+  /// writes the transaction itself.
   Future<void> _upsertLocal(TransactionModel tx) async {
-    await _db.transaction(() async {
-      await _db.into(_db.transactions).insertOnConflictUpdate(tx.toCompanion());
-      await _applyBalanceDelta(tx.accountId, tx.bucket, tx.amount);
-    });
+    await _db.into(_db.transactions).insertOnConflictUpdate(tx.toCompanion());
   }
 
   Future<void> updateTransaction(
@@ -76,7 +74,7 @@ class TransactionRepository {
   ) async {
     final user = _ref.read(authProvider);
     if (user == null || user.isGuest) {
-      await _updateLocal(oldTx, newTx);
+      await _updateLocal(newTx);
     } else {
       try {
         await FirebaseFirestore.instance
@@ -85,29 +83,17 @@ class TransactionRepository {
             .collection('transactions')
             .doc(newTx.id)
             .set(newTx.toMap());
-        await _updateLocal(oldTx, newTx);
+        await _updateLocal(newTx);
       } catch (e) {
-        await _updateLocal(oldTx, newTx);
+        await _updateLocal(newTx);
       }
     }
   }
 
-  /// Reverses [oldTx]'s balance impact, applies [newTx]'s, then writes the
-  /// new row -- all inside one Drift transaction. The two adjustment calls
-  /// are sequential selects-then-writes against the same connection, so they
-  /// compound correctly even when the account didn't change (the second call
-  /// reads the balance the first one just wrote).
-  Future<void> _updateLocal(
-    TransactionModel oldTx,
-    TransactionModel newTx,
-  ) async {
-    await _db.transaction(() async {
-      await _reverseBalanceDelta(oldTx.accountId, oldTx.bucket, oldTx.amount);
-      await _applyBalanceDelta(newTx.accountId, newTx.bucket, newTx.amount);
-      await (_db.update(
-        _db.transactions,
-      )..where((t) => t.id.equals(newTx.id))).write(newTx.toCompanion());
-    });
+  Future<void> _updateLocal(TransactionModel newTx) async {
+    await (_db.update(
+      _db.transactions,
+    )..where((t) => t.id.equals(newTx.id))).write(newTx.toCompanion());
   }
 
   Future<void> deleteTransaction(String id) async {
@@ -130,54 +116,7 @@ class TransactionRepository {
   }
 
   Future<void> _deleteLocal(String id) async {
-    await _db.transaction(() async {
-      final tx = await (_db.select(
-        _db.transactions,
-      )..where((t) => t.id.equals(id))).getSingleOrNull();
-      if (tx == null) return;
-
-      await _reverseBalanceDelta(
-        tx.accountId,
-        BudgetBucket.values.firstWhere((b) => b.name == tx.bucket),
-        tx.amount,
-      );
-      await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
-    });
-  }
-
-  /// Income adds to the account balance; every other bucket subtracts.
-  Future<void> _applyBalanceDelta(
-    String accountId,
-    BudgetBucket bucket,
-    double amount,
-  ) {
-    final isCredit = bucket == BudgetBucket.income;
-    return _adjustBalance(accountId, isCredit ? amount : -amount);
-  }
-
-  /// Undoes a previously-applied delta for the same bucket/amount.
-  Future<void> _reverseBalanceDelta(
-    String accountId,
-    BudgetBucket bucket,
-    double amount,
-  ) {
-    final isCredit = bucket == BudgetBucket.income;
-    return _adjustBalance(accountId, isCredit ? -amount : amount);
-  }
-
-  Future<void> _adjustBalance(String accountId, double delta) async {
-    final account = await (_db.select(
-      _db.accounts,
-    )..where((a) => a.id.equals(accountId))).getSingleOrNull();
-    if (account == null) return;
-    await (_db.update(
-      _db.accounts,
-    )..where((a) => a.id.equals(accountId))).write(
-      AccountsCompanion(
-        balance: Value(account.balance + delta),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
+    await (_db.delete(_db.transactions)..where((t) => t.id.equals(id))).go();
   }
 }
 

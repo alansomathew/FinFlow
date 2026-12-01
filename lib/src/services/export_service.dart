@@ -66,12 +66,18 @@ class ExportService {
                   ),
                   pw.Text(
                     'Generated ${dateFormat.format(DateTime.now())} -- ${transactions.length} transactions',
-                    style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
+                    style: const pw.TextStyle(
+                      fontSize: 10,
+                      color: PdfColors.grey700,
+                    ),
                   ),
                   pw.SizedBox(height: 12),
                 ],
                 pw.Table(
-                  border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                  border: pw.TableBorder.all(
+                    color: PdfColors.grey400,
+                    width: 0.5,
+                  ),
                   columnWidths: const {
                     0: pw.FlexColumnWidth(2),
                     1: pw.FlexColumnWidth(3),
@@ -80,7 +86,9 @@ class ExportService {
                   },
                   children: [
                     pw.TableRow(
-                      decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                      decoration: const pw.BoxDecoration(
+                        color: PdfColors.grey200,
+                      ),
                       children: [
                         _pdfCell('Date', bold: true),
                         _pdfCell('Payee / Category', bold: true),
@@ -122,7 +130,11 @@ class ExportService {
     return file;
   }
 
-  static pw.Widget _pdfCell(String text, {bool bold = false, bool alignRight = false}) {
+  static pw.Widget _pdfCell(
+    String text, {
+    bool bold = false,
+    bool alignRight = false,
+  }) {
     return pw.Padding(
       padding: const pw.EdgeInsets.all(4),
       child: pw.Text(

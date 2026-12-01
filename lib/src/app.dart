@@ -12,7 +12,8 @@ class FinFlowApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
-    final themeMode = ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.dark;
+    final themeMode =
+        ref.watch(themeModeProvider).valueOrNull ?? ThemeMode.dark;
     final locale = ref.watch(localeProvider).valueOrNull;
 
     return MaterialApp.router(

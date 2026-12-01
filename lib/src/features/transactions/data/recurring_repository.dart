@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../domain/transaction.dart';
 import 'transaction_repository.dart';
@@ -12,7 +13,7 @@ class RecurringRepository {
   final Ref _ref;
   RecurringRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   Future<List<RecurringRule>> getActiveRules() {
     return (_db.select(

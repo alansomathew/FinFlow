@@ -512,9 +512,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             onPressed: _enterGuestMode,
                             style: OutlinedButton.styleFrom(
                               side: BorderSide(color: colors.border),
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 14,
-                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
                                   AppSizes.radiusMd,

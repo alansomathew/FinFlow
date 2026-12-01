@@ -4,7 +4,16 @@ class Accounts extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get type => text()(); // 'bank', 'credit_card', 'wallet', 'cash'
+  /// Legacy stored balance. No longer read for display: the shown balance
+  /// is [openingBalance] plus every transaction on the account (see
+  /// AccountsRepository.getAccounts). Kept until the integer-paise
+  /// migration (plan step 1.2) rebuilds this table.
   RealColumn get balance => real()();
+
+  /// Balance before any transaction recorded in FinFlow. Set when the user
+  /// enters or edits the account's current balance:
+  /// opening = entered balance - net of this account's transactions.
+  RealColumn get openingBalance => real().withDefault(const Constant(0.0))();
   RealColumn get creditLimit => real().withDefault(const Constant(0.0))();
   TextColumn get cardDueDate => text().nullable()();
   TextColumn get colorHex => text()();

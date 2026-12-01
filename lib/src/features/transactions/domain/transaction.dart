@@ -194,7 +194,11 @@ class TransactionCategory {
     }
     final custom = _customByName[name.toLowerCase()];
     if (custom != null) return custom;
-    return TransactionCategory(name: name, icon: '📝', bucket: BudgetBucket.wants);
+    return TransactionCategory(
+      name: name,
+      icon: '📝',
+      bucket: BudgetBucket.wants,
+    );
   }
 
   // Value equality by name, not the default identity equality -- a

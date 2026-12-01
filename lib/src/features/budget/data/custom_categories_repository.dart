@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../transactions/domain/transaction.dart';
 
@@ -90,7 +91,7 @@ class CustomCategoriesRepository {
   final Ref _ref;
   CustomCategoriesRepository(this._ref);
 
-  AppDatabase get _db => AppDatabase.instance;
+  AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   Future<List<CustomCategoryModel>> getCustomCategories() async {
     final user = _ref.read(authProvider);
@@ -145,11 +146,11 @@ class CustomCategoriesRepository {
   }
 }
 
-final customCategoriesRepositoryProvider = Provider<CustomCategoriesRepository>((
-  ref,
-) {
-  return CustomCategoriesRepository(ref);
-});
+final customCategoriesRepositoryProvider = Provider<CustomCategoriesRepository>(
+  (ref) {
+    return CustomCategoriesRepository(ref);
+  },
+);
 
 class CustomCategoryListNotifier
     extends StateNotifier<AsyncValue<List<CustomCategoryModel>>> {

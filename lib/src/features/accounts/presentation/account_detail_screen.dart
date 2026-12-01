@@ -199,8 +199,10 @@ class AccountDetailScreen extends ConsumerWidget {
       0.0,
       (sum, s) => sum + s.outstanding,
     );
-    final regularCardDue = (current.balance.abs() - totalEmiOutstanding)
-        .clamp(0.0, double.infinity);
+    final regularCardDue = (current.balance.abs() - totalEmiOutstanding).clamp(
+      0.0,
+      double.infinity,
+    );
 
     return Scaffold(
       backgroundColor: colors.background,
