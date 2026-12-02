@@ -162,6 +162,7 @@ void main() {
       unorderedEquals([
         'idx_transactions_account_date',
         'idx_transactions_category',
+        'idx_transactions_date',
       ]),
     );
   });

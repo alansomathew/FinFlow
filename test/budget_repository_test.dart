@@ -72,6 +72,57 @@ void main() {
     expect(march.single.spentAmount, 1000);
   });
 
+  test('spent leaves out transfers and deleted transactions', () async {
+    await insertTestAccount(db, id: 'card', balance: 0);
+    final txRepo = container.read(transactionRepositoryProvider);
+    await addTx('kept', 250.75, DateTime(2026, 3, 5));
+    await addTx('deleted', 300, DateTime(2026, 3, 6));
+    await txRepo.deleteTransaction('deleted');
+    await txRepo.addTransaction(
+      TransactionModel(
+        id: 'card-bill',
+        amount: 5000,
+        category: 'Groceries',
+        bucket: BudgetBucket.transfer,
+        accountId: 'acc1',
+        toAccountId: 'card',
+        date: DateTime(2026, 3, 7),
+        payee: 'Card bill',
+      ),
+    );
+
+    final spent = await container
+        .read(budgetRepositoryProvider)
+        .spentByCategory('2026-03');
+
+    expect(spent, {'Groceries': 250.75});
+  });
+
+  test('spent sums several categories exactly to the paisa', () async {
+    final txRepo = container.read(transactionRepositoryProvider);
+    for (var i = 0; i < 10; i++) {
+      await addTx('g$i', 0.10, DateTime(2026, 3, 1 + i));
+    }
+    await txRepo.addTransaction(
+      TransactionModel(
+        id: 'fuel',
+        amount: 1999.99,
+        category: 'Fuel',
+        bucket: BudgetBucket.wants,
+        accountId: 'acc1',
+        date: DateTime(2026, 3, 12),
+        payee: 'Pump',
+      ),
+    );
+
+    final spent = await container
+        .read(budgetRepositoryProvider)
+        .spentByCategory('2026-03');
+
+    expect(spent['Groceries'], 1.0);
+    expect(spent['Fuel'], 1999.99);
+  });
+
   test('a month with no limits returns nothing', () async {
     final budgets = container.read(budgetRepositoryProvider);
     expect(await budgets.getBudgets(monthYear: '2026-03'), isEmpty);
