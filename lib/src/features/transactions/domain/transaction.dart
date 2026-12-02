@@ -54,12 +54,24 @@ class TransactionCategory {
   /// which fall back to [bucket]'s fixed color via [displayColor].
   final String? colorHex;
 
+  /// A fixed commitment (rent, EMI, bills, fees, subscriptions): already
+  /// scheduled and not cut day to day, so it is left out of the daily
+  /// spending limit.
+  final bool isFixed;
+
   const TransactionCategory({
     required this.name,
     required this.icon,
     required this.bucket,
     this.colorHex,
+    this.isFixed = false,
   });
+
+  /// Counts towards the daily spending limit: Wants, plus Needs that
+  /// aren't fixed commitments (groceries, transport, healthcare).
+  bool get isFlexibleSpending =>
+      !isFixed &&
+      (bucket == BudgetBucket.wants || bucket == BudgetBucket.needs);
 
   /// The color to render this category with: its own custom color if it
   /// has one, otherwise its bucket's fixed color.
@@ -71,7 +83,12 @@ class TransactionCategory {
 
   static const List<TransactionCategory> presets = [
     // Needs
-    TransactionCategory(name: 'Rent', icon: '🏠', bucket: BudgetBucket.needs),
+    TransactionCategory(
+      name: 'Rent',
+      icon: '🏠',
+      bucket: BudgetBucket.needs,
+      isFixed: true,
+    ),
     TransactionCategory(
       name: 'Groceries',
       icon: '🛒',
@@ -81,12 +98,19 @@ class TransactionCategory {
       name: 'Utilities',
       icon: '⚡',
       bucket: BudgetBucket.needs,
+      isFixed: true,
     ),
-    TransactionCategory(name: 'EMI', icon: '💳', bucket: BudgetBucket.needs),
+    TransactionCategory(
+      name: 'EMI',
+      icon: '💳',
+      bucket: BudgetBucket.needs,
+      isFixed: true,
+    ),
     TransactionCategory(
       name: 'Insurance',
       icon: '🛡️',
       bucket: BudgetBucket.needs,
+      isFixed: true,
     ),
     TransactionCategory(
       name: 'Transport',
@@ -97,6 +121,7 @@ class TransactionCategory {
       name: 'Education',
       icon: '🎓',
       bucket: BudgetBucket.needs,
+      isFixed: true,
     ),
     TransactionCategory(
       name: 'Healthcare',
@@ -124,6 +149,7 @@ class TransactionCategory {
       name: 'Subscriptions',
       icon: '📺',
       bucket: BudgetBucket.wants,
+      isFixed: true,
     ),
     TransactionCategory(name: 'Travel', icon: '✈️', bucket: BudgetBucket.wants),
     TransactionCategory(

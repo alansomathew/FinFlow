@@ -97,6 +97,8 @@ class _SalaryBudgetPlannerSheetState
     await ref
         .read(budgetRepositoryProvider)
         .setMonthlyIncome(_monthYear, _salary);
+    // The budget tab shows the saved income; make it reload.
+    ref.invalidate(monthlyIncomeProvider(_monthYear));
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final navigator = Navigator.of(context);
@@ -106,7 +108,10 @@ class _SalaryBudgetPlannerSheetState
     navigator.pop();
     messenger?.showSnackBar(
       SnackBar(
-        content: Text('Saved as your budget for $monthYear'),
+        content: Text(
+          'Monthly income ${_formatCurrency(_salary)} saved for $monthYear. '
+          'Now split it across category budgets.',
+        ),
         backgroundColor: successColor,
       ),
     );
