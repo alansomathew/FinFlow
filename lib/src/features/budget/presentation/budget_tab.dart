@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
+import '../../../utils/month_key.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/budget_repository.dart';
 import 'salary_budget_planner_sheet.dart';
@@ -643,6 +644,9 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
   @override
   Widget build(BuildContext context) {
     final budgetsAsync = ref.watch(budgetListProvider);
+    final income = ref
+        .watch(monthlyIncomeProvider(monthKeyOf(DateTime.now())))
+        .valueOrNull;
     final colors = context.colors;
 
     return Scaffold(
@@ -668,13 +672,20 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                     ),
                     AppSizes.h12,
                     Text(
-                      'No budgets defined yet.',
+                      income == null
+                          ? 'No budgets defined yet.'
+                          : 'Monthly income ${_formatCurrency(income)} saved.',
                       style: TextStyle(color: colors.textSecondary),
                     ),
                     AppSizes.h4,
                     Text(
-                      'Enter your monthly salary to get a suggested '
-                      '50/30/20 split, then allocate it across categories.',
+                      income == null
+                          ? 'Enter your monthly salary to get a suggested '
+                                '50/30/20 split, then allocate it across '
+                                'categories.'
+                          : 'Next, open the planner and give each Needs, '
+                                'Wants and Savings category a limit. Your '
+                                'income alone is not a budget yet.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: colors.textMuted, fontSize: 12),
                     ),
@@ -685,9 +696,11 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                         Icons.calculate_outlined,
                         color: Colors.white,
                       ),
-                      label: const Text(
-                        'Plan with My Salary',
-                        style: TextStyle(color: Colors.white),
+                      label: Text(
+                        income == null
+                            ? 'Plan with My Salary'
+                            : 'Split My Income',
+                        style: const TextStyle(color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: colors.primary,
@@ -758,6 +771,22 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        if (income != null)
+                          Text(
+                            totalLimit <= income
+                                ? 'of ${_formatCurrency(income)} income · '
+                                      '${_formatCurrency(income - totalLimit)}'
+                                      ' unallocated'
+                                : 'over your ${_formatCurrency(income)} '
+                                      'income by '
+                                      '${_formatCurrency(totalLimit - income)}',
+                            style: TextStyle(
+                              color: totalLimit <= income
+                                  ? colors.textSecondary
+                                  : colors.error,
+                              fontSize: 11,
+                            ),
+                          ),
                       ],
                     ),
                     Row(

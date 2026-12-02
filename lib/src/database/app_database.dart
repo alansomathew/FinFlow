@@ -11,6 +11,7 @@ import 'paise_converter.dart';
 import 'tables/accounts_table.dart';
 import 'tables/budgets_table.dart';
 import 'tables/custom_categories_table.dart';
+import 'tables/daily_budget_log_table.dart';
 import 'tables/goals_table.dart';
 import 'tables/investments_table.dart';
 import 'tables/loans_table.dart';
@@ -39,6 +40,7 @@ const _singletonSettingsId = 0;
     NetWorthSnapshots,
     MonthlyIncome,
     CustomCategories,
+    DailyBudgetLog,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -51,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -128,6 +130,9 @@ class AppDatabase extends _$AppDatabase {
         await _migrateMoneyToPaise(m);
       } else if (from < 16) {
         await m.addColumn(transactions, transactions.toAccountId);
+      }
+      if (from < 17) {
+        await m.createTable(dailyBudgetLog);
       }
     },
     beforeOpen: (details) async {
@@ -370,6 +375,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(monthlyIncome).go();
       await delete(customCategories).go();
       await delete(smsInbox).go();
+      await delete(dailyBudgetLog).go();
       await delete(accounts).go();
     });
   }

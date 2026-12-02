@@ -280,7 +280,8 @@ class CloudSync {
         _ref.read(goalListProvider.notifier).refresh();
       case 'investments':
         _ref.read(investmentListProvider.notifier).refresh();
-      // monthlyIncome is read when the planner opens; nothing to reload.
+      case 'monthlyIncome':
+        _ref.invalidate(monthlyIncomeProvider);
     }
   }
 

@@ -287,6 +287,15 @@ class BudgetRepository {
   }
 }
 
+/// The income saved for a month ('YYYY-MM') via the salary planner, or
+/// null. Invalidated when it's saved here or synced from another device.
+final monthlyIncomeProvider = FutureProvider.family<double?, String>((
+  ref,
+  monthYear,
+) {
+  return ref.watch(budgetRepositoryProvider).getMonthlyIncome(monthYear);
+});
+
 final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
   return BudgetRepository(ref);
 });

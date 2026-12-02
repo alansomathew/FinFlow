@@ -7186,6 +7186,430 @@ class CustomCategoriesCompanion extends UpdateCompanion<CustomCategory> {
   }
 }
 
+class $DailyBudgetLogTable extends DailyBudgetLog
+    with TableInfo<$DailyBudgetLogTable, DailyBudgetDay> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyBudgetLogTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> limitAmount =
+      GeneratedColumn<int>(
+        'limit_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($DailyBudgetLogTable.$converterlimitAmount);
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> spentAmount =
+      GeneratedColumn<int>(
+        'spent_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($DailyBudgetLogTable.$converterspentAmount);
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _alertedAtMeta = const VerificationMeta(
+    'alertedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> alertedAt = GeneratedColumn<DateTime>(
+    'alerted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    date,
+    limitAmount,
+    spentAmount,
+    status,
+    alertedAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_budget_log';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DailyBudgetDay> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('alerted_at')) {
+      context.handle(
+        _alertedAtMeta,
+        alertedAt.isAcceptableOrUnknown(data['alerted_at']!, _alertedAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {date};
+  @override
+  DailyBudgetDay map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyBudgetDay(
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      limitAmount: $DailyBudgetLogTable.$converterlimitAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}limit_amount'],
+        )!,
+      ),
+      spentAmount: $DailyBudgetLogTable.$converterspentAmount.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}spent_amount'],
+        )!,
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      alertedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}alerted_at'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DailyBudgetLogTable createAlias(String alias) {
+    return $DailyBudgetLogTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<double, int> $converterlimitAmount =
+      const PaiseConverter();
+  static TypeConverter<double, int> $converterspentAmount =
+      const PaiseConverter();
+}
+
+class DailyBudgetDay extends DataClass implements Insertable<DailyBudgetDay> {
+  /// Local calendar day, 'YYYY-MM-DD'.
+  final String date;
+
+  /// The limit at the start of the day.
+  final double limitAmount;
+
+  /// Flexible spending on the day.
+  final double spentAmount;
+
+  /// 'open' (today), 'within' or 'over' once the day has closed.
+  final String status;
+
+  /// When today's overspend alert was sent; at most one per day.
+  final DateTime? alertedAt;
+  final DateTime updatedAt;
+  const DailyBudgetDay({
+    required this.date,
+    required this.limitAmount,
+    required this.spentAmount,
+    required this.status,
+    this.alertedAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['date'] = Variable<String>(date);
+    {
+      map['limit_amount'] = Variable<int>(
+        $DailyBudgetLogTable.$converterlimitAmount.toSql(limitAmount),
+      );
+    }
+    {
+      map['spent_amount'] = Variable<int>(
+        $DailyBudgetLogTable.$converterspentAmount.toSql(spentAmount),
+      );
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || alertedAt != null) {
+      map['alerted_at'] = Variable<DateTime>(alertedAt);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  DailyBudgetLogCompanion toCompanion(bool nullToAbsent) {
+    return DailyBudgetLogCompanion(
+      date: Value(date),
+      limitAmount: Value(limitAmount),
+      spentAmount: Value(spentAmount),
+      status: Value(status),
+      alertedAt: alertedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(alertedAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory DailyBudgetDay.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyBudgetDay(
+      date: serializer.fromJson<String>(json['date']),
+      limitAmount: serializer.fromJson<double>(json['limitAmount']),
+      spentAmount: serializer.fromJson<double>(json['spentAmount']),
+      status: serializer.fromJson<String>(json['status']),
+      alertedAt: serializer.fromJson<DateTime?>(json['alertedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'date': serializer.toJson<String>(date),
+      'limitAmount': serializer.toJson<double>(limitAmount),
+      'spentAmount': serializer.toJson<double>(spentAmount),
+      'status': serializer.toJson<String>(status),
+      'alertedAt': serializer.toJson<DateTime?>(alertedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  DailyBudgetDay copyWith({
+    String? date,
+    double? limitAmount,
+    double? spentAmount,
+    String? status,
+    Value<DateTime?> alertedAt = const Value.absent(),
+    DateTime? updatedAt,
+  }) => DailyBudgetDay(
+    date: date ?? this.date,
+    limitAmount: limitAmount ?? this.limitAmount,
+    spentAmount: spentAmount ?? this.spentAmount,
+    status: status ?? this.status,
+    alertedAt: alertedAt.present ? alertedAt.value : this.alertedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  DailyBudgetDay copyWithCompanion(DailyBudgetLogCompanion data) {
+    return DailyBudgetDay(
+      date: data.date.present ? data.date.value : this.date,
+      limitAmount: data.limitAmount.present
+          ? data.limitAmount.value
+          : this.limitAmount,
+      spentAmount: data.spentAmount.present
+          ? data.spentAmount.value
+          : this.spentAmount,
+      status: data.status.present ? data.status.value : this.status,
+      alertedAt: data.alertedAt.present ? data.alertedAt.value : this.alertedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyBudgetDay(')
+          ..write('date: $date, ')
+          ..write('limitAmount: $limitAmount, ')
+          ..write('spentAmount: $spentAmount, ')
+          ..write('status: $status, ')
+          ..write('alertedAt: $alertedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(date, limitAmount, spentAmount, status, alertedAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyBudgetDay &&
+          other.date == this.date &&
+          other.limitAmount == this.limitAmount &&
+          other.spentAmount == this.spentAmount &&
+          other.status == this.status &&
+          other.alertedAt == this.alertedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class DailyBudgetLogCompanion extends UpdateCompanion<DailyBudgetDay> {
+  final Value<String> date;
+  final Value<double> limitAmount;
+  final Value<double> spentAmount;
+  final Value<String> status;
+  final Value<DateTime?> alertedAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const DailyBudgetLogCompanion({
+    this.date = const Value.absent(),
+    this.limitAmount = const Value.absent(),
+    this.spentAmount = const Value.absent(),
+    this.status = const Value.absent(),
+    this.alertedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyBudgetLogCompanion.insert({
+    required String date,
+    required double limitAmount,
+    required double spentAmount,
+    required String status,
+    this.alertedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : date = Value(date),
+       limitAmount = Value(limitAmount),
+       spentAmount = Value(spentAmount),
+       status = Value(status);
+  static Insertable<DailyBudgetDay> custom({
+    Expression<String>? date,
+    Expression<int>? limitAmount,
+    Expression<int>? spentAmount,
+    Expression<String>? status,
+    Expression<DateTime>? alertedAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (date != null) 'date': date,
+      if (limitAmount != null) 'limit_amount': limitAmount,
+      if (spentAmount != null) 'spent_amount': spentAmount,
+      if (status != null) 'status': status,
+      if (alertedAt != null) 'alerted_at': alertedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyBudgetLogCompanion copyWith({
+    Value<String>? date,
+    Value<double>? limitAmount,
+    Value<double>? spentAmount,
+    Value<String>? status,
+    Value<DateTime?>? alertedAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return DailyBudgetLogCompanion(
+      date: date ?? this.date,
+      limitAmount: limitAmount ?? this.limitAmount,
+      spentAmount: spentAmount ?? this.spentAmount,
+      status: status ?? this.status,
+      alertedAt: alertedAt ?? this.alertedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (limitAmount.present) {
+      map['limit_amount'] = Variable<int>(
+        $DailyBudgetLogTable.$converterlimitAmount.toSql(limitAmount.value),
+      );
+    }
+    if (spentAmount.present) {
+      map['spent_amount'] = Variable<int>(
+        $DailyBudgetLogTable.$converterspentAmount.toSql(spentAmount.value),
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (alertedAt.present) {
+      map['alerted_at'] = Variable<DateTime>(alertedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyBudgetLogCompanion(')
+          ..write('date: $date, ')
+          ..write('limitAmount: $limitAmount, ')
+          ..write('spentAmount: $spentAmount, ')
+          ..write('status: $status, ')
+          ..write('alertedAt: $alertedAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7204,6 +7628,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CustomCategoriesTable customCategories = $CustomCategoriesTable(
     this,
   );
+  late final $DailyBudgetLogTable dailyBudgetLog = $DailyBudgetLogTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7221,6 +7646,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     netWorthSnapshots,
     monthlyIncome,
     customCategories,
+    dailyBudgetLog,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -11707,6 +12133,244 @@ typedef $$CustomCategoriesTableProcessedTableManager =
       CustomCategory,
       PrefetchHooks Function()
     >;
+typedef $$DailyBudgetLogTableCreateCompanionBuilder =
+    DailyBudgetLogCompanion Function({
+      required String date,
+      required double limitAmount,
+      required double spentAmount,
+      required String status,
+      Value<DateTime?> alertedAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$DailyBudgetLogTableUpdateCompanionBuilder =
+    DailyBudgetLogCompanion Function({
+      Value<String> date,
+      Value<double> limitAmount,
+      Value<double> spentAmount,
+      Value<String> status,
+      Value<DateTime?> alertedAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$DailyBudgetLogTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyBudgetLogTable> {
+  $$DailyBudgetLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<double, double, int> get limitAmount =>
+      $composableBuilder(
+        column: $table.limitAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double, double, int> get spentAmount =>
+      $composableBuilder(
+        column: $table.spentAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get alertedAt => $composableBuilder(
+    column: $table.alertedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DailyBudgetLogTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyBudgetLogTable> {
+  $$DailyBudgetLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get limitAmount => $composableBuilder(
+    column: $table.limitAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get spentAmount => $composableBuilder(
+    column: $table.spentAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get alertedAt => $composableBuilder(
+    column: $table.alertedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DailyBudgetLogTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyBudgetLogTable> {
+  $$DailyBudgetLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double, int> get limitAmount =>
+      $composableBuilder(
+        column: $table.limitAmount,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<double, int> get spentAmount =>
+      $composableBuilder(
+        column: $table.spentAmount,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get alertedAt =>
+      $composableBuilder(column: $table.alertedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$DailyBudgetLogTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyBudgetLogTable,
+          DailyBudgetDay,
+          $$DailyBudgetLogTableFilterComposer,
+          $$DailyBudgetLogTableOrderingComposer,
+          $$DailyBudgetLogTableAnnotationComposer,
+          $$DailyBudgetLogTableCreateCompanionBuilder,
+          $$DailyBudgetLogTableUpdateCompanionBuilder,
+          (
+            DailyBudgetDay,
+            BaseReferences<_$AppDatabase, $DailyBudgetLogTable, DailyBudgetDay>,
+          ),
+          DailyBudgetDay,
+          PrefetchHooks Function()
+        > {
+  $$DailyBudgetLogTableTableManager(
+    _$AppDatabase db,
+    $DailyBudgetLogTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyBudgetLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyBudgetLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyBudgetLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> date = const Value.absent(),
+                Value<double> limitAmount = const Value.absent(),
+                Value<double> spentAmount = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> alertedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyBudgetLogCompanion(
+                date: date,
+                limitAmount: limitAmount,
+                spentAmount: spentAmount,
+                status: status,
+                alertedAt: alertedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String date,
+                required double limitAmount,
+                required double spentAmount,
+                required String status,
+                Value<DateTime?> alertedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyBudgetLogCompanion.insert(
+                date: date,
+                limitAmount: limitAmount,
+                spentAmount: spentAmount,
+                status: status,
+                alertedAt: alertedAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyBudgetLogTable, DailyBudgetDay>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DailyBudgetLogTable,
+                    DailyBudgetDay
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DailyBudgetLogTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyBudgetLogTable,
+      DailyBudgetDay,
+      $$DailyBudgetLogTableFilterComposer,
+      $$DailyBudgetLogTableOrderingComposer,
+      $$DailyBudgetLogTableAnnotationComposer,
+      $$DailyBudgetLogTableCreateCompanionBuilder,
+      $$DailyBudgetLogTableUpdateCompanionBuilder,
+      (
+        DailyBudgetDay,
+        BaseReferences<_$AppDatabase, $DailyBudgetLogTable, DailyBudgetDay>,
+      ),
+      DailyBudgetDay,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11735,4 +12399,6 @@ class $AppDatabaseManager {
       $$MonthlyIncomeTableTableManager(_db, _db.monthlyIncome);
   $$CustomCategoriesTableTableManager get customCategories =>
       $$CustomCategoriesTableTableManager(_db, _db.customCategories);
+  $$DailyBudgetLogTableTableManager get dailyBudgetLog =>
+      $$DailyBudgetLogTableTableManager(_db, _db.dailyBudgetLog);
 }
