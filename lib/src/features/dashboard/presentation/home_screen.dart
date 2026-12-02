@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
@@ -30,6 +31,7 @@ import '../../../database/clear_data_service.dart';
 import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
 import '../../../services/app_settings_service.dart';
+import '../../../services/notification_service.dart';
 import '../../../services/pro_tier_service.dart';
 
 final activeTabProvider = StateProvider<int>((ref) => 0);
@@ -49,7 +51,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkSmsReview());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _checkSmsReview();
+      await _setUpNotifications();
+    });
+  }
+
+  static const _notificationAskedKey = 'notification_permission_asked';
+
+  /// Starts the notification service, opens the tab of a notification that
+  /// launched the app, and asks once for permission (Android 13+), with a
+  /// short explanation before the system prompt.
+  Future<void> _setUpNotifications() async {
+    try {
+      final service = ref.read(notificationServiceProvider);
+      final launchTarget = await service.init();
+      if (launchTarget != null) _openTarget(launchTarget);
+
+      if (await service.isPermitted()) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_notificationAskedKey) ?? false) return;
+      // Don't stack a dialog on the SMS review sheet; ask next time.
+      if (_reviewSheetShowing || !mounted) return;
+
+      final colors = context.colors;
+      final turnOn = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          ),
+          title: Text(
+            'Turn on budget alerts?',
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'FinFlow can tell you the moment you go over today\'s spending '
+            'limit, with a new limit that keeps the month on track. '
+            'Alerts are about your budget only.',
+            style: TextStyle(color: colors.textSecondary, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                'Not now',
+                style: TextStyle(color: colors.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: ElevatedButton.styleFrom(backgroundColor: colors.primary),
+              child: const Text(
+                'Turn on',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      );
+      await prefs.setBool(_notificationAskedKey, true);
+      if (turnOn == true) await service.requestPermission();
+    } catch (e) {
+      debugPrint('Notification setup failed: $e');
+    }
+  }
+
+  void _openTarget(NotificationTarget target) {
+    ref.read(activeTabProvider.notifier).state = target.tabIndex;
   }
 
   @override
@@ -749,6 +822,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<NotificationTarget?>(notificationTapProvider, (_, target) {
+      if (target == null) return;
+      _openTarget(target);
+      ref.read(notificationTapProvider.notifier).state = null;
+    });
     final activeTab = ref.watch(activeTabProvider);
     final user = ref.watch(authProvider);
     final l10n = AppLocalizations.of(context)!;
