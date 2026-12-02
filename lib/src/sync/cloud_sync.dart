@@ -198,6 +198,7 @@ class CloudSync {
 
   final Ref _ref;
   final String uid;
+
   /// Firestore to use; defaults to the app's instance (tests pass a fake).
   final FirebaseFirestore? firestore;
   final _subscriptions = <StreamSubscription<void>>[];

@@ -22,10 +22,14 @@ class MigrationService {
   /// the only copy that still exists, since the Firestore write never
   /// verifiably committed.
   /// The caller should surface a failure rather than silently proceeding
-  /// as if the backup succeeded.
-  static Future<MigrationResult> migrateGuestDataToFirebase(String uid) async {
-    final db = AppDatabase.instance;
-
+  /// as if the backup succeeded. An upload that hasn't reached the server
+  /// within [commitTimeout] (for example offline) also counts as failed.
+  static Future<MigrationResult> migrateGuestDataToFirebase(
+    String uid, {
+    required AppDatabase db,
+    FirebaseFirestore? firestore,
+    Duration commitTimeout = const Duration(seconds: 30),
+  }) async {
     try {
       // Every row to upload, as (collection, document id, data).
       final docs = <(String, String, Map<String, dynamic>)>[];
@@ -89,18 +93,19 @@ class MigrationService {
 
       debugPrint('Migration started: uploading ${docs.length} documents.');
 
-      final userDoc = FirebaseFirestore.instance.collection('users').doc(uid);
+      final fs = firestore ?? FirebaseFirestore.instance;
+      final userDoc = fs.collection('users').doc(uid);
 
       // Firestore allows at most 500 writes per batch.
       for (var i = 0; i < docs.length; i += _batchSize) {
-        final batch = FirebaseFirestore.instance.batch();
+        final batch = fs.batch();
         for (final (collection, id, data) in docs.skip(i).take(_batchSize)) {
           batch.set(userDoc.collection(collection).doc(id), data);
         }
         // Let this throw on failure — do NOT catch-and-continue. A caught
         // failure here previously fell through to clearAllData() regardless,
         // which deleted the user's only copy of their data. Propagate instead.
-        await batch.commit();
+        await batch.commit().timeout(commitTimeout);
       }
 
       // Deliberately NOT clearing local data here: the phone database is

@@ -19,6 +19,7 @@ class CloudWriter {
   CloudWriter(this.uid, {this.firestore});
 
   final String uid;
+
   /// Firestore to use; defaults to the app's instance (tests pass a fake).
   final FirebaseFirestore? firestore;
 
@@ -57,3 +58,21 @@ final cloudWriterProvider = Provider<CloudWriter?>((ref) {
   if (user == null || user.isGuest) return null;
   return CloudWriter(user.uid);
 });
+
+/// Whether this phone has saves the server hasn't confirmed yet, waiting
+/// up to [wait] for them to go through first. Used before sign-out, which
+/// would otherwise drop them: once signed out, the queued writes are no
+/// longer allowed and Firestore discards them.
+Future<bool> hasUnsyncedCloudWrites({
+  Duration wait = const Duration(seconds: 5),
+  FirebaseFirestore? firestore,
+}) async {
+  try {
+    await (firestore ?? FirebaseFirestore.instance)
+        .waitForPendingWrites()
+        .timeout(wait);
+    return false;
+  } on TimeoutException {
+    return true;
+  }
+}

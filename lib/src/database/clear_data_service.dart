@@ -1,54 +1,48 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import '../sync/cloud_sync.dart';
 import 'app_database.dart';
 
 /// Result of a "Clear All Data" attempt.
 enum ClearDataResult { success, failed }
 
-/// Every per-user Firestore subcollection any repository writes to. Kept as
-/// one list here rather than scattering it across each repository, since
-/// wiping everything is the one place that genuinely needs to know about
-/// all of them at once.
-const _syncedCollections = [
-  'accounts',
-  'transactions',
-  'budgets',
-  'loans',
-  'investments',
-  'goals',
-  'monthlyIncome',
-  'sms_inbox',
-  'customCategories',
-];
+/// Every per-user Firestore collection to wipe: all synced collections plus
+/// `sms_inbox`, which older app versions uploaded and nothing writes now.
+const _collectionsToWipe = [...syncedCollections, 'sms_inbox'];
 
 class ClearDataService {
-  /// Deletes every synced collection under `users/{uid}` (skipped entirely
-  /// for guests, who have no cloud copy) and then wipes the local database
-  /// regardless. Cloud deletion happens first and, unlike the guest
-  /// migration path, a failure there is NOT swallowed into "clear local
-  /// anyway" -- every repository reads Firestore-first for a signed-in
-  /// user, so a local wipe that leaves stale cloud data behind would just
-  /// have that data silently reappear on the next read, making "Clear All
-  /// Data" look like it silently failed rather than genuinely failing.
-  static Future<ClearDataResult> clearAll({required String? uid}) async {
+  /// Deletes every collection under `users/{uid}` (skipped for guests, who
+  /// have no cloud copy), then wipes the phone database.
+  ///
+  /// The cloud goes first, and a cloud failure stops everything: if the
+  /// phone were wiped while cloud data stayed, CloudSync would copy it all
+  /// straight back and "Clear All Data" would look like it did nothing.
+  /// Cloud documents are listed from the server, not the offline cache, so
+  /// offline this fails cleanly instead of deleting only what's cached.
+  static Future<ClearDataResult> clearAll({
+    required String? uid,
+    required AppDatabase db,
+    FirebaseFirestore? firestore,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
     if (uid != null) {
       try {
-        final fs = FirebaseFirestore.instance;
-        for (final collection in _syncedCollections) {
+        final fs = firestore ?? FirebaseFirestore.instance;
+        for (final collection in _collectionsToWipe) {
           final snapshot = await fs
               .collection('users')
               .doc(uid)
               .collection(collection)
-              .get();
+              .get(const GetOptions(source: Source.server))
+              .timeout(timeout);
           if (snapshot.docs.isEmpty) continue;
-          // Firestore batches cap at 500 writes; chunk defensively even
-          // though a personal-finance dataset is realistically far smaller.
+          // Firestore batches cap at 500 writes.
           for (var i = 0; i < snapshot.docs.length; i += 400) {
             final batch = fs.batch();
             for (final doc in snapshot.docs.skip(i).take(400)) {
               batch.delete(doc.reference);
             }
-            await batch.commit();
+            await batch.commit().timeout(timeout);
           }
         }
       } catch (e) {
@@ -57,7 +51,7 @@ class ClearDataService {
       }
     }
 
-    await AppDatabase.instance.clearAllData();
+    await db.clearAllData();
     return ClearDataResult.success;
   }
 }
