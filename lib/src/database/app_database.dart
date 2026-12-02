@@ -320,6 +320,32 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Whether this phone holds anything the user entered: any account,
+  /// transaction, budget, loan, goal, investment, custom category or
+  /// monthly income row, deleted rows excluded. Decides whether to offer
+  /// the guest-to-account upload after sign-in.
+  Future<bool> hasUserData() async {
+    Future<bool> any(
+      TableInfo table, [
+      String where = 'deleted_at IS NULL',
+    ]) async {
+      final rows = await customSelect(
+        'SELECT 1 FROM ${table.actualTableName} WHERE $where LIMIT 1',
+        readsFrom: {table},
+      ).get();
+      return rows.isNotEmpty;
+    }
+
+    return await any(accounts) ||
+        await any(transactions) ||
+        await any(budgets) ||
+        await any(loans) ||
+        await any(goals) ||
+        await any(investments) ||
+        await any(customCategories) ||
+        await any(monthlyIncome, '1 = 1');
+  }
+
   /// Wipes every table, e.g. after a verified guest->cloud migration or a
   /// guest "start fresh" choice. Deletes children before parents so the
   /// accounts foreign key (ON DELETE RESTRICT) doesn't reject the parent

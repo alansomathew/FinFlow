@@ -200,15 +200,15 @@ class AuthNotifier extends StateNotifier<UserProfile?> {
       await fb_auth.FirebaseAuth.instance.signOut();
     }
 
-    // Local SQLite is a per-signed-in-account offline cache (every
-    // repository write-throughs to it), not just guest storage. Without
-    // clearing it here, a second account signing in on the same device
-    // could fall back to reading the first account's cached data if its own
-    // Firestore read ever failed -- local has no uid-scoping to prevent
-    // that, so wiping it on sign-out is the only thing that does.
-    await AppDatabase.instance.clearAllData();
-
+    // Signed out first, so CloudSync stops before the wipe below and can't
+    // copy anything back in.
     state = null;
+
+    // The phone database holds the signed-in account's data and has no
+    // per-user scoping, so it is wiped on sign-out; otherwise the next
+    // account to sign in on this phone would see this one's data. Callers
+    // check hasUnsyncedCloudWrites() first so nothing unsaved is lost.
+    await AppDatabase.instance.clearAllData();
   }
 
   @override

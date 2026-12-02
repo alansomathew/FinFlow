@@ -27,6 +27,8 @@ import '../../sms/presentation/sms_review_sheet.dart';
 import '../../sms/presentation/sms_sandbox_sheet.dart';
 import '../../debt/presentation/debt_planner_sheet.dart';
 import '../../../database/clear_data_service.dart';
+import '../../../database/database_provider.dart';
+import '../../../sync/cloud_writer.dart';
 import '../../../services/app_settings_service.dart';
 import '../../../services/pro_tier_service.dart';
 
@@ -167,6 +169,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
     final result = await ClearDataService.clearAll(
       uid: user.isGuest ? null : user.uid,
+      db: ref.read(appDatabaseProvider),
     );
 
     ref.invalidate(accountListProvider);
@@ -191,6 +194,76 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             : colors.error,
       ),
     );
+  }
+
+  /// Signs out, which wipes this phone's copy of the data. Asks first when
+  /// that would lose something: a guest's data exists only here, and a
+  /// signed-in user may have saves the cloud hasn't received yet.
+  Future<void> _signOut() async {
+    final user = ref.read(authProvider);
+    if (user == null) return;
+
+    String? warning;
+    if (user.isGuest) {
+      if (await ref.read(appDatabaseProvider).hasUserData()) {
+        warning =
+            'Guest Mode keeps your data only on this phone. Signing out '
+            'deletes it. To keep it, sign in with an account instead and '
+            'choose to upload your guest data.';
+      }
+    } else if (await hasUnsyncedCloudWrites()) {
+      warning =
+          "Some recent changes haven't reached the cloud yet, usually "
+          "because you're offline. Signing out now deletes them from this "
+          'phone. Connect to the internet and wait a moment to keep them.';
+    }
+
+    final message = warning;
+    if (message != null) {
+      if (!mounted) return;
+      final colors = context.colors;
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          ),
+          title: Text(
+            'Sign out and delete data?',
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            message,
+            style: TextStyle(color: colors.textSecondary, height: 1.4),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: colors.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: ElevatedButton.styleFrom(backgroundColor: colors.error),
+              child: const Text(
+                'Sign out anyway',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+
+    await ref.read(authProvider.notifier).signOut();
+    if (mounted) context.go('/login');
   }
 
   void _showProfileMenu(BuildContext context, WidgetRef ref) {
@@ -661,10 +734,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                       onTap: () async {
                         Navigator.pop(context);
-                        await ref.read(authProvider.notifier).signOut();
-                        if (context.mounted) {
-                          context.go('/login');
-                        }
+                        await _signOut();
                       },
                     ),
                   ],

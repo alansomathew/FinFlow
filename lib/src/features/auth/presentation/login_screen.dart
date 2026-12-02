@@ -5,9 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
-import '../../../database/app_database.dart';
+import '../../../database/database_provider.dart';
 import '../../../database/demo_data_seeder.dart';
 import '../../../database/migration_service.dart';
+import '../../../sync/cloud_sync.dart';
 import '../data/auth_repository.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -165,11 +166,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// `uid` is known. Only now can we check for local guest data and, if
   /// found, offer to migrate it to this real account.
   Future<void> _afterAuthenticated(String uid) async {
-    final localTx = await AppDatabase.instance
-        .select(AppDatabase.instance.transactions)
-        .get();
-
-    if (localTx.isEmpty) {
+    final db = ref.read(appDatabaseProvider);
+    if (!await db.hasUserData()) {
       setState(() => _isLoading = false);
       if (mounted) context.go('/home');
       return;
@@ -200,7 +198,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ],
         ),
         content: Text(
-          'We found transactions saved locally in Guest Mode. Would you like to upload and link them to your account in the cloud?',
+          'We found data saved locally in Guest Mode. Would you like to upload and link them to your account in the cloud?',
           style: TextStyle(color: context.colors.textSecondary, height: 1.4),
         ),
         actions: [
@@ -230,7 +228,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (migrate == true) {
       setState(() => _isLoading = true);
-      final result = await MigrationService.migrateGuestDataToFirebase(uid);
+      final result = await MigrationService.migrateGuestDataToFirebase(
+        uid,
+        db: db,
+      );
       setState(() => _isLoading = false);
       if (result == MigrationResult.failed) {
         if (!mounted) return;
@@ -268,10 +269,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         );
       }
     } else {
-      // Start Fresh: this is now a real cloud account, so the local guest
-      // copy is redundant — clear it rather than leaving it to be silently
-      // ignored by every repository's Firestore-first read path.
-      await AppDatabase.instance.clearAllData();
+      // Start Fresh: drop the guest data so it doesn't mix into this
+      // account (screens read the phone database for signed-in users too).
+      await db.clearAllData();
+      // CloudSync may already have copied this account's cloud data in
+      // before the wipe; restarting it copies everything in again.
+      ref.invalidate(cloudSyncProvider);
     }
 
     if (mounted) context.go('/home');
