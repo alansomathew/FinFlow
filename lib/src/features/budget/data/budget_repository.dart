@@ -4,7 +4,7 @@ import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
 import '../../../utils/month_key.dart';
-import '../../transactions/data/transaction_repository.dart';
+import '../../transactions/domain/transaction.dart';
 
 class BudgetModel {
   final String category;
@@ -135,23 +135,46 @@ class BudgetRepository {
     }
     if (limits.isEmpty) return [];
 
-    final transactions = await _ref
-        .read(transactionRepositoryProvider)
-        .getTransactions();
-    final spentByCategory = <String, double>{};
-    for (final tx in transactions) {
-      if (!tx.isSpending) {
-        continue; // budgets track spending, not income or transfers
-      }
-      if (monthKeyOf(tx.date) != targetMonth) continue;
-      spentByCategory[tx.category] =
-          (spentByCategory[tx.category] ?? 0) + tx.amount;
-    }
-
+    final spent = await spentByCategory(targetMonth);
     return limits
-        .map((b) => b.copyWith(spentAmount: spentByCategory[b.category] ?? 0.0))
+        .map((b) => b.copyWith(spentAmount: spent[b.category] ?? 0.0))
         .toList();
   }
+
+  /// Total spent per category in [monthYear] ('YYYY-MM', local time), in
+  /// rupees. Summed by SQLite over one month's rows instead of loading
+  /// every transaction: only needs, wants and savings count (not income
+  /// or transfers), deleted rows excluded. Amounts are integer paise in
+  /// the database, so the sums are exact.
+  Future<Map<String, double>> spentByCategory(String monthYear) async {
+    final parts = monthYear.split('-');
+    final start = DateTime(int.parse(parts[0]), int.parse(parts[1]));
+    final end = DateTime(start.year, start.month + 1);
+
+    final t = _db.transactions;
+    final total = t.amount.sum();
+    final rows =
+        await (_db.selectOnly(t)
+              ..addColumns([t.category, total])
+              ..where(
+                t.deletedAt.isNull() &
+                    t.date.isBiggerOrEqualValue(start) &
+                    t.date.isSmallerThanValue(end) &
+                    t.bucket.isIn(_spendingBuckets),
+              )
+              ..groupBy([t.category]))
+            .get();
+    return {
+      for (final row in rows)
+        row.read(t.category)!: (row.read(total) ?? 0) / 100,
+    };
+  }
+
+  static final _spendingBuckets = [
+    BudgetBucket.needs.name,
+    BudgetBucket.wants.name,
+    BudgetBucket.savings.name,
+  ];
 
   Future<List<String>> getAvailableMonths() async {
     final rows =

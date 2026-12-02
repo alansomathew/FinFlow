@@ -132,6 +132,9 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
+      // IF NOT EXISTS: adds indexes introduced after a phone's last
+      // schema upgrade (no schema bump needed); a no-op otherwise.
+      await _createTransactionIndexes();
     },
   );
 
@@ -171,6 +174,11 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_transactions_category '
       'ON transactions (category);',
+    );
+    // Month totals (budgets, daily budget) filter on date alone.
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_date '
+      'ON transactions (date);',
     );
   }
 
