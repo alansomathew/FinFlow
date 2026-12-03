@@ -9,6 +9,7 @@ import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
 import '../utils/month_key.dart';
 import 'paise_converter.dart';
 import 'tables/accounts_table.dart';
+import 'tables/background_runs_table.dart';
 import 'tables/budgets_table.dart';
 import 'tables/custom_categories_table.dart';
 import 'tables/daily_budget_log_table.dart';
@@ -45,6 +46,7 @@ const _singletonSettingsId = 0;
     DailyBudgetLog,
     MonthlyPlans,
     HealthScores,
+    BackgroundRuns,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -57,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -147,6 +149,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 20) {
         await m.createTable(healthScores);
+      }
+      if (from < 21) {
+        await m.createTable(backgroundRuns);
       }
     },
     beforeOpen: (details) async {
@@ -407,6 +412,11 @@ LazyDatabase _openConnection() {
       await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
     }
 
-    return NativeDatabase.createInBackground(file);
+    // The background job (WorkManager) opens the same file from another
+    // isolate; wait briefly for a lock instead of failing.
+    return NativeDatabase.createInBackground(
+      file,
+      setup: (raw) => raw.execute('PRAGMA busy_timeout = 5000;'),
+    );
   });
 }
