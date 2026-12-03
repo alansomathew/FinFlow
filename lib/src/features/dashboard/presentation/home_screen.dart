@@ -32,6 +32,7 @@ import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
 import '../../../services/app_settings_service.dart';
 import '../../../services/notification_service.dart';
+import '../../insights/application/daily_reminders.dart';
 import '../../../services/pro_tier_service.dart';
 
 final activeTabProvider = StateProvider<int>((ref) => 0);
@@ -67,6 +68,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final service = ref.read(notificationServiceProvider);
       final launchTarget = await service.init();
       if (launchTarget != null) _openTarget(launchTarget);
+      await ref.read(dailyReminderSchedulerProvider).reschedule();
 
       if (await service.isPermitted()) return;
       final prefs = await SharedPreferences.getInstance();
@@ -135,6 +137,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkSmsReview();
+      // Today's figures may have changed (a new day, synced spending).
+      ref.read(dailyReminderSchedulerProvider).reschedule();
     }
   }
 
@@ -747,6 +751,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                     AppSizes.h12,
                     Divider(color: colors.border, height: 1),
+
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final settings = ref
+                            .watch(reminderSettingsProvider)
+                            .valueOrNull;
+                        Widget tile({
+                          required IconData icon,
+                          required String title,
+                          required String subtitle,
+                          required bool value,
+                          required ValueChanged<bool> onChanged,
+                        }) {
+                          return SwitchListTile(
+                            secondary: Icon(icon, color: colors.primary),
+                            title: Text(
+                              title,
+                              style: TextStyle(color: colors.textPrimary),
+                            ),
+                            subtitle: Text(
+                              subtitle,
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                            value: value,
+                            activeThumbColor: colors.primary,
+                            onChanged: settings == null ? null : onChanged,
+                          );
+                        }
+
+                        return Column(
+                          children: [
+                            tile(
+                              icon: Icons.wb_sunny_rounded,
+                              title: 'Morning budget (8 AM)',
+                              subtitle: 'Today\'s spending limit',
+                              value: settings?.morning ?? true,
+                              onChanged: (on) =>
+                                  setReminderEnabled(ref, morning: on),
+                            ),
+                            tile(
+                              icon: Icons.nightlight_round,
+                              title: 'Evening summary (9 PM)',
+                              subtitle: 'How today went, tomorrow\'s budget',
+                              value: settings?.evening ?? true,
+                              onChanged: (on) =>
+                                  setReminderEnabled(ref, evening: on),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
 
                     if (showProToggle)
                       Consumer(

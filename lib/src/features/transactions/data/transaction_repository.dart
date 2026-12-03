@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../insights/application/daily_budget_controller.dart';
 import '../domain/transaction.dart';
 
 class TransactionRepository {
@@ -70,8 +73,19 @@ final transactionRepositoryProvider = Provider<TransactionRepository>((ref) {
 class TransactionListNotifier
     extends StateNotifier<AsyncValue<List<TransactionModel>>> {
   final TransactionRepository _repo;
-  TransactionListNotifier(this._repo) : super(const AsyncValue.loading()) {
+
+  /// Runs after each add, edit or delete made on this phone (the daily
+  /// budget's overspend check). Not awaited: the save is done either way.
+  final Future<void> Function()? afterSave;
+
+  TransactionListNotifier(this._repo, {this.afterSave})
+    : super(const AsyncValue.loading()) {
     refresh();
+  }
+
+  void _saved() {
+    final hook = afterSave;
+    if (hook != null) unawaited(hook());
   }
 
   Future<void> refresh() async {
@@ -87,16 +101,19 @@ class TransactionListNotifier
   Future<void> add(TransactionModel tx) async {
     await _repo.addTransaction(tx);
     await refresh();
+    _saved();
   }
 
   Future<void> update(TransactionModel oldTx, TransactionModel newTx) async {
     await _repo.updateTransaction(oldTx, newTx);
     await refresh();
+    _saved();
   }
 
   Future<void> remove(String id) async {
     await _repo.deleteTransaction(id);
     await refresh();
+    _saved();
   }
 }
 
@@ -106,5 +123,10 @@ final transactionListProvider =
       AsyncValue<List<TransactionModel>>
     >((ref) {
       final repo = ref.watch(transactionRepositoryProvider);
-      return TransactionListNotifier(repo);
+      return TransactionListNotifier(
+        repo,
+        afterSave: () async {
+          await ref.read(dailyBudgetControllerProvider).checkAfterSave();
+        },
+      );
     });
