@@ -17,6 +17,7 @@ import 'tables/investments_table.dart';
 import 'tables/loans_table.dart';
 import 'tables/local_settings_table.dart';
 import 'tables/monthly_income_table.dart';
+import 'tables/monthly_plans_table.dart';
 import 'tables/net_worth_snapshots_table.dart';
 import 'tables/recurring_rules_table.dart';
 import 'tables/sms_inbox_table.dart';
@@ -41,6 +42,7 @@ const _singletonSettingsId = 0;
     MonthlyIncome,
     CustomCategories,
     DailyBudgetLog,
+    MonthlyPlans,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -53,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -137,6 +139,9 @@ class AppDatabase extends _$AppDatabase {
       // From below 15 the v15 rebuild already created this column.
       if (from >= 15 && from < 18) {
         await m.addColumn(budgets, budgets.carriedIn);
+      }
+      if (from < 19) {
+        await m.createTable(monthlyPlans);
       }
     },
     beforeOpen: (details) async {
@@ -381,6 +386,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(customCategories).go();
       await delete(smsInbox).go();
       await delete(dailyBudgetLog).go();
+      await delete(monthlyPlans).go();
       await delete(accounts).go();
     });
   }
