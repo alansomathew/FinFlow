@@ -24,6 +24,11 @@ class Budgets extends Table {
   BoolColumn get rolloverEnabled =>
       boolean().withDefault(const Constant(false))();
 
+  /// The part of [limitAmount] carried in from last month's unspent money
+  /// (rollover). The user's own limit is limitAmount minus this. v18.
+  IntColumn get carriedIn =>
+      integer().withDefault(const Constant(0)).map(const PaiseConverter())();
+
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();
   DateTimeColumn get updatedAt =>

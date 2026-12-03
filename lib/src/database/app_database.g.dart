@@ -1743,6 +1743,16 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     ),
     defaultValue: const Constant(false),
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> carriedIn =
+      GeneratedColumn<int>(
+        'carried_in',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0),
+      ).withConverter<double>($BudgetsTable.$convertercarriedIn);
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1785,6 +1795,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     limitAmount,
     currency,
     rolloverEnabled,
+    carriedIn,
     createdAt,
     updatedAt,
     deletedAt,
@@ -1881,6 +1892,12 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
         DriftSqlType.bool,
         data['${effectivePrefix}rollover_enabled'],
       )!,
+      carriedIn: $BudgetsTable.$convertercarriedIn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}carried_in'],
+        )!,
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1903,6 +1920,8 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
 
   static TypeConverter<double, int> $converterlimitAmount =
       const PaiseConverter();
+  static TypeConverter<double, int> $convertercarriedIn =
+      const PaiseConverter();
 }
 
 class Budget extends DataClass implements Insertable<Budget> {
@@ -1914,6 +1933,10 @@ class Budget extends DataClass implements Insertable<Budget> {
   /// Pro-tier: unspent budget from this category carries over into next
   /// month's limit instead of resetting.
   final bool rolloverEnabled;
+
+  /// The part of [limitAmount] carried in from last month's unspent money
+  /// (rollover). The user's own limit is limitAmount minus this. v18.
+  final double carriedIn;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -1923,6 +1946,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     required this.limitAmount,
     required this.currency,
     required this.rolloverEnabled,
+    required this.carriedIn,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -1939,6 +1963,11 @@ class Budget extends DataClass implements Insertable<Budget> {
     }
     map['currency'] = Variable<String>(currency);
     map['rollover_enabled'] = Variable<bool>(rolloverEnabled);
+    {
+      map['carried_in'] = Variable<int>(
+        $BudgetsTable.$convertercarriedIn.toSql(carriedIn),
+      );
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -1954,6 +1983,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       limitAmount: Value(limitAmount),
       currency: Value(currency),
       rolloverEnabled: Value(rolloverEnabled),
+      carriedIn: Value(carriedIn),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -1973,6 +2003,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       limitAmount: serializer.fromJson<double>(json['limitAmount']),
       currency: serializer.fromJson<String>(json['currency']),
       rolloverEnabled: serializer.fromJson<bool>(json['rolloverEnabled']),
+      carriedIn: serializer.fromJson<double>(json['carriedIn']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -1987,6 +2018,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       'limitAmount': serializer.toJson<double>(limitAmount),
       'currency': serializer.toJson<String>(currency),
       'rolloverEnabled': serializer.toJson<bool>(rolloverEnabled),
+      'carriedIn': serializer.toJson<double>(carriedIn),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -1999,6 +2031,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     double? limitAmount,
     String? currency,
     bool? rolloverEnabled,
+    double? carriedIn,
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -2008,6 +2041,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     limitAmount: limitAmount ?? this.limitAmount,
     currency: currency ?? this.currency,
     rolloverEnabled: rolloverEnabled ?? this.rolloverEnabled,
+    carriedIn: carriedIn ?? this.carriedIn,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -2023,6 +2057,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       rolloverEnabled: data.rolloverEnabled.present
           ? data.rolloverEnabled.value
           : this.rolloverEnabled,
+      carriedIn: data.carriedIn.present ? data.carriedIn.value : this.carriedIn,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -2037,6 +2072,7 @@ class Budget extends DataClass implements Insertable<Budget> {
           ..write('limitAmount: $limitAmount, ')
           ..write('currency: $currency, ')
           ..write('rolloverEnabled: $rolloverEnabled, ')
+          ..write('carriedIn: $carriedIn, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -2051,6 +2087,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     limitAmount,
     currency,
     rolloverEnabled,
+    carriedIn,
     createdAt,
     updatedAt,
     deletedAt,
@@ -2064,6 +2101,7 @@ class Budget extends DataClass implements Insertable<Budget> {
           other.limitAmount == this.limitAmount &&
           other.currency == this.currency &&
           other.rolloverEnabled == this.rolloverEnabled &&
+          other.carriedIn == this.carriedIn &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -2075,6 +2113,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   final Value<double> limitAmount;
   final Value<String> currency;
   final Value<bool> rolloverEnabled;
+  final Value<double> carriedIn;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -2085,6 +2124,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.limitAmount = const Value.absent(),
     this.currency = const Value.absent(),
     this.rolloverEnabled = const Value.absent(),
+    this.carriedIn = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2096,6 +2136,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     required double limitAmount,
     this.currency = const Value.absent(),
     this.rolloverEnabled = const Value.absent(),
+    this.carriedIn = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -2109,6 +2150,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Expression<int>? limitAmount,
     Expression<String>? currency,
     Expression<bool>? rolloverEnabled,
+    Expression<int>? carriedIn,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -2120,6 +2162,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       if (limitAmount != null) 'limit_amount': limitAmount,
       if (currency != null) 'currency': currency,
       if (rolloverEnabled != null) 'rollover_enabled': rolloverEnabled,
+      if (carriedIn != null) 'carried_in': carriedIn,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -2133,6 +2176,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Value<double>? limitAmount,
     Value<String>? currency,
     Value<bool>? rolloverEnabled,
+    Value<double>? carriedIn,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -2144,6 +2188,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       limitAmount: limitAmount ?? this.limitAmount,
       currency: currency ?? this.currency,
       rolloverEnabled: rolloverEnabled ?? this.rolloverEnabled,
+      carriedIn: carriedIn ?? this.carriedIn,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -2171,6 +2216,11 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     if (rolloverEnabled.present) {
       map['rollover_enabled'] = Variable<bool>(rolloverEnabled.value);
     }
+    if (carriedIn.present) {
+      map['carried_in'] = Variable<int>(
+        $BudgetsTable.$convertercarriedIn.toSql(carriedIn.value),
+      );
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2194,6 +2244,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
           ..write('limitAmount: $limitAmount, ')
           ..write('currency: $currency, ')
           ..write('rolloverEnabled: $rolloverEnabled, ')
+          ..write('carriedIn: $carriedIn, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -8944,6 +8995,7 @@ typedef $$BudgetsTableCreateCompanionBuilder =
       required double limitAmount,
       Value<String> currency,
       Value<bool> rolloverEnabled,
+      Value<double> carriedIn,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -8956,6 +9008,7 @@ typedef $$BudgetsTableUpdateCompanionBuilder =
       Value<double> limitAmount,
       Value<String> currency,
       Value<bool> rolloverEnabled,
+      Value<double> carriedIn,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -8996,6 +9049,12 @@ class $$BudgetsTableFilterComposer
     column: $table.rolloverEnabled,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<double, double, int> get carriedIn =>
+      $composableBuilder(
+        column: $table.carriedIn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
@@ -9047,6 +9106,11 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get carriedIn => $composableBuilder(
+    column: $table.carriedIn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -9092,6 +9156,9 @@ class $$BudgetsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumnWithTypeConverter<double, int> get carriedIn =>
+      $composableBuilder(column: $table.carriedIn, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -9135,6 +9202,7 @@ class $$BudgetsTableTableManager
                 Value<double> limitAmount = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<bool> rolloverEnabled = const Value.absent(),
+                Value<double> carriedIn = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -9145,6 +9213,7 @@ class $$BudgetsTableTableManager
                 limitAmount: limitAmount,
                 currency: currency,
                 rolloverEnabled: rolloverEnabled,
+                carriedIn: carriedIn,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -9157,6 +9226,7 @@ class $$BudgetsTableTableManager
                 required double limitAmount,
                 Value<String> currency = const Value.absent(),
                 Value<bool> rolloverEnabled = const Value.absent(),
+                Value<double> carriedIn = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -9167,6 +9237,7 @@ class $$BudgetsTableTableManager
                 limitAmount: limitAmount,
                 currency: currency,
                 rolloverEnabled: rolloverEnabled,
+                carriedIn: carriedIn,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

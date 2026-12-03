@@ -225,12 +225,14 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                       source.limitAmount - transferAmount,
                       source.monthYear,
                       rolloverEnabled: source.rolloverEnabled,
+                      carriedIn: source.carriedIn,
                     );
                     await notifier.setLimit(
                       destination.category,
                       destination.limitAmount + transferAmount,
                       destination.monthYear,
                       rolloverEnabled: destination.rolloverEnabled,
+                      carriedIn: destination.carriedIn,
                     );
 
                     if (context.mounted) {
@@ -400,6 +402,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
       text: budget.limitAmount.toStringAsFixed(0),
     );
     final colors = context.colors;
+    var rollover = budget.rolloverEnabled;
 
     showDialog(
       context: context,
@@ -416,19 +419,46 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          content: TextField(
-            controller: limitController,
-            keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              labelText: 'Monthly Limit',
-              labelStyle: TextStyle(color: colors.textSecondary),
-              fillColor: colors.cardBg,
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AppSizes.radiusSm),
-                borderSide: BorderSide.none,
-              ),
+          content: StatefulBuilder(
+            builder: (context, setDialogState) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: limitController,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Monthly Limit',
+                    labelStyle: TextStyle(color: colors.textSecondary),
+                    fillColor: colors.cardBg,
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+                if (budget.carriedIn > 0) ...[
+                  AppSizes.h8,
+                  Text(
+                    'Includes ₹${budget.carriedIn.toStringAsFixed(0)} '
+                    'carried over from last month.',
+                    style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                  ),
+                ],
+                AppSizes.h8,
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Carry unspent money to next month',
+                    style: TextStyle(color: colors.textPrimary, fontSize: 14),
+                  ),
+                  value: rollover,
+                  activeThumbColor: colors.primary,
+                  onChanged: (on) => setDialogState(() => rollover = on),
+                ),
+              ],
             ),
           ),
           actions: [
@@ -463,7 +493,8 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                       budget.category,
                       limit,
                       budget.monthYear,
-                      rolloverEnabled: budget.rolloverEnabled,
+                      rolloverEnabled: rollover,
+                      carriedIn: budget.carriedIn,
                     );
                 if (context.mounted) Navigator.pop(context);
               },

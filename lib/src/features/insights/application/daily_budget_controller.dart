@@ -8,6 +8,7 @@ import '../../transactions/data/transaction_repository.dart';
 import '../data/daily_budget_repository.dart';
 import '../domain/stability_engine.dart';
 import 'daily_reminders.dart';
+import 'envelope_alerts.dart';
 
 /// Notification id for today's overspend alert. One id, so a later alert
 /// replaces an earlier one in the tray instead of stacking.
@@ -104,6 +105,7 @@ class DailyBudgetController {
   /// save that triggered it.
   Future<bool> checkAfterSave() async {
     final sent = await _alertIfOver();
+    await _ref.read(envelopeAlertsProvider).checkAfterSave();
     await _ref.read(dailyReminderSchedulerProvider).reschedule();
     return sent;
   }
