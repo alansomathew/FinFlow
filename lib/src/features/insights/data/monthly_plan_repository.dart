@@ -67,7 +67,7 @@ class MonthlyPlanRepository {
       source = IncomeSource.median;
     }
 
-    final scheduled = await _emis(start) + await _recurring(savings: false);
+    final scheduled = await emisFor(start) + await _recurring(savings: false);
 
     final envelopes = await budgets.getBudgets(
       monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
@@ -165,7 +165,7 @@ class MonthlyPlanRepository {
 
   /// EMIs of loans still running in the month starting [monthStart]. A
   /// loan whose start date can't be read counts as running.
-  Future<double> _emis(DateTime monthStart) async {
+  Future<double> emisFor(DateTime monthStart) async {
     final loans = await (_db.select(
       _db.loans,
     )..where((l) => l.deletedAt.isNull())).get();
