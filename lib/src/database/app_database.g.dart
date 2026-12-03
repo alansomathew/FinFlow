@@ -7661,6 +7661,622 @@ class DailyBudgetLogCompanion extends UpdateCompanion<DailyBudgetDay> {
   }
 }
 
+class $MonthlyPlansTable extends MonthlyPlans
+    with TableInfo<$MonthlyPlansTable, MonthlyPlanRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MonthlyPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<String> period = GeneratedColumn<String>(
+    'period',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> income =
+      GeneratedColumn<int>(
+        'income',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyPlansTable.$converterincome);
+  static const VerificationMeta _incomeSourceMeta = const VerificationMeta(
+    'incomeSource',
+  );
+  @override
+  late final GeneratedColumn<String> incomeSource = GeneratedColumn<String>(
+    'income_source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> fixed =
+      GeneratedColumn<int>(
+        'fixed',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyPlansTable.$converterfixed);
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> needs =
+      GeneratedColumn<int>(
+        'needs',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyPlansTable.$converterneeds);
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> wants =
+      GeneratedColumn<int>(
+        'wants',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyPlansTable.$converterwants);
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> savingsTarget =
+      GeneratedColumn<int>(
+        'savings_target',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyPlansTable.$convertersavingsTarget);
+  @override
+  late final GeneratedColumnWithTypeConverter<double, int> shortfall =
+      GeneratedColumn<int>(
+        'shortfall',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<double>($MonthlyPlansTable.$convertershortfall);
+  static const VerificationMeta _resetDayMeta = const VerificationMeta(
+    'resetDay',
+  );
+  @override
+  late final GeneratedColumn<int> resetDay = GeneratedColumn<int>(
+    'reset_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    period,
+    income,
+    incomeSource,
+    fixed,
+    needs,
+    wants,
+    savingsTarget,
+    shortfall,
+    resetDay,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'monthly_plans';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MonthlyPlanRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('period')) {
+      context.handle(
+        _periodMeta,
+        period.isAcceptableOrUnknown(data['period']!, _periodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodMeta);
+    }
+    if (data.containsKey('income_source')) {
+      context.handle(
+        _incomeSourceMeta,
+        incomeSource.isAcceptableOrUnknown(
+          data['income_source']!,
+          _incomeSourceMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_incomeSourceMeta);
+    }
+    if (data.containsKey('reset_day')) {
+      context.handle(
+        _resetDayMeta,
+        resetDay.isAcceptableOrUnknown(data['reset_day']!, _resetDayMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {period};
+  @override
+  MonthlyPlanRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MonthlyPlanRow(
+      period: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period'],
+      )!,
+      income: $MonthlyPlansTable.$converterincome.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}income'],
+        )!,
+      ),
+      incomeSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}income_source'],
+      )!,
+      fixed: $MonthlyPlansTable.$converterfixed.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}fixed'],
+        )!,
+      ),
+      needs: $MonthlyPlansTable.$converterneeds.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}needs'],
+        )!,
+      ),
+      wants: $MonthlyPlansTable.$converterwants.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}wants'],
+        )!,
+      ),
+      savingsTarget: $MonthlyPlansTable.$convertersavingsTarget.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}savings_target'],
+        )!,
+      ),
+      shortfall: $MonthlyPlansTable.$convertershortfall.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}shortfall'],
+        )!,
+      ),
+      resetDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reset_day'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MonthlyPlansTable createAlias(String alias) {
+    return $MonthlyPlansTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<double, int> $converterincome = const PaiseConverter();
+  static TypeConverter<double, int> $converterfixed = const PaiseConverter();
+  static TypeConverter<double, int> $converterneeds = const PaiseConverter();
+  static TypeConverter<double, int> $converterwants = const PaiseConverter();
+  static TypeConverter<double, int> $convertersavingsTarget =
+      const PaiseConverter();
+  static TypeConverter<double, int> $convertershortfall =
+      const PaiseConverter();
+}
+
+class MonthlyPlanRow extends DataClass implements Insertable<MonthlyPlanRow> {
+  /// 'YYYY-MM'.
+  final String period;
+  final double income;
+
+  /// 'planner' or 'median'.
+  final String incomeSource;
+  final double fixed;
+  final double needs;
+  final double wants;
+  final double savingsTarget;
+  final double shortfall;
+
+  /// Day of the month the budget period starts. Always 1 for now.
+  final int resetDay;
+  final DateTime updatedAt;
+  const MonthlyPlanRow({
+    required this.period,
+    required this.income,
+    required this.incomeSource,
+    required this.fixed,
+    required this.needs,
+    required this.wants,
+    required this.savingsTarget,
+    required this.shortfall,
+    required this.resetDay,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['period'] = Variable<String>(period);
+    {
+      map['income'] = Variable<int>(
+        $MonthlyPlansTable.$converterincome.toSql(income),
+      );
+    }
+    map['income_source'] = Variable<String>(incomeSource);
+    {
+      map['fixed'] = Variable<int>(
+        $MonthlyPlansTable.$converterfixed.toSql(fixed),
+      );
+    }
+    {
+      map['needs'] = Variable<int>(
+        $MonthlyPlansTable.$converterneeds.toSql(needs),
+      );
+    }
+    {
+      map['wants'] = Variable<int>(
+        $MonthlyPlansTable.$converterwants.toSql(wants),
+      );
+    }
+    {
+      map['savings_target'] = Variable<int>(
+        $MonthlyPlansTable.$convertersavingsTarget.toSql(savingsTarget),
+      );
+    }
+    {
+      map['shortfall'] = Variable<int>(
+        $MonthlyPlansTable.$convertershortfall.toSql(shortfall),
+      );
+    }
+    map['reset_day'] = Variable<int>(resetDay);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MonthlyPlansCompanion toCompanion(bool nullToAbsent) {
+    return MonthlyPlansCompanion(
+      period: Value(period),
+      income: Value(income),
+      incomeSource: Value(incomeSource),
+      fixed: Value(fixed),
+      needs: Value(needs),
+      wants: Value(wants),
+      savingsTarget: Value(savingsTarget),
+      shortfall: Value(shortfall),
+      resetDay: Value(resetDay),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MonthlyPlanRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MonthlyPlanRow(
+      period: serializer.fromJson<String>(json['period']),
+      income: serializer.fromJson<double>(json['income']),
+      incomeSource: serializer.fromJson<String>(json['incomeSource']),
+      fixed: serializer.fromJson<double>(json['fixed']),
+      needs: serializer.fromJson<double>(json['needs']),
+      wants: serializer.fromJson<double>(json['wants']),
+      savingsTarget: serializer.fromJson<double>(json['savingsTarget']),
+      shortfall: serializer.fromJson<double>(json['shortfall']),
+      resetDay: serializer.fromJson<int>(json['resetDay']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'period': serializer.toJson<String>(period),
+      'income': serializer.toJson<double>(income),
+      'incomeSource': serializer.toJson<String>(incomeSource),
+      'fixed': serializer.toJson<double>(fixed),
+      'needs': serializer.toJson<double>(needs),
+      'wants': serializer.toJson<double>(wants),
+      'savingsTarget': serializer.toJson<double>(savingsTarget),
+      'shortfall': serializer.toJson<double>(shortfall),
+      'resetDay': serializer.toJson<int>(resetDay),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MonthlyPlanRow copyWith({
+    String? period,
+    double? income,
+    String? incomeSource,
+    double? fixed,
+    double? needs,
+    double? wants,
+    double? savingsTarget,
+    double? shortfall,
+    int? resetDay,
+    DateTime? updatedAt,
+  }) => MonthlyPlanRow(
+    period: period ?? this.period,
+    income: income ?? this.income,
+    incomeSource: incomeSource ?? this.incomeSource,
+    fixed: fixed ?? this.fixed,
+    needs: needs ?? this.needs,
+    wants: wants ?? this.wants,
+    savingsTarget: savingsTarget ?? this.savingsTarget,
+    shortfall: shortfall ?? this.shortfall,
+    resetDay: resetDay ?? this.resetDay,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MonthlyPlanRow copyWithCompanion(MonthlyPlansCompanion data) {
+    return MonthlyPlanRow(
+      period: data.period.present ? data.period.value : this.period,
+      income: data.income.present ? data.income.value : this.income,
+      incomeSource: data.incomeSource.present
+          ? data.incomeSource.value
+          : this.incomeSource,
+      fixed: data.fixed.present ? data.fixed.value : this.fixed,
+      needs: data.needs.present ? data.needs.value : this.needs,
+      wants: data.wants.present ? data.wants.value : this.wants,
+      savingsTarget: data.savingsTarget.present
+          ? data.savingsTarget.value
+          : this.savingsTarget,
+      shortfall: data.shortfall.present ? data.shortfall.value : this.shortfall,
+      resetDay: data.resetDay.present ? data.resetDay.value : this.resetDay,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthlyPlanRow(')
+          ..write('period: $period, ')
+          ..write('income: $income, ')
+          ..write('incomeSource: $incomeSource, ')
+          ..write('fixed: $fixed, ')
+          ..write('needs: $needs, ')
+          ..write('wants: $wants, ')
+          ..write('savingsTarget: $savingsTarget, ')
+          ..write('shortfall: $shortfall, ')
+          ..write('resetDay: $resetDay, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    period,
+    income,
+    incomeSource,
+    fixed,
+    needs,
+    wants,
+    savingsTarget,
+    shortfall,
+    resetDay,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MonthlyPlanRow &&
+          other.period == this.period &&
+          other.income == this.income &&
+          other.incomeSource == this.incomeSource &&
+          other.fixed == this.fixed &&
+          other.needs == this.needs &&
+          other.wants == this.wants &&
+          other.savingsTarget == this.savingsTarget &&
+          other.shortfall == this.shortfall &&
+          other.resetDay == this.resetDay &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRow> {
+  final Value<String> period;
+  final Value<double> income;
+  final Value<String> incomeSource;
+  final Value<double> fixed;
+  final Value<double> needs;
+  final Value<double> wants;
+  final Value<double> savingsTarget;
+  final Value<double> shortfall;
+  final Value<int> resetDay;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MonthlyPlansCompanion({
+    this.period = const Value.absent(),
+    this.income = const Value.absent(),
+    this.incomeSource = const Value.absent(),
+    this.fixed = const Value.absent(),
+    this.needs = const Value.absent(),
+    this.wants = const Value.absent(),
+    this.savingsTarget = const Value.absent(),
+    this.shortfall = const Value.absent(),
+    this.resetDay = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MonthlyPlansCompanion.insert({
+    required String period,
+    required double income,
+    required String incomeSource,
+    required double fixed,
+    required double needs,
+    required double wants,
+    required double savingsTarget,
+    required double shortfall,
+    this.resetDay = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : period = Value(period),
+       income = Value(income),
+       incomeSource = Value(incomeSource),
+       fixed = Value(fixed),
+       needs = Value(needs),
+       wants = Value(wants),
+       savingsTarget = Value(savingsTarget),
+       shortfall = Value(shortfall);
+  static Insertable<MonthlyPlanRow> custom({
+    Expression<String>? period,
+    Expression<int>? income,
+    Expression<String>? incomeSource,
+    Expression<int>? fixed,
+    Expression<int>? needs,
+    Expression<int>? wants,
+    Expression<int>? savingsTarget,
+    Expression<int>? shortfall,
+    Expression<int>? resetDay,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (period != null) 'period': period,
+      if (income != null) 'income': income,
+      if (incomeSource != null) 'income_source': incomeSource,
+      if (fixed != null) 'fixed': fixed,
+      if (needs != null) 'needs': needs,
+      if (wants != null) 'wants': wants,
+      if (savingsTarget != null) 'savings_target': savingsTarget,
+      if (shortfall != null) 'shortfall': shortfall,
+      if (resetDay != null) 'reset_day': resetDay,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MonthlyPlansCompanion copyWith({
+    Value<String>? period,
+    Value<double>? income,
+    Value<String>? incomeSource,
+    Value<double>? fixed,
+    Value<double>? needs,
+    Value<double>? wants,
+    Value<double>? savingsTarget,
+    Value<double>? shortfall,
+    Value<int>? resetDay,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MonthlyPlansCompanion(
+      period: period ?? this.period,
+      income: income ?? this.income,
+      incomeSource: incomeSource ?? this.incomeSource,
+      fixed: fixed ?? this.fixed,
+      needs: needs ?? this.needs,
+      wants: wants ?? this.wants,
+      savingsTarget: savingsTarget ?? this.savingsTarget,
+      shortfall: shortfall ?? this.shortfall,
+      resetDay: resetDay ?? this.resetDay,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (period.present) {
+      map['period'] = Variable<String>(period.value);
+    }
+    if (income.present) {
+      map['income'] = Variable<int>(
+        $MonthlyPlansTable.$converterincome.toSql(income.value),
+      );
+    }
+    if (incomeSource.present) {
+      map['income_source'] = Variable<String>(incomeSource.value);
+    }
+    if (fixed.present) {
+      map['fixed'] = Variable<int>(
+        $MonthlyPlansTable.$converterfixed.toSql(fixed.value),
+      );
+    }
+    if (needs.present) {
+      map['needs'] = Variable<int>(
+        $MonthlyPlansTable.$converterneeds.toSql(needs.value),
+      );
+    }
+    if (wants.present) {
+      map['wants'] = Variable<int>(
+        $MonthlyPlansTable.$converterwants.toSql(wants.value),
+      );
+    }
+    if (savingsTarget.present) {
+      map['savings_target'] = Variable<int>(
+        $MonthlyPlansTable.$convertersavingsTarget.toSql(savingsTarget.value),
+      );
+    }
+    if (shortfall.present) {
+      map['shortfall'] = Variable<int>(
+        $MonthlyPlansTable.$convertershortfall.toSql(shortfall.value),
+      );
+    }
+    if (resetDay.present) {
+      map['reset_day'] = Variable<int>(resetDay.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MonthlyPlansCompanion(')
+          ..write('period: $period, ')
+          ..write('income: $income, ')
+          ..write('incomeSource: $incomeSource, ')
+          ..write('fixed: $fixed, ')
+          ..write('needs: $needs, ')
+          ..write('wants: $wants, ')
+          ..write('savingsTarget: $savingsTarget, ')
+          ..write('shortfall: $shortfall, ')
+          ..write('resetDay: $resetDay, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7680,6 +8296,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $DailyBudgetLogTable dailyBudgetLog = $DailyBudgetLogTable(this);
+  late final $MonthlyPlansTable monthlyPlans = $MonthlyPlansTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7698,6 +8315,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     monthlyIncome,
     customCategories,
     dailyBudgetLog,
+    monthlyPlans,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -12442,6 +13060,321 @@ typedef $$DailyBudgetLogTableProcessedTableManager =
       DailyBudgetDay,
       PrefetchHooks Function()
     >;
+typedef $$MonthlyPlansTableCreateCompanionBuilder =
+    MonthlyPlansCompanion Function({
+      required String period,
+      required double income,
+      required String incomeSource,
+      required double fixed,
+      required double needs,
+      required double wants,
+      required double savingsTarget,
+      required double shortfall,
+      Value<int> resetDay,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MonthlyPlansTableUpdateCompanionBuilder =
+    MonthlyPlansCompanion Function({
+      Value<String> period,
+      Value<double> income,
+      Value<String> incomeSource,
+      Value<double> fixed,
+      Value<double> needs,
+      Value<double> wants,
+      Value<double> savingsTarget,
+      Value<double> shortfall,
+      Value<int> resetDay,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MonthlyPlansTableFilterComposer
+    extends Composer<_$AppDatabase, $MonthlyPlansTable> {
+  $$MonthlyPlansTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<double, double, int> get income =>
+      $composableBuilder(
+        column: $table.income,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get incomeSource => $composableBuilder(
+    column: $table.incomeSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<double, double, int> get fixed =>
+      $composableBuilder(
+        column: $table.fixed,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double, double, int> get needs =>
+      $composableBuilder(
+        column: $table.needs,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double, double, int> get wants =>
+      $composableBuilder(
+        column: $table.wants,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double, double, int> get savingsTarget =>
+      $composableBuilder(
+        column: $table.savingsTarget,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double, double, int> get shortfall =>
+      $composableBuilder(
+        column: $table.shortfall,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get resetDay => $composableBuilder(
+    column: $table.resetDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MonthlyPlansTableOrderingComposer
+    extends Composer<_$AppDatabase, $MonthlyPlansTable> {
+  $$MonthlyPlansTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get income => $composableBuilder(
+    column: $table.income,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get incomeSource => $composableBuilder(
+    column: $table.incomeSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fixed => $composableBuilder(
+    column: $table.fixed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get needs => $composableBuilder(
+    column: $table.needs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wants => $composableBuilder(
+    column: $table.wants,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get savingsTarget => $composableBuilder(
+    column: $table.savingsTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shortfall => $composableBuilder(
+    column: $table.shortfall,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get resetDay => $composableBuilder(
+    column: $table.resetDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MonthlyPlansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MonthlyPlansTable> {
+  $$MonthlyPlansTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double, int> get income =>
+      $composableBuilder(column: $table.income, builder: (column) => column);
+
+  GeneratedColumn<String> get incomeSource => $composableBuilder(
+    column: $table.incomeSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<double, int> get fixed =>
+      $composableBuilder(column: $table.fixed, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double, int> get needs =>
+      $composableBuilder(column: $table.needs, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double, int> get wants =>
+      $composableBuilder(column: $table.wants, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double, int> get savingsTarget =>
+      $composableBuilder(
+        column: $table.savingsTarget,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<double, int> get shortfall =>
+      $composableBuilder(column: $table.shortfall, builder: (column) => column);
+
+  GeneratedColumn<int> get resetDay =>
+      $composableBuilder(column: $table.resetDay, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MonthlyPlansTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MonthlyPlansTable,
+          MonthlyPlanRow,
+          $$MonthlyPlansTableFilterComposer,
+          $$MonthlyPlansTableOrderingComposer,
+          $$MonthlyPlansTableAnnotationComposer,
+          $$MonthlyPlansTableCreateCompanionBuilder,
+          $$MonthlyPlansTableUpdateCompanionBuilder,
+          (
+            MonthlyPlanRow,
+            BaseReferences<_$AppDatabase, $MonthlyPlansTable, MonthlyPlanRow>,
+          ),
+          MonthlyPlanRow,
+          PrefetchHooks Function()
+        > {
+  $$MonthlyPlansTableTableManager(_$AppDatabase db, $MonthlyPlansTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MonthlyPlansTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MonthlyPlansTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MonthlyPlansTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> period = const Value.absent(),
+                Value<double> income = const Value.absent(),
+                Value<String> incomeSource = const Value.absent(),
+                Value<double> fixed = const Value.absent(),
+                Value<double> needs = const Value.absent(),
+                Value<double> wants = const Value.absent(),
+                Value<double> savingsTarget = const Value.absent(),
+                Value<double> shortfall = const Value.absent(),
+                Value<int> resetDay = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MonthlyPlansCompanion(
+                period: period,
+                income: income,
+                incomeSource: incomeSource,
+                fixed: fixed,
+                needs: needs,
+                wants: wants,
+                savingsTarget: savingsTarget,
+                shortfall: shortfall,
+                resetDay: resetDay,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String period,
+                required double income,
+                required String incomeSource,
+                required double fixed,
+                required double needs,
+                required double wants,
+                required double savingsTarget,
+                required double shortfall,
+                Value<int> resetDay = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MonthlyPlansCompanion.insert(
+                period: period,
+                income: income,
+                incomeSource: incomeSource,
+                fixed: fixed,
+                needs: needs,
+                wants: wants,
+                savingsTarget: savingsTarget,
+                shortfall: shortfall,
+                resetDay: resetDay,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MonthlyPlansTable, MonthlyPlanRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MonthlyPlansTable,
+                    MonthlyPlanRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MonthlyPlansTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MonthlyPlansTable,
+      MonthlyPlanRow,
+      $$MonthlyPlansTableFilterComposer,
+      $$MonthlyPlansTableOrderingComposer,
+      $$MonthlyPlansTableAnnotationComposer,
+      $$MonthlyPlansTableCreateCompanionBuilder,
+      $$MonthlyPlansTableUpdateCompanionBuilder,
+      (
+        MonthlyPlanRow,
+        BaseReferences<_$AppDatabase, $MonthlyPlansTable, MonthlyPlanRow>,
+      ),
+      MonthlyPlanRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12472,4 +13405,6 @@ class $AppDatabaseManager {
       $$CustomCategoriesTableTableManager(_db, _db.customCategories);
   $$DailyBudgetLogTableTableManager get dailyBudgetLog =>
       $$DailyBudgetLogTableTableManager(_db, _db.dailyBudgetLog);
+  $$MonthlyPlansTableTableManager get monthlyPlans =>
+      $$MonthlyPlansTableTableManager(_db, _db.monthlyPlans);
 }

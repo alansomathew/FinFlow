@@ -8,12 +8,8 @@ import '../../../utils/month_key.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/budget_repository.dart';
 import '../data/custom_categories_repository.dart';
-
-const _bucketPercentages = {
-  BudgetBucket.needs: 0.5,
-  BudgetBucket.wants: 0.3,
-  BudgetBucket.savings: 0.2,
-};
+import '../../insights/data/monthly_plan_repository.dart';
+import '../../insights/domain/monthly_plan.dart';
 
 const _categoryIconChoices = [
   '🛒',
@@ -97,6 +93,8 @@ class _SalaryBudgetPlannerSheetState
     await ref
         .read(budgetRepositoryProvider)
         .setMonthlyIncome(_monthYear, _salary);
+    // Store the month's plan with the new income.
+    await ref.read(monthlyPlanRepositoryProvider).savePlan(_monthYear);
     // The budget tab shows the saved income; make it reload.
     ref.invalidate(monthlyIncomeProvider(_monthYear));
     if (!mounted) return;
@@ -655,7 +653,20 @@ class _SalaryBudgetPlannerSheetState
     List<BudgetModel> allBudgets,
     AppColorExtension colors,
   ) {
-    final pool = _salary * (_bucketPercentages[bucket] ?? 0);
+    // 50/30/20, adjusted for fixed commitments (rent, EMIs, bills) and
+    // committed savings (SIPs) already on the phone.
+    final inputs = ref.watch(planInputsProvider(_monthYear)).valueOrNull;
+    final plan = planMonth(
+      period: _monthYear,
+      income: _salary,
+      fixed: inputs?.fixed ?? 0,
+      committedSavings: inputs?.committedSavings ?? 0,
+    );
+    final pool = switch (bucket) {
+      BudgetBucket.needs => plan.needs,
+      BudgetBucket.wants => plan.wants,
+      _ => plan.savings,
+    };
     final inBucket = allBudgets
         .where(
           (b) => TransactionCategory.getByName(b.category).bucket == bucket,
@@ -669,7 +680,24 @@ class _SalaryBudgetPlannerSheetState
         : ratio >= 0.9
         ? colors.warning
         : colors.success;
-    final pct = ((_bucketPercentages[bucket] ?? 0) * 100).toStringAsFixed(0);
+    final pct = _salary > 0
+        ? (pool / _salary * 100).toStringAsFixed(0)
+        : switch (bucket) {
+            BudgetBucket.needs => '50',
+            BudgetBucket.wants => '30',
+            _ => '20',
+          };
+    final String? note = switch (bucket) {
+      BudgetBucket.needs when plan.isOvercommitted =>
+        'Fixed bills and EMIs (${_formatCurrency(plan.fixed)}) are more than '
+            'this income allows, by ${_formatCurrency(plan.shortfall)}.',
+      BudgetBucket.needs when plan.fixed > 0 =>
+        'Includes ${_formatCurrency(plan.fixed)} of fixed bills and EMIs.',
+      BudgetBucket.savings when (inputs?.committedSavings ?? 0) > 0 =>
+        'Includes ${_formatCurrency(inputs!.committedSavings)} of SIPs '
+            'already set up.',
+      _ => null,
+    };
 
     return Container(
       padding: const EdgeInsets.all(AppSizes.md),
@@ -721,6 +749,18 @@ class _SalaryBudgetPlannerSheetState
               fontSize: 11,
             ),
           ),
+          if (note != null) ...[
+            AppSizes.h4,
+            Text(
+              note,
+              style: TextStyle(
+                color: plan.isOvercommitted && bucket == BudgetBucket.needs
+                    ? colors.error
+                    : colors.textSecondary,
+                fontSize: 11,
+              ),
+            ),
+          ],
           if (inBucket.isNotEmpty) ...[
             AppSizes.h12,
             ...inBucket.map((b) {
