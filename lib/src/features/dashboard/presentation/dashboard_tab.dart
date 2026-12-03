@@ -15,6 +15,7 @@ import '../../goals/data/goals_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
 import '../../insights/domain/simple_tips.dart';
 import '../../insights/presentation/daily_budget_chip.dart';
+import '../../insights/presentation/health_score_card.dart';
 import '../../investments/data/investments_repository.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
 import 'home_screen.dart';
@@ -228,6 +229,9 @@ class DashboardTab extends ConsumerWidget {
                   const Expanded(child: DailyBudgetChip()),
                 ],
               ),
+              AppSizes.h16,
+
+              const HealthScoreCard(),
               AppSizes.h16,
 
               // Tips banner (facts from the user's own data)

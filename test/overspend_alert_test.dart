@@ -10,6 +10,7 @@ import 'package:finflow/src/features/transactions/domain/transaction.dart';
 import 'package:finflow/src/services/notification_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_notification_service.dart';
 import 'repository_test_helpers.dart';
@@ -96,6 +97,9 @@ void main() {
     }
 
     setUp(() async {
+      // The envelope alerts and 8 AM / 9 PM planning that run after the
+      // overspend check read settings from here.
+      SharedPreferences.setMockInitialValues({});
       db = makeTestDatabase();
       notifications = FakeNotificationService();
       now = DateTime(2026, 11, 5, 18);

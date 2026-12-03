@@ -8277,6 +8277,559 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRow> {
   }
 }
 
+class $HealthScoresTable extends HealthScores
+    with TableInfo<$HealthScoresTable, HealthScoreRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HealthScoresTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _periodMeta = const VerificationMeta('period');
+  @override
+  late final GeneratedColumn<String> period = GeneratedColumn<String>(
+    'period',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<int> score = GeneratedColumn<int>(
+    'score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _savingsRateMeta = const VerificationMeta(
+    'savingsRate',
+  );
+  @override
+  late final GeneratedColumn<double> savingsRate = GeneratedColumn<double>(
+    'savings_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _budgetAdherenceMeta = const VerificationMeta(
+    'budgetAdherence',
+  );
+  @override
+  late final GeneratedColumn<double> budgetAdherence = GeneratedColumn<double>(
+    'budget_adherence',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _emergencyFundMeta = const VerificationMeta(
+    'emergencyFund',
+  );
+  @override
+  late final GeneratedColumn<double> emergencyFund = GeneratedColumn<double>(
+    'emergency_fund',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _debtLoadMeta = const VerificationMeta(
+    'debtLoad',
+  );
+  @override
+  late final GeneratedColumn<double> debtLoad = GeneratedColumn<double>(
+    'debt_load',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _investmentConsistencyMeta =
+      const VerificationMeta('investmentConsistency');
+  @override
+  late final GeneratedColumn<double> investmentConsistency =
+      GeneratedColumn<double>(
+        'investment_consistency',
+        aliasedName,
+        true,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    period,
+    score,
+    savingsRate,
+    budgetAdherence,
+    emergencyFund,
+    debtLoad,
+    investmentConsistency,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'health_scores';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HealthScoreRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('period')) {
+      context.handle(
+        _periodMeta,
+        period.isAcceptableOrUnknown(data['period']!, _periodMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodMeta);
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+        _scoreMeta,
+        score.isAcceptableOrUnknown(data['score']!, _scoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scoreMeta);
+    }
+    if (data.containsKey('savings_rate')) {
+      context.handle(
+        _savingsRateMeta,
+        savingsRate.isAcceptableOrUnknown(
+          data['savings_rate']!,
+          _savingsRateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('budget_adherence')) {
+      context.handle(
+        _budgetAdherenceMeta,
+        budgetAdherence.isAcceptableOrUnknown(
+          data['budget_adherence']!,
+          _budgetAdherenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('emergency_fund')) {
+      context.handle(
+        _emergencyFundMeta,
+        emergencyFund.isAcceptableOrUnknown(
+          data['emergency_fund']!,
+          _emergencyFundMeta,
+        ),
+      );
+    }
+    if (data.containsKey('debt_load')) {
+      context.handle(
+        _debtLoadMeta,
+        debtLoad.isAcceptableOrUnknown(data['debt_load']!, _debtLoadMeta),
+      );
+    }
+    if (data.containsKey('investment_consistency')) {
+      context.handle(
+        _investmentConsistencyMeta,
+        investmentConsistency.isAcceptableOrUnknown(
+          data['investment_consistency']!,
+          _investmentConsistencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {period};
+  @override
+  HealthScoreRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HealthScoreRow(
+      period: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}period'],
+      )!,
+      score: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}score'],
+      )!,
+      savingsRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}savings_rate'],
+      ),
+      budgetAdherence: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}budget_adherence'],
+      ),
+      emergencyFund: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}emergency_fund'],
+      ),
+      debtLoad: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}debt_load'],
+      ),
+      investmentConsistency: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}investment_consistency'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HealthScoresTable createAlias(String alias) {
+    return $HealthScoresTable(attachedDatabase, alias);
+  }
+}
+
+class HealthScoreRow extends DataClass implements Insertable<HealthScoreRow> {
+  /// 'YYYY-MM'.
+  final String period;
+
+  /// Overall 0–100.
+  final int score;
+  final double? savingsRate;
+  final double? budgetAdherence;
+  final double? emergencyFund;
+  final double? debtLoad;
+  final double? investmentConsistency;
+  final DateTime updatedAt;
+  const HealthScoreRow({
+    required this.period,
+    required this.score,
+    this.savingsRate,
+    this.budgetAdherence,
+    this.emergencyFund,
+    this.debtLoad,
+    this.investmentConsistency,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['period'] = Variable<String>(period);
+    map['score'] = Variable<int>(score);
+    if (!nullToAbsent || savingsRate != null) {
+      map['savings_rate'] = Variable<double>(savingsRate);
+    }
+    if (!nullToAbsent || budgetAdherence != null) {
+      map['budget_adherence'] = Variable<double>(budgetAdherence);
+    }
+    if (!nullToAbsent || emergencyFund != null) {
+      map['emergency_fund'] = Variable<double>(emergencyFund);
+    }
+    if (!nullToAbsent || debtLoad != null) {
+      map['debt_load'] = Variable<double>(debtLoad);
+    }
+    if (!nullToAbsent || investmentConsistency != null) {
+      map['investment_consistency'] = Variable<double>(investmentConsistency);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  HealthScoresCompanion toCompanion(bool nullToAbsent) {
+    return HealthScoresCompanion(
+      period: Value(period),
+      score: Value(score),
+      savingsRate: savingsRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(savingsRate),
+      budgetAdherence: budgetAdherence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(budgetAdherence),
+      emergencyFund: emergencyFund == null && nullToAbsent
+          ? const Value.absent()
+          : Value(emergencyFund),
+      debtLoad: debtLoad == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debtLoad),
+      investmentConsistency: investmentConsistency == null && nullToAbsent
+          ? const Value.absent()
+          : Value(investmentConsistency),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory HealthScoreRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HealthScoreRow(
+      period: serializer.fromJson<String>(json['period']),
+      score: serializer.fromJson<int>(json['score']),
+      savingsRate: serializer.fromJson<double?>(json['savingsRate']),
+      budgetAdherence: serializer.fromJson<double?>(json['budgetAdherence']),
+      emergencyFund: serializer.fromJson<double?>(json['emergencyFund']),
+      debtLoad: serializer.fromJson<double?>(json['debtLoad']),
+      investmentConsistency: serializer.fromJson<double?>(
+        json['investmentConsistency'],
+      ),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'period': serializer.toJson<String>(period),
+      'score': serializer.toJson<int>(score),
+      'savingsRate': serializer.toJson<double?>(savingsRate),
+      'budgetAdherence': serializer.toJson<double?>(budgetAdherence),
+      'emergencyFund': serializer.toJson<double?>(emergencyFund),
+      'debtLoad': serializer.toJson<double?>(debtLoad),
+      'investmentConsistency': serializer.toJson<double?>(
+        investmentConsistency,
+      ),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  HealthScoreRow copyWith({
+    String? period,
+    int? score,
+    Value<double?> savingsRate = const Value.absent(),
+    Value<double?> budgetAdherence = const Value.absent(),
+    Value<double?> emergencyFund = const Value.absent(),
+    Value<double?> debtLoad = const Value.absent(),
+    Value<double?> investmentConsistency = const Value.absent(),
+    DateTime? updatedAt,
+  }) => HealthScoreRow(
+    period: period ?? this.period,
+    score: score ?? this.score,
+    savingsRate: savingsRate.present ? savingsRate.value : this.savingsRate,
+    budgetAdherence: budgetAdherence.present
+        ? budgetAdherence.value
+        : this.budgetAdherence,
+    emergencyFund: emergencyFund.present
+        ? emergencyFund.value
+        : this.emergencyFund,
+    debtLoad: debtLoad.present ? debtLoad.value : this.debtLoad,
+    investmentConsistency: investmentConsistency.present
+        ? investmentConsistency.value
+        : this.investmentConsistency,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  HealthScoreRow copyWithCompanion(HealthScoresCompanion data) {
+    return HealthScoreRow(
+      period: data.period.present ? data.period.value : this.period,
+      score: data.score.present ? data.score.value : this.score,
+      savingsRate: data.savingsRate.present
+          ? data.savingsRate.value
+          : this.savingsRate,
+      budgetAdherence: data.budgetAdherence.present
+          ? data.budgetAdherence.value
+          : this.budgetAdherence,
+      emergencyFund: data.emergencyFund.present
+          ? data.emergencyFund.value
+          : this.emergencyFund,
+      debtLoad: data.debtLoad.present ? data.debtLoad.value : this.debtLoad,
+      investmentConsistency: data.investmentConsistency.present
+          ? data.investmentConsistency.value
+          : this.investmentConsistency,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HealthScoreRow(')
+          ..write('period: $period, ')
+          ..write('score: $score, ')
+          ..write('savingsRate: $savingsRate, ')
+          ..write('budgetAdherence: $budgetAdherence, ')
+          ..write('emergencyFund: $emergencyFund, ')
+          ..write('debtLoad: $debtLoad, ')
+          ..write('investmentConsistency: $investmentConsistency, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    period,
+    score,
+    savingsRate,
+    budgetAdherence,
+    emergencyFund,
+    debtLoad,
+    investmentConsistency,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HealthScoreRow &&
+          other.period == this.period &&
+          other.score == this.score &&
+          other.savingsRate == this.savingsRate &&
+          other.budgetAdherence == this.budgetAdherence &&
+          other.emergencyFund == this.emergencyFund &&
+          other.debtLoad == this.debtLoad &&
+          other.investmentConsistency == this.investmentConsistency &&
+          other.updatedAt == this.updatedAt);
+}
+
+class HealthScoresCompanion extends UpdateCompanion<HealthScoreRow> {
+  final Value<String> period;
+  final Value<int> score;
+  final Value<double?> savingsRate;
+  final Value<double?> budgetAdherence;
+  final Value<double?> emergencyFund;
+  final Value<double?> debtLoad;
+  final Value<double?> investmentConsistency;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const HealthScoresCompanion({
+    this.period = const Value.absent(),
+    this.score = const Value.absent(),
+    this.savingsRate = const Value.absent(),
+    this.budgetAdherence = const Value.absent(),
+    this.emergencyFund = const Value.absent(),
+    this.debtLoad = const Value.absent(),
+    this.investmentConsistency = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HealthScoresCompanion.insert({
+    required String period,
+    required int score,
+    this.savingsRate = const Value.absent(),
+    this.budgetAdherence = const Value.absent(),
+    this.emergencyFund = const Value.absent(),
+    this.debtLoad = const Value.absent(),
+    this.investmentConsistency = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : period = Value(period),
+       score = Value(score);
+  static Insertable<HealthScoreRow> custom({
+    Expression<String>? period,
+    Expression<int>? score,
+    Expression<double>? savingsRate,
+    Expression<double>? budgetAdherence,
+    Expression<double>? emergencyFund,
+    Expression<double>? debtLoad,
+    Expression<double>? investmentConsistency,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (period != null) 'period': period,
+      if (score != null) 'score': score,
+      if (savingsRate != null) 'savings_rate': savingsRate,
+      if (budgetAdherence != null) 'budget_adherence': budgetAdherence,
+      if (emergencyFund != null) 'emergency_fund': emergencyFund,
+      if (debtLoad != null) 'debt_load': debtLoad,
+      if (investmentConsistency != null)
+        'investment_consistency': investmentConsistency,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HealthScoresCompanion copyWith({
+    Value<String>? period,
+    Value<int>? score,
+    Value<double?>? savingsRate,
+    Value<double?>? budgetAdherence,
+    Value<double?>? emergencyFund,
+    Value<double?>? debtLoad,
+    Value<double?>? investmentConsistency,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return HealthScoresCompanion(
+      period: period ?? this.period,
+      score: score ?? this.score,
+      savingsRate: savingsRate ?? this.savingsRate,
+      budgetAdherence: budgetAdherence ?? this.budgetAdherence,
+      emergencyFund: emergencyFund ?? this.emergencyFund,
+      debtLoad: debtLoad ?? this.debtLoad,
+      investmentConsistency:
+          investmentConsistency ?? this.investmentConsistency,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (period.present) {
+      map['period'] = Variable<String>(period.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<int>(score.value);
+    }
+    if (savingsRate.present) {
+      map['savings_rate'] = Variable<double>(savingsRate.value);
+    }
+    if (budgetAdherence.present) {
+      map['budget_adherence'] = Variable<double>(budgetAdherence.value);
+    }
+    if (emergencyFund.present) {
+      map['emergency_fund'] = Variable<double>(emergencyFund.value);
+    }
+    if (debtLoad.present) {
+      map['debt_load'] = Variable<double>(debtLoad.value);
+    }
+    if (investmentConsistency.present) {
+      map['investment_consistency'] = Variable<double>(
+        investmentConsistency.value,
+      );
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HealthScoresCompanion(')
+          ..write('period: $period, ')
+          ..write('score: $score, ')
+          ..write('savingsRate: $savingsRate, ')
+          ..write('budgetAdherence: $budgetAdherence, ')
+          ..write('emergencyFund: $emergencyFund, ')
+          ..write('debtLoad: $debtLoad, ')
+          ..write('investmentConsistency: $investmentConsistency, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8297,6 +8850,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $DailyBudgetLogTable dailyBudgetLog = $DailyBudgetLogTable(this);
   late final $MonthlyPlansTable monthlyPlans = $MonthlyPlansTable(this);
+  late final $HealthScoresTable healthScores = $HealthScoresTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8316,6 +8870,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     customCategories,
     dailyBudgetLog,
     monthlyPlans,
+    healthScores,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -13375,6 +13930,280 @@ typedef $$MonthlyPlansTableProcessedTableManager =
       MonthlyPlanRow,
       PrefetchHooks Function()
     >;
+typedef $$HealthScoresTableCreateCompanionBuilder =
+    HealthScoresCompanion Function({
+      required String period,
+      required int score,
+      Value<double?> savingsRate,
+      Value<double?> budgetAdherence,
+      Value<double?> emergencyFund,
+      Value<double?> debtLoad,
+      Value<double?> investmentConsistency,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$HealthScoresTableUpdateCompanionBuilder =
+    HealthScoresCompanion Function({
+      Value<String> period,
+      Value<int> score,
+      Value<double?> savingsRate,
+      Value<double?> budgetAdherence,
+      Value<double?> emergencyFund,
+      Value<double?> debtLoad,
+      Value<double?> investmentConsistency,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$HealthScoresTableFilterComposer
+    extends Composer<_$AppDatabase, $HealthScoresTable> {
+  $$HealthScoresTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get savingsRate => $composableBuilder(
+    column: $table.savingsRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get budgetAdherence => $composableBuilder(
+    column: $table.budgetAdherence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get emergencyFund => $composableBuilder(
+    column: $table.emergencyFund,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get debtLoad => $composableBuilder(
+    column: $table.debtLoad,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get investmentConsistency => $composableBuilder(
+    column: $table.investmentConsistency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HealthScoresTableOrderingComposer
+    extends Composer<_$AppDatabase, $HealthScoresTable> {
+  $$HealthScoresTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get period => $composableBuilder(
+    column: $table.period,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get savingsRate => $composableBuilder(
+    column: $table.savingsRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get budgetAdherence => $composableBuilder(
+    column: $table.budgetAdherence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get emergencyFund => $composableBuilder(
+    column: $table.emergencyFund,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get debtLoad => $composableBuilder(
+    column: $table.debtLoad,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get investmentConsistency => $composableBuilder(
+    column: $table.investmentConsistency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HealthScoresTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HealthScoresTable> {
+  $$HealthScoresTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get period =>
+      $composableBuilder(column: $table.period, builder: (column) => column);
+
+  GeneratedColumn<int> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<double> get savingsRate => $composableBuilder(
+    column: $table.savingsRate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get budgetAdherence => $composableBuilder(
+    column: $table.budgetAdherence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get emergencyFund => $composableBuilder(
+    column: $table.emergencyFund,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get debtLoad =>
+      $composableBuilder(column: $table.debtLoad, builder: (column) => column);
+
+  GeneratedColumn<double> get investmentConsistency => $composableBuilder(
+    column: $table.investmentConsistency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$HealthScoresTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HealthScoresTable,
+          HealthScoreRow,
+          $$HealthScoresTableFilterComposer,
+          $$HealthScoresTableOrderingComposer,
+          $$HealthScoresTableAnnotationComposer,
+          $$HealthScoresTableCreateCompanionBuilder,
+          $$HealthScoresTableUpdateCompanionBuilder,
+          (
+            HealthScoreRow,
+            BaseReferences<_$AppDatabase, $HealthScoresTable, HealthScoreRow>,
+          ),
+          HealthScoreRow,
+          PrefetchHooks Function()
+        > {
+  $$HealthScoresTableTableManager(_$AppDatabase db, $HealthScoresTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HealthScoresTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HealthScoresTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HealthScoresTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> period = const Value.absent(),
+                Value<int> score = const Value.absent(),
+                Value<double?> savingsRate = const Value.absent(),
+                Value<double?> budgetAdherence = const Value.absent(),
+                Value<double?> emergencyFund = const Value.absent(),
+                Value<double?> debtLoad = const Value.absent(),
+                Value<double?> investmentConsistency = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HealthScoresCompanion(
+                period: period,
+                score: score,
+                savingsRate: savingsRate,
+                budgetAdherence: budgetAdherence,
+                emergencyFund: emergencyFund,
+                debtLoad: debtLoad,
+                investmentConsistency: investmentConsistency,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String period,
+                required int score,
+                Value<double?> savingsRate = const Value.absent(),
+                Value<double?> budgetAdherence = const Value.absent(),
+                Value<double?> emergencyFund = const Value.absent(),
+                Value<double?> debtLoad = const Value.absent(),
+                Value<double?> investmentConsistency = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HealthScoresCompanion.insert(
+                period: period,
+                score: score,
+                savingsRate: savingsRate,
+                budgetAdherence: budgetAdherence,
+                emergencyFund: emergencyFund,
+                debtLoad: debtLoad,
+                investmentConsistency: investmentConsistency,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HealthScoresTable, HealthScoreRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $HealthScoresTable,
+                    HealthScoreRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HealthScoresTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HealthScoresTable,
+      HealthScoreRow,
+      $$HealthScoresTableFilterComposer,
+      $$HealthScoresTableOrderingComposer,
+      $$HealthScoresTableAnnotationComposer,
+      $$HealthScoresTableCreateCompanionBuilder,
+      $$HealthScoresTableUpdateCompanionBuilder,
+      (
+        HealthScoreRow,
+        BaseReferences<_$AppDatabase, $HealthScoresTable, HealthScoreRow>,
+      ),
+      HealthScoreRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -13407,4 +14236,6 @@ class $AppDatabaseManager {
       $$DailyBudgetLogTableTableManager(_db, _db.dailyBudgetLog);
   $$MonthlyPlansTableTableManager get monthlyPlans =>
       $$MonthlyPlansTableTableManager(_db, _db.monthlyPlans);
+  $$HealthScoresTableTableManager get healthScores =>
+      $$HealthScoresTableTableManager(_db, _db.healthScores);
 }
