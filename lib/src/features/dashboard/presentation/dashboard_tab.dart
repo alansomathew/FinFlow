@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
-import '../../../utils/month_key.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../accounts/presentation/accounts_list_screen.dart';
@@ -15,6 +14,7 @@ import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
 import '../../insights/domain/simple_tips.dart';
+import '../../insights/presentation/daily_budget_chip.dart';
 import '../../investments/data/investments_repository.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
 import 'home_screen.dart';
@@ -225,65 +225,7 @@ class DashboardTab extends ConsumerWidget {
                     ),
                   ),
                   AppSizes.w12,
-                  Expanded(
-                    child: budgetsAsync.when(
-                      data: (budgets) {
-                        final totalLimit = budgets.fold(
-                          0.0,
-                          (sum, b) => sum + b.limitAmount,
-                        );
-                        final totalSpent = budgets.fold(
-                          0.0,
-                          (sum, b) => sum + b.spentAmount,
-                        );
-                        final remaining = totalLimit - totalSpent;
-                        final daysLeft = daysLeftInMonth(DateTime.now());
-                        final dailyLimit = remaining > 0
-                            ? remaining / daysLeft
-                            : 0.0;
-
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSizes.md,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBg,
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
-                            ),
-                            border: Border.all(
-                              color: AppColors.primary.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.dashboardSafeDailySpend,
-                                style: const TextStyle(
-                                  color: AppColors.primaryLight,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              AppSizes.h4,
-                              Text(
-                                _formatINR(dailyLimit),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                      loading: () => Container(),
-                      error: (_, _) => Container(),
-                    ),
-                  ),
+                  const Expanded(child: DailyBudgetChip()),
                 ],
               ),
               AppSizes.h16,
