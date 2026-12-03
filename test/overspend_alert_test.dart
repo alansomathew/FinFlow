@@ -79,6 +79,22 @@ void main() {
     late DateTime now;
     var txCount = 0;
 
+    Future<void> spend(double amount, DateTime date) {
+      return container
+          .read(transactionRepositoryProvider)
+          .addTransaction(
+            TransactionModel(
+              id: 'tx${txCount++}',
+              amount: amount,
+              category: 'Groceries',
+              bucket: BudgetBucket.needs,
+              accountId: 'acc',
+              date: date,
+              payee: 'Shop',
+            ),
+          );
+    }
+
     setUp(() async {
       db = makeTestDatabase();
       notifications = FakeNotificationService();
@@ -117,22 +133,6 @@ void main() {
       container.dispose();
       await db.close();
     });
-
-    Future<void> spend(double amount, DateTime date) {
-      return container
-          .read(transactionRepositoryProvider)
-          .addTransaction(
-            TransactionModel(
-              id: 'tx${txCount++}',
-              amount: amount,
-              category: 'Groceries',
-              bucket: BudgetBucket.needs,
-              accountId: 'acc',
-              date: date,
-              payee: 'Shop',
-            ),
-          );
-    }
 
     DailyBudgetController controller() =>
         container.read(dailyBudgetControllerProvider);

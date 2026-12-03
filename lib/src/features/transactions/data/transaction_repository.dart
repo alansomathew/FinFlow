@@ -76,16 +76,15 @@ class TransactionListNotifier
 
   /// Runs after each add, edit or delete made on this phone (the daily
   /// budget's overspend check). Not awaited: the save is done either way.
-  final Future<void> Function()? _afterSave;
+  final Future<void> Function()? afterSave;
 
-  TransactionListNotifier(this._repo, {Future<void> Function()? afterSave})
-    : _afterSave = afterSave,
-      super(const AsyncValue.loading()) {
+  TransactionListNotifier(this._repo, {this.afterSave})
+    : super(const AsyncValue.loading()) {
     refresh();
   }
 
   void _saved() {
-    final hook = _afterSave;
+    final hook = afterSave;
     if (hook != null) unawaited(hook());
   }
 
