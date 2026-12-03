@@ -7,6 +7,7 @@ import '../../../utils/month_key.dart';
 import '../../budget/data/budget_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../domain/stability_engine.dart';
+import 'monthly_plan_repository.dart';
 
 /// The current time. Overridden in tests to move the clock.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -79,6 +80,21 @@ class DailyBudgetRepository {
     final envelopes = await budgets.getBudgets(
       monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
     );
+
+    // Without Wants / variable-Needs envelopes, the month's plan says how
+    // much is for everyday spending (income after fixed costs and savings).
+    final hasFlexibleEnvelope = envelopes.any(
+      (b) =>
+          b.limitAmount > 0 &&
+          TransactionCategory.getByName(b.category).isFlexibleSpending,
+    );
+    if (!hasFlexibleEnvelope) {
+      final plan = await _ref
+          .read(monthlyPlanRepositoryProvider)
+          .savedPlan(month);
+      if (plan != null && plan.flexible > 0) return plan.flexible;
+    }
+
     return StabilityEngine.flexibleBudget(
       envelopes: [
         for (final b in envelopes) (category: b.category, limit: b.limitAmount),
