@@ -1,11 +1,13 @@
 import 'dart:ui';
 
+import 'package:firebase_auth/firebase_auth.dart' as fb_auth;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../firebase_options.dart';
 import '../database/app_database.dart';
+import '../features/auth/data/auth_repository.dart';
 import 'background_runner.dart';
 
 const _periodicName = 'finflow-periodic';
@@ -29,10 +31,16 @@ void callbackDispatcher() {
     }
     try {
       final trigger = inputData?['trigger'] as String? ?? 'periodic';
+      final user = await _currentUser();
       await BackgroundRunner(defaultBackgroundTasks).runOnce(
         db: AppDatabase.instance,
         clock: DateTime.now,
         trigger: trigger,
+        // Fixed for the run, so posted transactions reach the signed-in
+        // user's cloud copy (guests stay on the phone).
+        overrides: [
+          authProvider.overrideWith((ref) => AuthNotifier.fixed(user)),
+        ],
       );
       return true;
     } catch (e) {
@@ -41,6 +49,21 @@ void callbackDispatcher() {
       return false;
     }
   });
+}
+
+/// Who is signed in: the Firebase user (waiting briefly for it to be
+/// restored), else the saved guest, else nobody.
+Future<UserProfile?> _currentUser() async {
+  try {
+    final user = await fb_auth.FirebaseAuth.instance
+        .authStateChanges()
+        .first
+        .timeout(const Duration(seconds: 5));
+    if (user != null) return UserProfile.fromFirebaseUser(user);
+  } catch (e) {
+    debugPrint('Background: no Firebase user: $e');
+  }
+  return AuthNotifier.savedGuest();
 }
 
 /// Registers the background job: about every 6 hours (Android may delay

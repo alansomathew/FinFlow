@@ -1,9 +1,15 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../insights/data/daily_budget_repository.dart';
+import '../../transactions/data/transaction_repository.dart';
+import '../../transactions/domain/transaction.dart';
+import '../domain/loan_progress.dart';
+
+export '../domain/loan_progress.dart' show emiDueDate;
 
 const int kFreeLoanLimit = 2;
 
@@ -137,6 +143,59 @@ class DebtRepository {
     await (_db.update(_db.loans)..where((t) => t.id.equals(id))).write(
       LoansCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
+  }
+
+  /// Posts every EMI that has fallen due since the loan was added, as a
+  /// Needs expense on the loan's debit account, and returns how many were
+  /// posted. Instalment k falls on the start date's day, k months after
+  /// the start (the 31st becomes the month's last day). EMIs due before
+  /// the loan was added to FinFlow are not back-filled: they were paid
+  /// before the user started tracking here.
+  ///
+  /// Ids are `emi_{loanId}_{YYYY-MM-DD}`, so running twice never posts
+  /// twice. Card EMIs are left alone: they show up on the card statement
+  /// and are recorded from there. The outstanding principal is worked out
+  /// from the schedule and the date (AmortizationEngine), so it follows
+  /// the posted instalments without a stored balance.
+  Future<int> postDueEmis() async {
+    final txRepo = _ref.read(transactionRepositoryProvider);
+    final now = _ref.read(clockProvider)();
+    final rows = await (_db.select(
+      _db.loans,
+    )..where((l) => l.deletedAt.isNull() & l.isCardEmi.equals(false))).get();
+
+    var posted = 0;
+    for (final loan in rows) {
+      final start = DateTime.tryParse(loan.startDate);
+      if (start == null) continue;
+      final added = DateTime(
+        loan.createdAt.year,
+        loan.createdAt.month,
+        loan.createdAt.day,
+      );
+      for (var k = 1; k <= loan.tenureMonths; k++) {
+        final due = emiDueDate(start, k);
+        if (due.isAfter(now)) break;
+        if (due.isBefore(added)) continue;
+        final id = 'emi_${loan.id}_${dayKeyOf(due)}';
+        if (await txRepo.exists(id)) continue;
+        await txRepo.addTransaction(
+          TransactionModel(
+            id: id,
+            amount: loan.emiAmount,
+            category: 'EMI',
+            bucket: BudgetBucket.needs,
+            accountId: loan.debitAccountId,
+            date: due,
+            payee: loan.lenderName,
+            note: 'EMI $k of ${loan.tenureMonths}',
+            isRecurring: true,
+          ),
+        );
+        posted++;
+      }
+    }
+    return posted;
   }
 }
 

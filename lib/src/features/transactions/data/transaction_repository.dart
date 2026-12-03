@@ -27,6 +27,18 @@ class TransactionRepository {
     return rows.map(TransactionModel.fromRow).toList();
   }
 
+  /// Whether a transaction with [id] was ever saved on this phone,
+  /// including one the user deleted. Scheduled posting checks this so a
+  /// due item is posted once, and isn't brought back after a delete.
+  Future<bool> exists(String id) async {
+    final row =
+        await (_db.selectOnly(_db.transactions)
+              ..addColumns([_db.transactions.id])
+              ..where(_db.transactions.id.equals(id)))
+            .getSingleOrNull();
+    return row != null;
+  }
+
   Future<void> addTransaction(TransactionModel tx) async {
     await _upsertLocal(tx);
     _cloud?.set(_collection, tx.id, tx.toMap());
