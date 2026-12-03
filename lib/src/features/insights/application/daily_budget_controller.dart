@@ -7,6 +7,7 @@ import '../../budget/data/budget_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../data/daily_budget_repository.dart';
 import '../domain/stability_engine.dart';
+import 'daily_reminders.dart';
 
 /// Notification id for today's overspend alert. One id, so a later alert
 /// replaces an earlier one in the tray instead of stacking.
@@ -97,10 +98,17 @@ class DailyBudgetController {
 
   /// Recomputes today's limit and, when today is now over it, sends one
   /// alert with the rebalanced limit. At most one per day, never in quiet
-  /// hours (a quiet-hours overspend is not alerted later). Returns whether
+  /// hours (a quiet-hours overspend is not alerted later). Then re-plans
+  /// the 8 AM / 9 PM notifications with the new figures. Returns whether
   /// an alert was sent. Never throws: a failed alert must not break the
   /// save that triggered it.
   Future<bool> checkAfterSave() async {
+    final sent = await _alertIfOver();
+    await _ref.read(dailyReminderSchedulerProvider).reschedule();
+    return sent;
+  }
+
+  Future<bool> _alertIfOver() async {
     try {
       final repo = _ref.read(dailyBudgetRepositoryProvider);
       final now = _ref.read(clockProvider)();

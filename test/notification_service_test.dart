@@ -29,6 +29,16 @@ class FakeNotificationService implements NotificationService {
 
   @override
   Future<void> cancel(int id) async => shown.removeWhere((n) => n.id == id);
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required NotificationChannelKind channel,
+    required String title,
+    required String body,
+    required DateTime at,
+    NotificationTarget? target,
+  }) async {}
 }
 
 void main() {

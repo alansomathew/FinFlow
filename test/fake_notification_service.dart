@@ -12,6 +12,9 @@ class FakeNotificationService implements NotificationService {
           NotificationTarget? target,
         })
       >[];
+
+  /// Scheduled notifications by id; scheduling an id again replaces it.
+  final scheduled = <int, ({DateTime at, String title, String body})>{};
   bool permitted = true;
 
   @override
@@ -41,5 +44,20 @@ class FakeNotificationService implements NotificationService {
   }
 
   @override
-  Future<void> cancel(int id) async => shown.removeWhere((n) => n.id == id);
+  Future<void> cancel(int id) async {
+    shown.removeWhere((n) => n.id == id);
+    scheduled.remove(id);
+  }
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required NotificationChannelKind channel,
+    required String title,
+    required String body,
+    required DateTime at,
+    NotificationTarget? target,
+  }) async {
+    scheduled[id] = (at: at, title: title, body: body);
+  }
 }

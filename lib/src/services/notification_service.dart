@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 /// The three kinds of notification FinFlow sends. Each is its own Android
 /// channel, so the user can silence one (say, the daily ones) in system
@@ -89,6 +90,18 @@ abstract class NotificationService {
     NotificationTarget? target,
   });
 
+  /// Shows a notification at [at] (local time; a few minutes late is
+  /// fine, so no exact-alarm permission is needed). Kept across a phone
+  /// restart. Scheduling the same [id] again replaces it.
+  Future<void> schedule({
+    required int id,
+    required NotificationChannelKind channel,
+    required String title,
+    required String body,
+    required DateTime at,
+    NotificationTarget? target,
+  });
+
   Future<void> cancel(int id);
 }
 
@@ -171,24 +184,54 @@ class LocalNotificationService implements NotificationService {
         id: id,
         title: title,
         body: body,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            channel.id,
-            channel.name,
-            channelDescription: channel.description,
-            importance: channel.importance,
-            priority: channel.importance == Importance.high
-                ? Priority.high
-                : Priority.defaultPriority,
-            styleInformation: BigTextStyleInformation(body),
-          ),
-        ),
+        notificationDetails: _details(channel, body),
         payload: target?.name,
       );
     } catch (e) {
       // A notification failing must never break the save that caused it.
       debugPrint('Notification $id not shown: $e');
     }
+  }
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required NotificationChannelKind channel,
+    required String title,
+    required String body,
+    required DateTime at,
+    NotificationTarget? target,
+  }) async {
+    await init();
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        // An absolute instant, so UTC needs no time-zone database.
+        scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
+        notificationDetails: _details(channel, body),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: target?.name,
+      );
+    } catch (e) {
+      debugPrint('Notification $id not scheduled: $e');
+    }
+  }
+
+  NotificationDetails _details(NotificationChannelKind channel, String body) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        channel.id,
+        channel.name,
+        channelDescription: channel.description,
+        importance: channel.importance,
+        priority: channel.importance == Importance.high
+            ? Priority.high
+            : Priority.defaultPriority,
+        styleInformation: BigTextStyleInformation(body),
+      ),
+    );
   }
 
   @override
