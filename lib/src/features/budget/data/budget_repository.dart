@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
@@ -18,10 +20,13 @@ class BudgetModel {
   /// before (nothing updated it when a real transaction was added/edited).
   final double spentAmount;
 
-  /// Pro-tier: unspent budget carries into next month's limit instead of
-  /// resetting. Not enforced yet (real billing lands in Phase 11); the flag
-  /// is plumbed through now so it's not another schema change later.
+  /// Unspent money carries into next month's limit instead of resetting
+  /// (applied when the month's budgets are carried forward on the 1st).
   final bool rolloverEnabled;
+
+  /// The part of [limitAmount] carried in from last month. The user's own
+  /// limit is [baseLimit].
+  final double carriedIn;
 
   BudgetModel({
     required this.category,
@@ -29,7 +34,11 @@ class BudgetModel {
     required this.limitAmount,
     required this.spentAmount,
     this.rolloverEnabled = false,
+    this.carriedIn = 0.0,
   });
+
+  /// The limit the user set, without last month's carried-in money.
+  double get baseLimit => limitAmount - carriedIn;
 
   Map<String, dynamic> toMap() {
     return {
@@ -37,6 +46,7 @@ class BudgetModel {
       'month_year': monthYear,
       'limit_amount': limitAmount,
       'rollover_enabled': rolloverEnabled,
+      'carried_in': carriedIn,
     };
   }
 
@@ -47,6 +57,7 @@ class BudgetModel {
       limitAmount: (map['limit_amount'] as num?)?.toDouble() ?? 0.0,
       spentAmount: 0.0,
       rolloverEnabled: map['rollover_enabled'] ?? false,
+      carriedIn: (map['carried_in'] as num?)?.toDouble() ?? 0.0,
     );
   }
 
@@ -57,6 +68,7 @@ class BudgetModel {
       limitAmount: row.limitAmount,
       spentAmount: 0.0,
       rolloverEnabled: row.rolloverEnabled,
+      carriedIn: row.carriedIn,
     );
   }
 
@@ -66,6 +78,7 @@ class BudgetModel {
       monthYear: Value(monthYear),
       limitAmount: Value(limitAmount),
       rolloverEnabled: Value(rolloverEnabled),
+      carriedIn: Value(carriedIn),
       // Saving an item always makes it live again.
       deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
@@ -83,6 +96,7 @@ class BudgetModel {
       limitAmount: limitAmount ?? this.limitAmount,
       spentAmount: spentAmount ?? this.spentAmount,
       rolloverEnabled: rolloverEnabled ?? this.rolloverEnabled,
+      carriedIn: carriedIn,
     );
   }
 
@@ -103,6 +117,8 @@ class BudgetModel {
   @override
   int get hashCode => Object.hash(category, monthYear);
 }
+
+double _roundPaise(double rupees) => (rupees * 100).round() / 100;
 
 /// Firestore document id for one category's budget in one month.
 String budgetDocId(String category, String monthYear) =>
@@ -229,19 +245,28 @@ class BudgetRepository {
   Future<List<BudgetModel>> _carryForwardFromPreviousMonth(
     String targetMonth,
   ) async {
-    final prevLimits = await _getLimits(_previousMonthKey(targetMonth));
+    final prevMonth = _previousMonthKey(targetMonth);
+    final prevLimits = await _getLimits(prevMonth);
     if (prevLimits.isEmpty) return [];
+    final prevSpent = await spentByCategory(prevMonth);
 
     final carried = <BudgetModel>[];
     for (final prev in prevLimits) {
+      // With rollover, last month's unspent money (never a negative
+      // amount) is added on top of the user's own limit. The own limit is
+      // kept apart so carried money doesn't compound month after month.
+      final unspent = prev.rolloverEnabled
+          ? _roundPaise(
+              math.max(0.0, prev.limitAmount - (prevSpent[prev.category] ?? 0)),
+            )
+          : 0.0;
       final budget = BudgetModel(
         category: prev.category,
         monthYear: targetMonth,
-        // Rollover math (unspent carries into next month's limit) lands in
-        // Phase 11 alongside real billing; for now the limit just repeats.
-        limitAmount: prev.limitAmount,
+        limitAmount: _roundPaise(prev.baseLimit + unspent),
         spentAmount: 0.0,
         rolloverEnabled: prev.rolloverEnabled,
+        carriedIn: unspent,
       );
       await saveBudget(budget);
       carried.add(budget);
@@ -316,11 +341,15 @@ class BudgetListNotifier extends StateNotifier<AsyncValue<List<BudgetModel>>> {
     }
   }
 
+  /// Saves a month's limit. [carriedIn] keeps the part of [limit] that
+  /// came from last month's rollover, so editing a limit doesn't turn
+  /// carried money into the user's own limit for next month.
   Future<void> setLimit(
     String category,
     double limit,
     String monthYear, {
     bool rolloverEnabled = false,
+    double carriedIn = 0.0,
   }) async {
     final budget = BudgetModel(
       category: category,
@@ -328,6 +357,7 @@ class BudgetListNotifier extends StateNotifier<AsyncValue<List<BudgetModel>>> {
       limitAmount: limit,
       spentAmount: 0.0,
       rolloverEnabled: rolloverEnabled,
+      carriedIn: carriedIn.clamp(0.0, limit),
     );
     await _repo.saveBudget(budget);
     await refresh();

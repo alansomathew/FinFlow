@@ -127,10 +127,12 @@ Future<void> setReminderEnabled(
   bool? evening,
 }) async {
   final prefs = await SharedPreferences.getInstance();
-  if (morning != null)
+  if (morning != null) {
     await prefs.setBool(ReminderSettings.morningKey, morning);
-  if (evening != null)
+  }
+  if (evening != null) {
     await prefs.setBool(ReminderSettings.eveningKey, evening);
+  }
   ref.invalidate(reminderSettingsProvider);
   await ref.read(dailyReminderSchedulerProvider).reschedule();
 }

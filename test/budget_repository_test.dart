@@ -123,6 +123,72 @@ void main() {
     expect(spent['Fuel'], 1999.99);
   });
 
+  group('carry forward into the current month', () {
+    // Carry-forward runs only for the real current month, so these use
+    // today's date rather than a fixed one.
+    final now = DateTime.now();
+    final thisMonth = DateTime(now.year, now.month);
+    final lastMonth = DateTime(now.year, now.month - 1);
+    String key(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}';
+
+    Future<BudgetModel> carried({
+      required double limit,
+      required double spent,
+      required bool rollover,
+      double carriedIn = 0,
+    }) async {
+      final budgets = container.read(budgetRepositoryProvider);
+      await budgets.saveBudget(
+        BudgetModel(
+          category: 'Groceries',
+          monthYear: key(lastMonth),
+          limitAmount: limit,
+          spentAmount: 0,
+          rolloverEnabled: rollover,
+          carriedIn: carriedIn,
+        ),
+      );
+      if (spent > 0) {
+        await addTx('last', spent, lastMonth.add(const Duration(days: 9)));
+      }
+      final current = await budgets.getBudgets();
+      expect(current.single.monthYear, key(thisMonth));
+      return current.single;
+    }
+
+    test('without rollover the limit just repeats', () async {
+      final b = await carried(limit: 9000, spent: 6000, rollover: false);
+      expect(b.limitAmount, 9000);
+      expect(b.carriedIn, 0);
+    });
+
+    test('rollover adds last month\'s unspent money', () async {
+      final b = await carried(limit: 9000, spent: 6000, rollover: true);
+      expect(b.limitAmount, 12000);
+      expect(b.carriedIn, 3000);
+      expect(b.baseLimit, 9000);
+      expect(b.rolloverEnabled, isTrue);
+    });
+
+    test('carried money does not compound', () async {
+      // Last month: own limit 9,000 + 3,000 carried in, 10,000 spent.
+      final b = await carried(
+        limit: 12000,
+        spent: 10000,
+        rollover: true,
+        carriedIn: 3000,
+      );
+      expect(b.limitAmount, 11000);
+      expect(b.carriedIn, 2000);
+    });
+
+    test('an overspent month carries nothing', () async {
+      final b = await carried(limit: 9000, spent: 9500, rollover: true);
+      expect(b.limitAmount, 9000);
+      expect(b.carriedIn, 0);
+    });
+  });
+
   test('a month with no limits returns nothing', () async {
     final budgets = container.read(budgetRepositoryProvider);
     expect(await budgets.getBudgets(monthYear: '2026-03'), isEmpty);

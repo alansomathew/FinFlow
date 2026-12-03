@@ -53,7 +53,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -133,6 +133,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 17) {
         await m.createTable(dailyBudgetLog);
+      }
+      // From below 15 the v15 rebuild already created this column.
+      if (from >= 15 && from < 18) {
+        await m.addColumn(budgets, budgets.carriedIn);
       }
     },
     beforeOpen: (details) async {
@@ -216,6 +220,7 @@ class AppDatabase extends _$AppDatabase {
       TableMigration(
         budgets,
         columnTransformer: {budgets.limitAmount: paise('limit_amount')},
+        newColumns: [budgets.carriedIn],
       ),
     );
     await m.alterTable(
