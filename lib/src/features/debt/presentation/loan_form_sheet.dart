@@ -7,6 +7,7 @@ import '../../../constants/app_theme.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../data/debt_repository.dart';
 import '../domain/amortization_engine.dart';
+import '../domain/loan_progress.dart';
 
 /// Add/edit form for a single loan. Pass [existing] to edit it in place;
 /// omit it to add a new one. New loans are subject to the free-tier cap
@@ -29,6 +30,10 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
   late final TextEditingController _rateController;
   late final TextEditingController _tenureController;
   late final TextEditingController _emiController;
+
+  /// EMIs already paid. Kept in step with the start date: editing one
+  /// moves the other, so the user can enter whichever they know.
+  late final TextEditingController _paidController;
 
   AccountModel? _selectedAccount;
   late DateTime _startDate;
@@ -59,6 +64,9 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
     _startDate = existing != null
         ? (DateTime.tryParse(existing.startDate) ?? DateTime.now())
         : DateTime.now();
+    _paidController = TextEditingController(
+      text: _paidSoFar(_startDate).toString(),
+    );
     _isCardEmi = existing?.isCardEmi ?? (widget.presetCardAccount != null);
     if (widget.presetCardAccount != null) {
       _selectedAccount = widget.presetCardAccount;
@@ -71,6 +79,47 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
     ]) {
       c.addListener(_recalculateEmi);
     }
+    // Redraw the progress summary as any loan figure changes.
+    for (final c in [
+      _principalController,
+      _rateController,
+      _tenureController,
+      _emiController,
+    ]) {
+      c.addListener(_refresh);
+    }
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  int? get _tenure => int.tryParse(_tenureController.text);
+
+  /// EMIs due by today for a loan started on [start] (capped at the
+  /// tenure when it's known).
+  int _paidSoFar(DateTime start) {
+    final today = DateTime.now();
+    final cap = _tenure ?? 1200;
+    var paid = 0;
+    while (paid < cap && !emiDueDate(start, paid + 1).isAfter(today)) {
+      paid++;
+    }
+    return paid;
+  }
+
+  void _onPaidChanged(String value) {
+    final paid = int.tryParse(value);
+    if (paid == null || paid < 0) return;
+    final tenure = _tenure;
+    if (tenure != null && paid > tenure) return;
+    setState(() {
+      _startDate = startDateForPaid(
+        paid: paid,
+        day: _startDate.day,
+        today: DateTime.now(),
+      );
+    });
   }
 
   @override
@@ -80,6 +129,7 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
     _rateController.dispose();
     _tenureController.dispose();
     _emiController.dispose();
+    _paidController.dispose();
     super.dispose();
   }
 
@@ -121,7 +171,10 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
       },
     );
     if (picked != null) {
-      setState(() => _startDate = picked);
+      setState(() {
+        _startDate = picked;
+        _paidController.text = _paidSoFar(picked).toString();
+      });
     }
   }
 
@@ -168,6 +221,109 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
 
     await ref.read(loanListProvider.notifier).add(loan);
     if (mounted) Navigator.pop(context);
+  }
+
+  /// Paid / left / balance for the figures entered so far, or nothing
+  /// until they're all valid.
+  Widget _progressSummary(AppColorExtension colors) {
+    final principal = double.tryParse(_principalController.text);
+    final rate = double.tryParse(_rateController.text);
+    final tenure = _tenure;
+    final emi = double.tryParse(_emiController.text);
+    if (principal == null ||
+        rate == null ||
+        tenure == null ||
+        tenure <= 0 ||
+        emi == null ||
+        emi <= 0) {
+      return const SizedBox.shrink();
+    }
+
+    final p = loanProgress(
+      principal: principal,
+      annualRate: rate,
+      tenureMonths: tenure,
+      emiAmount: emi,
+      start: _startDate,
+      asOf: DateTime.now(),
+    );
+    final money = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
+    final date = DateFormat('dd MMM yyyy');
+
+    final lines = <String>[];
+    final String headline;
+    if (p.paid == 0) {
+      headline = 'No EMIs paid yet';
+      lines.add(
+        'First EMI ${date.format(p.nextDue!)} · last ${date.format(p.lastDue)}',
+      );
+    } else if (p.isClosed) {
+      headline = 'All ${p.tenure} EMIs paid';
+      lines.add('Nothing left to pay on this loan.');
+    } else {
+      headline = '${p.paid} of ${p.tenure} EMIs paid · ${p.remaining} left';
+      lines.add(
+        'Paid so far: ${money.format(p.principalPaid)} principal + '
+        '${money.format(p.interestPaid)} interest',
+      );
+      lines.add(
+        'Next EMI ${date.format(p.nextDue!)} · last ${date.format(p.lastDue)}',
+      );
+      if (!_isEditing) {
+        lines.add(
+          'EMIs already paid aren\'t added as expenses; FinFlow records '
+          'them from the next one.',
+        );
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSizes.md),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            headline,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (!p.isClosed) ...[
+            AppSizes.h8,
+            Text(
+              'Balance: ${money.format(p.outstanding)}',
+              style: TextStyle(
+                color: colors.primary,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              'Principal still owed after ${p.paid} EMI${p.paid == 1 ? '' : 's'}; '
+              '${money.format(emi * p.remaining)} in EMIs left to pay',
+              style: TextStyle(color: colors.textSecondary, fontSize: 11),
+            ),
+          ],
+          for (final line in lines) ...[
+            AppSizes.h4,
+            Text(
+              line,
+              style: TextStyle(color: colors.textSecondary, fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   InputDecoration _decoration(String label) {
@@ -351,6 +507,36 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
                       ),
                     ),
                   ),
+                  AppSizes.h16,
+
+                  TextFormField(
+                    controller: _paidController,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: _decoration('EMIs already paid').copyWith(
+                      helperText:
+                          'Worked out from the start date; or enter it and '
+                          'the start date follows',
+                      helperStyle: TextStyle(
+                        color: colors.textMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    onChanged: _onPaidChanged,
+                    validator: (val) {
+                      final paid = int.tryParse(val ?? '');
+                      if (paid == null || paid < 0) {
+                        return 'Enter how many EMIs are paid (0 if none)';
+                      }
+                      final tenure = _tenure;
+                      if (tenure != null && paid > tenure) {
+                        return 'Can\'t be more than the tenure ($tenure)';
+                      }
+                      return null;
+                    },
+                  ),
+                  AppSizes.h12,
+                  _progressSummary(colors),
                   AppSizes.h16,
 
                   accountsAsync.when(

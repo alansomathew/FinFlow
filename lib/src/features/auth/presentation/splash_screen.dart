@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
-import '../../transactions/data/recurring_repository.dart';
+import '../../../background/tasks/post_scheduled.dart';
 import '../data/auth_repository.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -27,14 +27,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     final user = ref.read(authProvider);
     if (user != null) {
-      // Materialize any due recurring transactions before entering the app
-      // so the dashboard/ledger reflect them immediately, rather than
-      // waiting for a manual refresh. Best-effort: a failure here (e.g.
-      // offline on a cloud account) shouldn't block reaching the app.
+      // Post due recurring transactions and EMIs before entering the app
+      // so the dashboard and ledger show them at once. Best-effort: a
+      // failure here shouldn't block reaching the app; the background job
+      // and the next app open try again.
       try {
-        await ref.read(recurringRepositoryProvider).materializeDueRules();
+        await ref.read(scheduledPostingProvider).postDue();
       } catch (_) {
-        // Ignored -- recurring materialization will retry on next app open.
+        // Ignored; retried later.
       }
       if (!mounted) return;
       context.go('/home');

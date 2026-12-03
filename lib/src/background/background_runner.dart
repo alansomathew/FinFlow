@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../features/insights/data/daily_budget_repository.dart';
+import 'tasks/post_scheduled.dart';
 
 /// One job the background runner does. It gets a [ProviderContainer]
 /// wired to the database and clock of this run, so it can use the same
@@ -92,9 +93,14 @@ class BackgroundRunner {
   }
 }
 
-/// The tasks the periodic job runs. Later steps add posting of recurring
-/// transactions and EMIs (4.2) and reminders and month close (4.3).
+/// The tasks the periodic job runs, in order. Step 4.3 adds reminders and
+/// month close.
 final defaultBackgroundTasks = <BackgroundTask>[
+  // Recurring transactions and EMIs that have fallen due.
+  BackgroundTask(
+    'post-scheduled',
+    (c) => c.read(scheduledPostingProvider).postDue(),
+  ),
   // Closes finished days as within/over, so the streak is right even if
   // the app isn't opened for a while.
   BackgroundTask(

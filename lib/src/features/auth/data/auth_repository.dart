@@ -78,6 +78,17 @@ class AuthNotifier extends StateNotifier<UserProfile?> {
   @visibleForTesting
   AuthNotifier.test(super.initial);
 
+  /// A fixed user, with no Firebase or Google listeners: for the
+  /// background job, which works out who is signed in once at its start.
+  AuthNotifier.fixed(super.initial);
+
+  /// The guest profile saved on this phone, or null.
+  static Future<UserProfile?> savedGuest() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userJson = prefs.getString(_guestProfileKey);
+    return userJson != null ? UserProfile.fromMap(jsonDecode(userJson)) : null;
+  }
+
   Future<void> _init() async {
     // Fire-and-forget: initialize() must be called before authenticate(),
     // but a slow/failed init shouldn't block reading the existing auth

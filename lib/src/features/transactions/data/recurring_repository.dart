@@ -5,6 +5,7 @@ import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../domain/transaction.dart';
+import '../../insights/data/daily_budget_repository.dart';
 import 'transaction_repository.dart';
 
 const int kFreeRecurringLimit = 5;
@@ -76,14 +77,17 @@ class RecurringRepository {
   }
 
   /// Materializes every due occurrence of every active rule into a real
-  /// transaction, catching up if multiple periods elapsed while the app was
-  /// closed (e.g. a monthly rule due twice because the app wasn't opened for
-  /// two months). Runs client-side on app-open; Phase 4's Cloud Function
-  /// makes this reliable even when the app never reopens.
+  /// transaction, catching up if several periods passed while nothing ran
+  /// (e.g. a monthly rule due twice after two months). Runs on app open
+  /// and from the background job.
+  ///
+  /// Each occurrence's id is `{ruleId}_{YYYY-MM-DD}`, so the app and the
+  /// background job running at the same time can't post it twice, and an
+  /// occurrence the user deleted isn't posted again.
   Future<int> materializeDueRules() async {
     final txRepo = _ref.read(transactionRepositoryProvider);
     final rules = await getActiveRules();
-    final now = DateTime.now();
+    final now = _ref.read(clockProvider)();
     var materialized = 0;
 
     for (final rule in rules) {
@@ -93,9 +97,14 @@ class RecurringRepository {
           (b) => b.name == rule.bucket,
           orElse: () => BudgetBucket.wants,
         );
+        final id = '${rule.id}_${dayKeyOf(nextDue)}';
+        if (await txRepo.exists(id)) {
+          nextDue = _advance(nextDue, rule.frequency);
+          continue;
+        }
         await txRepo.addTransaction(
           TransactionModel(
-            id: const Uuid().v4(),
+            id: id,
             amount: rule.amount,
             category: rule.category,
             bucket: bucket,
