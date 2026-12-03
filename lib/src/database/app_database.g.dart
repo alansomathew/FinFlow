@@ -8830,6 +8830,454 @@ class HealthScoresCompanion extends UpdateCompanion<HealthScoreRow> {
   }
 }
 
+class $BackgroundRunsTable extends BackgroundRuns
+    with TableInfo<$BackgroundRunsTable, BackgroundRun> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BackgroundRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _taskMeta = const VerificationMeta('task');
+  @override
+  late final GeneratedColumn<String> task = GeneratedColumn<String>(
+    'task',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _triggerMeta = const VerificationMeta(
+    'trigger',
+  );
+  @override
+  late final GeneratedColumn<String> trigger = GeneratedColumn<String>(
+    'trigger',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finishedAtMeta = const VerificationMeta(
+    'finishedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> finishedAt = GeneratedColumn<DateTime>(
+    'finished_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _okMeta = const VerificationMeta('ok');
+  @override
+  late final GeneratedColumn<bool> ok = GeneratedColumn<bool>(
+    'ok',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ok" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _errorMeta = const VerificationMeta('error');
+  @override
+  late final GeneratedColumn<String> error = GeneratedColumn<String>(
+    'error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    task,
+    trigger,
+    startedAt,
+    finishedAt,
+    ok,
+    error,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'background_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BackgroundRun> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('task')) {
+      context.handle(
+        _taskMeta,
+        task.isAcceptableOrUnknown(data['task']!, _taskMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_taskMeta);
+    }
+    if (data.containsKey('trigger')) {
+      context.handle(
+        _triggerMeta,
+        trigger.isAcceptableOrUnknown(data['trigger']!, _triggerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_triggerMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('finished_at')) {
+      context.handle(
+        _finishedAtMeta,
+        finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_finishedAtMeta);
+    }
+    if (data.containsKey('ok')) {
+      context.handle(_okMeta, ok.isAcceptableOrUnknown(data['ok']!, _okMeta));
+    } else if (isInserting) {
+      context.missing(_okMeta);
+    }
+    if (data.containsKey('error')) {
+      context.handle(
+        _errorMeta,
+        error.isAcceptableOrUnknown(data['error']!, _errorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BackgroundRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BackgroundRun(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      task: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task'],
+      )!,
+      trigger: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trigger'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      finishedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}finished_at'],
+      )!,
+      ok: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ok'],
+      )!,
+      error: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error'],
+      ),
+    );
+  }
+
+  @override
+  $BackgroundRunsTable createAlias(String alias) {
+    return $BackgroundRunsTable(attachedDatabase, alias);
+  }
+}
+
+class BackgroundRun extends DataClass implements Insertable<BackgroundRun> {
+  final int id;
+
+  /// The task's name, e.g. 'daily-log'.
+  final String task;
+
+  /// What started the run: 'periodic', 'app-open' or 'test'.
+  final String trigger;
+  final DateTime startedAt;
+  final DateTime finishedAt;
+  final bool ok;
+  final String? error;
+  const BackgroundRun({
+    required this.id,
+    required this.task,
+    required this.trigger,
+    required this.startedAt,
+    required this.finishedAt,
+    required this.ok,
+    this.error,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['task'] = Variable<String>(task);
+    map['trigger'] = Variable<String>(trigger);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['finished_at'] = Variable<DateTime>(finishedAt);
+    map['ok'] = Variable<bool>(ok);
+    if (!nullToAbsent || error != null) {
+      map['error'] = Variable<String>(error);
+    }
+    return map;
+  }
+
+  BackgroundRunsCompanion toCompanion(bool nullToAbsent) {
+    return BackgroundRunsCompanion(
+      id: Value(id),
+      task: Value(task),
+      trigger: Value(trigger),
+      startedAt: Value(startedAt),
+      finishedAt: Value(finishedAt),
+      ok: Value(ok),
+      error: error == null && nullToAbsent
+          ? const Value.absent()
+          : Value(error),
+    );
+  }
+
+  factory BackgroundRun.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BackgroundRun(
+      id: serializer.fromJson<int>(json['id']),
+      task: serializer.fromJson<String>(json['task']),
+      trigger: serializer.fromJson<String>(json['trigger']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      finishedAt: serializer.fromJson<DateTime>(json['finishedAt']),
+      ok: serializer.fromJson<bool>(json['ok']),
+      error: serializer.fromJson<String?>(json['error']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'task': serializer.toJson<String>(task),
+      'trigger': serializer.toJson<String>(trigger),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'finishedAt': serializer.toJson<DateTime>(finishedAt),
+      'ok': serializer.toJson<bool>(ok),
+      'error': serializer.toJson<String?>(error),
+    };
+  }
+
+  BackgroundRun copyWith({
+    int? id,
+    String? task,
+    String? trigger,
+    DateTime? startedAt,
+    DateTime? finishedAt,
+    bool? ok,
+    Value<String?> error = const Value.absent(),
+  }) => BackgroundRun(
+    id: id ?? this.id,
+    task: task ?? this.task,
+    trigger: trigger ?? this.trigger,
+    startedAt: startedAt ?? this.startedAt,
+    finishedAt: finishedAt ?? this.finishedAt,
+    ok: ok ?? this.ok,
+    error: error.present ? error.value : this.error,
+  );
+  BackgroundRun copyWithCompanion(BackgroundRunsCompanion data) {
+    return BackgroundRun(
+      id: data.id.present ? data.id.value : this.id,
+      task: data.task.present ? data.task.value : this.task,
+      trigger: data.trigger.present ? data.trigger.value : this.trigger,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      finishedAt: data.finishedAt.present
+          ? data.finishedAt.value
+          : this.finishedAt,
+      ok: data.ok.present ? data.ok.value : this.ok,
+      error: data.error.present ? data.error.value : this.error,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BackgroundRun(')
+          ..write('id: $id, ')
+          ..write('task: $task, ')
+          ..write('trigger: $trigger, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('ok: $ok, ')
+          ..write('error: $error')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, task, trigger, startedAt, finishedAt, ok, error);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BackgroundRun &&
+          other.id == this.id &&
+          other.task == this.task &&
+          other.trigger == this.trigger &&
+          other.startedAt == this.startedAt &&
+          other.finishedAt == this.finishedAt &&
+          other.ok == this.ok &&
+          other.error == this.error);
+}
+
+class BackgroundRunsCompanion extends UpdateCompanion<BackgroundRun> {
+  final Value<int> id;
+  final Value<String> task;
+  final Value<String> trigger;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> finishedAt;
+  final Value<bool> ok;
+  final Value<String?> error;
+  const BackgroundRunsCompanion({
+    this.id = const Value.absent(),
+    this.task = const Value.absent(),
+    this.trigger = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.finishedAt = const Value.absent(),
+    this.ok = const Value.absent(),
+    this.error = const Value.absent(),
+  });
+  BackgroundRunsCompanion.insert({
+    this.id = const Value.absent(),
+    required String task,
+    required String trigger,
+    required DateTime startedAt,
+    required DateTime finishedAt,
+    required bool ok,
+    this.error = const Value.absent(),
+  }) : task = Value(task),
+       trigger = Value(trigger),
+       startedAt = Value(startedAt),
+       finishedAt = Value(finishedAt),
+       ok = Value(ok);
+  static Insertable<BackgroundRun> custom({
+    Expression<int>? id,
+    Expression<String>? task,
+    Expression<String>? trigger,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? finishedAt,
+    Expression<bool>? ok,
+    Expression<String>? error,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (task != null) 'task': task,
+      if (trigger != null) 'trigger': trigger,
+      if (startedAt != null) 'started_at': startedAt,
+      if (finishedAt != null) 'finished_at': finishedAt,
+      if (ok != null) 'ok': ok,
+      if (error != null) 'error': error,
+    });
+  }
+
+  BackgroundRunsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? task,
+    Value<String>? trigger,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? finishedAt,
+    Value<bool>? ok,
+    Value<String?>? error,
+  }) {
+    return BackgroundRunsCompanion(
+      id: id ?? this.id,
+      task: task ?? this.task,
+      trigger: trigger ?? this.trigger,
+      startedAt: startedAt ?? this.startedAt,
+      finishedAt: finishedAt ?? this.finishedAt,
+      ok: ok ?? this.ok,
+      error: error ?? this.error,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (task.present) {
+      map['task'] = Variable<String>(task.value);
+    }
+    if (trigger.present) {
+      map['trigger'] = Variable<String>(trigger.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (finishedAt.present) {
+      map['finished_at'] = Variable<DateTime>(finishedAt.value);
+    }
+    if (ok.present) {
+      map['ok'] = Variable<bool>(ok.value);
+    }
+    if (error.present) {
+      map['error'] = Variable<String>(error.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BackgroundRunsCompanion(')
+          ..write('id: $id, ')
+          ..write('task: $task, ')
+          ..write('trigger: $trigger, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('ok: $ok, ')
+          ..write('error: $error')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8851,6 +9299,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DailyBudgetLogTable dailyBudgetLog = $DailyBudgetLogTable(this);
   late final $MonthlyPlansTable monthlyPlans = $MonthlyPlansTable(this);
   late final $HealthScoresTable healthScores = $HealthScoresTable(this);
+  late final $BackgroundRunsTable backgroundRuns = $BackgroundRunsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8871,6 +9320,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyBudgetLog,
     monthlyPlans,
     healthScores,
+    backgroundRuns,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -14204,6 +14654,251 @@ typedef $$HealthScoresTableProcessedTableManager =
       HealthScoreRow,
       PrefetchHooks Function()
     >;
+typedef $$BackgroundRunsTableCreateCompanionBuilder =
+    BackgroundRunsCompanion Function({
+      Value<int> id,
+      required String task,
+      required String trigger,
+      required DateTime startedAt,
+      required DateTime finishedAt,
+      required bool ok,
+      Value<String?> error,
+    });
+typedef $$BackgroundRunsTableUpdateCompanionBuilder =
+    BackgroundRunsCompanion Function({
+      Value<int> id,
+      Value<String> task,
+      Value<String> trigger,
+      Value<DateTime> startedAt,
+      Value<DateTime> finishedAt,
+      Value<bool> ok,
+      Value<String?> error,
+    });
+
+class $$BackgroundRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $BackgroundRunsTable> {
+  $$BackgroundRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get task => $composableBuilder(
+    column: $table.task,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trigger => $composableBuilder(
+    column: $table.trigger,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ok => $composableBuilder(
+    column: $table.ok,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BackgroundRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $BackgroundRunsTable> {
+  $$BackgroundRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get task => $composableBuilder(
+    column: $table.task,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trigger => $composableBuilder(
+    column: $table.trigger,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ok => $composableBuilder(
+    column: $table.ok,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get error => $composableBuilder(
+    column: $table.error,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BackgroundRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BackgroundRunsTable> {
+  $$BackgroundRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get task =>
+      $composableBuilder(column: $table.task, builder: (column) => column);
+
+  GeneratedColumn<String> get trigger =>
+      $composableBuilder(column: $table.trigger, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
+    column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get ok =>
+      $composableBuilder(column: $table.ok, builder: (column) => column);
+
+  GeneratedColumn<String> get error =>
+      $composableBuilder(column: $table.error, builder: (column) => column);
+}
+
+class $$BackgroundRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BackgroundRunsTable,
+          BackgroundRun,
+          $$BackgroundRunsTableFilterComposer,
+          $$BackgroundRunsTableOrderingComposer,
+          $$BackgroundRunsTableAnnotationComposer,
+          $$BackgroundRunsTableCreateCompanionBuilder,
+          $$BackgroundRunsTableUpdateCompanionBuilder,
+          (
+            BackgroundRun,
+            BaseReferences<_$AppDatabase, $BackgroundRunsTable, BackgroundRun>,
+          ),
+          BackgroundRun,
+          PrefetchHooks Function()
+        > {
+  $$BackgroundRunsTableTableManager(
+    _$AppDatabase db,
+    $BackgroundRunsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BackgroundRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BackgroundRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BackgroundRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> task = const Value.absent(),
+                Value<String> trigger = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> finishedAt = const Value.absent(),
+                Value<bool> ok = const Value.absent(),
+                Value<String?> error = const Value.absent(),
+              }) => BackgroundRunsCompanion(
+                id: id,
+                task: task,
+                trigger: trigger,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                ok: ok,
+                error: error,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String task,
+                required String trigger,
+                required DateTime startedAt,
+                required DateTime finishedAt,
+                required bool ok,
+                Value<String?> error = const Value.absent(),
+              }) => BackgroundRunsCompanion.insert(
+                id: id,
+                task: task,
+                trigger: trigger,
+                startedAt: startedAt,
+                finishedAt: finishedAt,
+                ok: ok,
+                error: error,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BackgroundRunsTable, BackgroundRun>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $BackgroundRunsTable,
+                    BackgroundRun
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BackgroundRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BackgroundRunsTable,
+      BackgroundRun,
+      $$BackgroundRunsTableFilterComposer,
+      $$BackgroundRunsTableOrderingComposer,
+      $$BackgroundRunsTableAnnotationComposer,
+      $$BackgroundRunsTableCreateCompanionBuilder,
+      $$BackgroundRunsTableUpdateCompanionBuilder,
+      (
+        BackgroundRun,
+        BaseReferences<_$AppDatabase, $BackgroundRunsTable, BackgroundRun>,
+      ),
+      BackgroundRun,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -14238,4 +14933,6 @@ class $AppDatabaseManager {
       $$MonthlyPlansTableTableManager(_db, _db.monthlyPlans);
   $$HealthScoresTableTableManager get healthScores =>
       $$HealthScoresTableTableManager(_db, _db.healthScores);
+  $$BackgroundRunsTableTableManager get backgroundRuns =>
+      $$BackgroundRunsTableTableManager(_db, _db.backgroundRuns);
 }

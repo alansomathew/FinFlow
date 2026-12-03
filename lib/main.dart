@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'src/app.dart';
+import 'src/background/background_setup.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +22,10 @@ void main() async {
       "Firebase initialization failed, continuing in offline/guest mode: $e",
     );
   }
+
+  // Background job: closes days, and (later steps) posts recurring
+  // transactions and sends reminders while the app is closed.
+  await registerBackgroundWork();
 
   runApp(const ProviderScope(child: FinFlowApp()));
 }
