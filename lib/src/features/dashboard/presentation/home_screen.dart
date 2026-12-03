@@ -32,7 +32,10 @@ import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
 import '../../../services/app_settings_service.dart';
 import '../../../services/notification_service.dart';
+import '../../insights/application/daily_budget_controller.dart';
 import '../../insights/application/daily_reminders.dart';
+import '../../insights/application/month_close.dart';
+import '../../insights/presentation/health_score_card.dart';
 import '../../../services/pro_tier_service.dart';
 
 final activeTabProvider = StateProvider<int>((ref) => 0);
@@ -68,6 +71,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final service = ref.read(notificationServiceProvider);
       final launchTarget = await service.init();
       if (launchTarget != null) _openTarget(launchTarget);
+      await _closeMonthIfDue();
       await ref.read(dailyReminderSchedulerProvider).reschedule();
 
       if (await service.isPermitted()) return;
@@ -137,9 +141,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkSmsReview();
-      // Today's figures may have changed (a new day, synced spending).
-      ref.read(dailyReminderSchedulerProvider).reschedule();
+      // A new month may have started, and today's figures may have
+      // changed (a new day, synced spending).
+      _closeMonthIfDue().then(
+        (_) => ref.read(dailyReminderSchedulerProvider).reschedule(),
+      );
     }
+  }
+
+  /// Closes last month (final score, budgets carried over, new plan) on
+  /// the first open of a new month; a no-op otherwise. Screens reload so
+  /// the new month's figures show.
+  Future<void> _closeMonthIfDue() async {
+    final result = await ref.read(monthCloseProvider).runIfDue();
+    if (result.closed.isEmpty || !mounted) return;
+    ref.invalidate(budgetListProvider);
+    ref.invalidate(healthScoreStatusProvider);
+    ref.invalidate(dailyBudgetStatusProvider);
   }
 
   /// Auto-surfaces the SMS review sheet on app open/resume, but only once
