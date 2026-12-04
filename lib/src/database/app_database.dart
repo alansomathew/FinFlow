@@ -59,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -152,6 +152,24 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 21) {
         await m.createTable(backgroundRuns);
+      }
+      // From below 15 the v15 rebuild already created these columns.
+      if (from >= 15 && from < 22) {
+        for (final column in <GeneratedColumn<Object>>[
+          investments.kind,
+          investments.principal,
+          investments.monthlyAmount,
+          investments.ratePercent,
+          investments.startDate,
+          investments.tenureMonths,
+          investments.debitAccountId,
+          investments.chitValue,
+          investments.prizedMonth,
+          investments.prizeAmount,
+          investments.dividends,
+        ]) {
+          await m.addColumn(investments, column);
+        }
       }
     },
     beforeOpen: (details) async {
@@ -254,6 +272,20 @@ class AppDatabase extends _$AppDatabase {
           investments.purchasePrice: paise('purchase_price'),
           investments.currentPrice: paise('current_price'),
         },
+        // Columns added after v15 do not exist in the old table yet.
+        newColumns: [
+          investments.kind,
+          investments.principal,
+          investments.monthlyAmount,
+          investments.ratePercent,
+          investments.startDate,
+          investments.tenureMonths,
+          investments.debitAccountId,
+          investments.chitValue,
+          investments.prizedMonth,
+          investments.prizeAmount,
+          investments.dividends,
+        ],
       ),
     );
     await m.alterTable(

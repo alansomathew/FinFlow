@@ -7,6 +7,7 @@ import '../../../utils/month_key.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/budget_repository.dart';
 import 'salary_budget_planner_sheet.dart';
+import 'salary_split_card.dart';
 
 class BudgetTab extends ConsumerStatefulWidget {
   const BudgetTab({super.key});
@@ -696,6 +697,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const SalarySplitCard(),
                     Icon(
                       Icons.calculate_outlined,
                       color: colors.textSecondary,
@@ -873,6 +875,9 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                   ],
                 ),
                 AppSizes.h16,
+
+                // How this month's salary is divided, and actuals against it.
+                const SalarySplitCard(),
 
                 // 50/30/20 Split Progress Row
                 Card(

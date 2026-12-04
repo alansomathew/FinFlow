@@ -195,17 +195,37 @@ service cloud.firestore {
           && optStrOrNull('linked_account_id', 100);
     }
 
+    function optNumOrNull(k, min, max) {
+      return !(k in data()) || data()[k] == null || optNum(k, min, max);
+    }
+
     function validInvestment(docId) {
       return onlyKeys(['id', 'type', 'name', 'units_quantity',
-                       'purchase_price', 'current_price', 'date_purchased'])
+                       'purchase_price', 'current_price', 'date_purchased',
+                       // Deposits, schemes and chit funds (all optional).
+                       'kind', 'principal', 'monthly_amount', 'rate_percent',
+                       'start_date', 'tenure_months', 'debit_account_id',
+                       'chit_value', 'prized_month', 'prize_amount',
+                       'dividends'])
           && requireOnCreate(['id', 'name'])
           && idMatches(docId)
-          && optStr('type', 40)
+          && optStr('type', 60)
           && optStr('name', 100)
           && optNum('units_quantity', 0, 1000000000000)
           && money('purchase_price')
           && money('current_price')
-          && optStrOrNull('date_purchased', 40);
+          && optStrOrNull('date_purchased', 40)
+          && optStrOrNull('kind', 20)
+          && optNumOrNull('principal', 0, 1000000000000)
+          && optNumOrNull('monthly_amount', 0, 1000000000000)
+          && optNumOrNull('rate_percent', 0, 100)
+          && optStrOrNull('start_date', 40)
+          && optNumOrNull('tenure_months', 0, 1200)
+          && optStrOrNull('debit_account_id', 100)
+          && optNumOrNull('chit_value', 0, 1000000000000)
+          && optNumOrNull('prized_month', 1, 1200)
+          && optNumOrNull('prize_amount', 0, 1000000000000)
+          && optNumOrNull('dividends', 0, 1000000000000);
     }
 
     // ---------- paths ----------

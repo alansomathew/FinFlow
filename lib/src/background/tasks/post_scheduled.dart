@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/debt/data/debt_repository.dart';
+import '../../features/investments/data/investments_repository.dart';
 import '../../features/transactions/data/recurring_repository.dart';
 
 /// Posts everything that has fallen due: recurring transactions (bills,
-/// SIPs, salary...) and loan EMIs. Run on app open and by the background
+/// salary...), loan EMIs and investment instalments (RD, SIP, PPF, chit). Run on app open and by the background
 /// job; both may run at once, and every posted item has an id made from
 /// its rule or loan and due date, so nothing is posted twice.
 class ScheduledPosting {
@@ -18,7 +19,10 @@ class ScheduledPosting {
         .read(recurringRepositoryProvider)
         .materializeDueRules();
     final emis = await _ref.read(debtRepositoryProvider).postDueEmis();
-    return recurring + emis;
+    final instalments = await _ref
+        .read(investmentsRepositoryProvider)
+        .postDueInstalments();
+    return recurring + emis + instalments;
   }
 }
 

@@ -898,8 +898,16 @@ class _NetWorthTrendCardState extends ConsumerState<_NetWorthTrendCard> {
     ).format(amount);
   }
 
+  void _reloadOnChange(Object? previous, AsyncValue<Object?> next) {
+    if (next.hasValue) _recordAndLoad();
+  }
+
   @override
   Widget build(BuildContext context) {
+    // A new account, investment or loan changes today's net worth.
+    ref.listen(accountListProvider, _reloadOnChange);
+    ref.listen(investmentListProvider, _reloadOnChange);
+    ref.listen(loanListProvider, _reloadOnChange);
     final colors = context.colors;
     return Card(
       color: colors.cardBg,

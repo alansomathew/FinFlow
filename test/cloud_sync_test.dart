@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:finflow/src/database/app_database.dart';
 import 'package:finflow/src/features/accounts/data/accounts_repository.dart';
 import 'package:finflow/src/features/budget/data/budget_repository.dart';
@@ -146,5 +147,66 @@ void main() {
     ]);
     expect(applied, 1);
     expect(await txIds(), ['good']);
+  });
+
+  test('older documents with a Firestore timestamp date still apply', () async {
+    await applyCloudDocuments(db, 'accounts', [CloudDoc('a1', _account('a1'))]);
+    await applyCloudDocuments(db, 'transactions', [
+      CloudDoc('t1', {
+        ..._tx('t1'),
+        'date': Timestamp.fromDate(DateTime(2026, 11, 15, 10)),
+      }),
+    ]);
+    final tx =
+        (await container.read(transactionRepositoryProvider).getTransactions())
+            .single;
+    expect(tx.date, DateTime(2026, 11, 15, 10));
+  });
+
+  test('a transaction with no or unknown account goes to Unassigned', () async {
+    await applyCloudDocuments(db, 'transactions', [
+      CloudDoc('blank', {..._tx('blank'), 'account_id': ''}),
+      CloudDoc('gone', {..._tx('gone'), 'account_id': 'deleted-elsewhere'}),
+    ]);
+    final txs = await container
+        .read(transactionRepositoryProvider)
+        .getTransactions();
+    expect(txs.map((t) => t.accountId).toSet(), {unassignedAccountId});
+    expect(await accountIds(), [unassignedAccountId]);
+  });
+  group('docsFromChanges', () {
+    CloudChange change(
+      String id, {
+      bool removed = false,
+      bool pending = false,
+    }) => (
+      id: id,
+      removed: removed,
+      pending: pending,
+      data: removed ? null : {'id': id},
+    );
+
+    test('a removed change for a never-confirmed doc is ignored', () {
+      // The server rejected this write, so it was never seen there.
+      final seen = <String>{};
+      final docs = docsFromChanges([change('new', removed: true)], seen);
+      expect(docs, isEmpty);
+    });
+
+    test('a removed change for a confirmed doc deletes it', () {
+      final seen = <String>{};
+      docsFromChanges([change('a')], seen);
+      final docs = docsFromChanges([change('a', removed: true)], seen);
+      expect(docs.single.id, 'a');
+      expect(docs.single.data, isNull);
+      expect(seen, isEmpty);
+    });
+
+    test('changes with pending local writes are skipped', () {
+      final seen = <String>{};
+      final docs = docsFromChanges([change('a', pending: true)], seen);
+      expect(docs, isEmpty);
+      expect(seen, isEmpty);
+    });
   });
 }

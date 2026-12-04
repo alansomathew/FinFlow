@@ -55,7 +55,8 @@ Future<int> applyCloudDocuments(
   await db.transaction(() async {
     for (final doc in docs) {
       try {
-        final data = doc.data;
+        final raw = doc.data;
+        final data = raw == null ? null : normalizeCloudData(raw);
         final live =
             data != null &&
             isLiveDocument(data) &&
@@ -72,6 +73,50 @@ Future<int> applyCloudDocuments(
     }
   });
   return applied;
+}
+
+/// Id of the local account that holds transactions whose account is
+/// missing or blank.
+const unassignedAccountId = 'unassigned';
+
+Future<bool> _accountExists(AppDatabase db, String id) async {
+  if (id.isEmpty) return false;
+  final row =
+      await (db.selectOnly(db.accounts)
+            ..addColumns([db.accounts.id])
+            ..where(db.accounts.id.equals(id)))
+          .getSingleOrNull();
+  return row != null;
+}
+
+/// Creates the "Unassigned" account on first need; returns its id. The
+/// user can move its transactions to a real account and close it.
+Future<String> _unassignedAccount(AppDatabase db) async {
+  await db
+      .into(db.accounts)
+      .insert(
+        AccountsCompanion.insert(
+          id: unassignedAccountId,
+          name: 'Unassigned',
+          type: 'cash',
+          balance: 0,
+          openingBalance: const Value(0),
+          colorHex: '#6B7280',
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+  return unassignedAccountId;
+}
+
+/// Firestore timestamps (written by older app versions) become ISO
+/// strings, the format every model reads.
+Map<String, dynamic> normalizeCloudData(Map<String, dynamic> data) {
+  return {
+    for (final e in data.entries)
+      e.key: e.value is Timestamp
+          ? (e.value as Timestamp).toDate().toIso8601String()
+          : e.value,
+  };
 }
 
 /// Uses the document id when the stored 'id' field is missing or empty
@@ -96,7 +141,18 @@ Future<void> _upsert(
           .into(db.accounts)
           .insertOnConflictUpdate(c.copyWith(deletedAt: live));
     case 'transactions':
-      final c = TransactionModel.fromMap(_withId(docId, data)).toCompanion();
+      var c = TransactionModel.fromMap(_withId(docId, data)).toCompanion();
+      // Older versions saved some SMS transactions with no account, and an
+      // account can be missing on this phone. File those under one
+      // "Unassigned" account instead of dropping them.
+      final account = c.accountId.value;
+      if (!await _accountExists(db, account)) {
+        c = c.copyWith(accountId: Value(await _unassignedAccount(db)));
+      }
+      final to = c.toAccountId.present ? c.toAccountId.value : null;
+      if (to != null && to.isNotEmpty && !await _accountExists(db, to)) {
+        c = c.copyWith(toAccountId: Value(await _unassignedAccount(db)));
+      }
       await db
           .into(db.transactions)
           .insertOnConflictUpdate(c.copyWith(deletedAt: live));
@@ -193,6 +249,38 @@ Future<void> _markDeleted(
 /// another device (or from the server on first sign-in) is copied into the
 /// phone database, then the screens showing that data reload. Changes this
 /// phone made itself are skipped: they are already in the phone database.
+/// One change from a Firestore snapshot, reduced to what sync needs.
+typedef CloudChange = ({
+  String id,
+  bool removed,
+  bool pending,
+  Map<String, dynamic>? data,
+});
+
+/// Turns snapshot changes into documents to apply locally.
+///
+/// Changes with pending local writes are skipped (this device made them).
+/// A "removed" change only deletes locally when the server had confirmed the
+/// document before: a write the server rejects (for example by security
+/// rules) shows up as "removed" for a document that never existed there, and
+/// must not wipe the row the user just saved.
+List<CloudDoc> docsFromChanges(
+  Iterable<CloudChange> changes,
+  Set<String> seen,
+) {
+  final docs = <CloudDoc>[];
+  for (final change in changes) {
+    if (change.pending) continue;
+    if (change.removed) {
+      if (seen.remove(change.id)) docs.add(CloudDoc(change.id, null));
+    } else {
+      seen.add(change.id);
+      docs.add(CloudDoc(change.id, change.data));
+    }
+  }
+  return docs;
+}
+
 class CloudSync {
   CloudSync(this._ref, this.uid, {this.firestore});
 
@@ -203,6 +291,9 @@ class CloudSync {
   final FirebaseFirestore? firestore;
   final _subscriptions = <StreamSubscription<void>>[];
   Future<void> _queue = Future.value();
+
+  /// Per collection, the ids the server has confirmed to exist.
+  final _seen = <String, Set<String>>{};
   bool _disposed = false;
 
   FirebaseFirestore get _fs => firestore ?? FirebaseFirestore.instance;
@@ -229,16 +320,15 @@ class CloudSync {
     final query = _fs.collection('users').doc(uid).collection(collection);
     final sub = query.snapshots().listen(
       (snapshot) {
-        final docs = [
+        final docs = docsFromChanges([
           for (final change in snapshot.docChanges)
-            if (!change.doc.metadata.hasPendingWrites)
-              CloudDoc(
-                change.doc.id,
-                change.type == DocumentChangeType.removed
-                    ? null
-                    : change.doc.data(),
-              ),
-        ];
+            (
+              id: change.doc.id,
+              removed: change.type == DocumentChangeType.removed,
+              pending: change.doc.metadata.hasPendingWrites,
+              data: change.doc.data(),
+            ),
+        ], _seen.putIfAbsent(collection, () => <String>{}));
         // One snapshot at a time, in arrival order.
         _queue = _queue.then((_) async {
           await _apply(collection, docs);
