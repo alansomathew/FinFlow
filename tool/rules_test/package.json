@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Firestore security rules tests for FinFlow, run on the emulator.",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/rules.test.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
