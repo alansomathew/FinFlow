@@ -35,6 +35,7 @@ import '../../../services/notification_service.dart';
 import '../../insights/application/daily_budget_controller.dart';
 import '../../insights/application/daily_reminders.dart';
 import '../../insights/application/month_close.dart';
+import '../../../background/tasks/bill_reminders.dart';
 import '../../insights/presentation/health_score_card.dart';
 import '../../../services/pro_tier_service.dart';
 
@@ -73,6 +74,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       if (launchTarget != null) _openTarget(launchTarget);
       await _closeMonthIfDue();
       await ref.read(dailyReminderSchedulerProvider).reschedule();
+      await ref.read(billReminderSchedulerProvider).reschedule();
 
       if (await service.isPermitted()) return;
       final prefs = await SharedPreferences.getInstance();

@@ -78,6 +78,9 @@ class MonthClose {
     try {
       final now = _ref.read(clockProvider)();
       final prefs = await SharedPreferences.getInstance();
+      // The app and the background job each cache settings; re-read so
+      // one doesn't close a month the other just closed.
+      await prefs.reload();
       final due = monthsToClose(
         lastClosed: prefs.getString(lastClosedKey),
         now: now,

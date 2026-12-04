@@ -51,3 +51,25 @@ jobs:
 
       - name: Build debug APK
         run: flutter build apk --debug
+
+
+  firestore-rules:
+    # Security rules tests on the Firestore emulator (no Blaze plan needed).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install test dependencies
+        run: npm ci --prefix tool/rules_test
+
+      - name: Run rules tests on the emulator
+        run: npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-finflow "npm --prefix tool/rules_test test"

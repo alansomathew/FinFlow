@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 import '../features/insights/data/daily_budget_repository.dart';
+import '../features/insights/application/daily_reminders.dart';
+import '../features/insights/application/month_close.dart';
+import 'tasks/bill_reminders.dart';
 import 'tasks/post_scheduled.dart';
 
 /// One job the background runner does. It gets a [ProviderContainer]
@@ -93,8 +96,7 @@ class BackgroundRunner {
   }
 }
 
-/// The tasks the periodic job runs, in order. Step 4.3 adds reminders and
-/// month close.
+/// The tasks the periodic job runs, in order.
 final defaultBackgroundTasks = <BackgroundTask>[
   // Recurring transactions and EMIs that have fallen due.
   BackgroundTask(
@@ -106,5 +108,17 @@ final defaultBackgroundTasks = <BackgroundTask>[
   BackgroundTask(
     'daily-log',
     (c) => c.read(dailyBudgetRepositoryProvider).refreshLog(),
+  ),
+  // On the first run of a new month: final score, carry-over, new plan.
+  BackgroundTask('month-close', (c) => c.read(monthCloseProvider).runIfDue()),
+  // 8 AM budget and 9 PM summary with up-to-date figures.
+  BackgroundTask(
+    'daily-reminders',
+    (c) => c.read(dailyReminderSchedulerProvider).reschedule(),
+  ),
+  // Card bill (7/3/1 days), EMI (3 days) and SIP-day reminders.
+  BackgroundTask(
+    'bill-reminders',
+    (c) => c.read(billReminderSchedulerProvider).reschedule(),
   ),
 ];
