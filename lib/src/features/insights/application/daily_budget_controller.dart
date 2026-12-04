@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../services/notification_service.dart';
+import '../../../services/notification_settings.dart';
 import '../../budget/data/budget_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../data/daily_budget_repository.dart';
@@ -14,8 +15,10 @@ import 'envelope_alerts.dart';
 /// replaces an earlier one in the tray instead of stacking.
 const overspendNotificationId = 1001;
 
-/// No alerts from 10 PM to 7 AM.
-bool isQuietHour(DateTime time) => time.hour >= 22 || time.hour < 7;
+/// Whether [time] is in the quiet hours (by default 10 PM to 7 AM; the
+/// user can change them in Settings).
+bool isQuietHour(DateTime time, {QuietHours hours = QuietHours.standard}) =>
+    hours.contains(time);
 
 final _inr = NumberFormat.currency(
   locale: 'en_IN',
@@ -122,7 +125,9 @@ class DailyBudgetController {
 
       final alert = overspendAlert(budget);
       if (alert == null) return false;
-      if (isQuietHour(now)) return false;
+      final settings = await NotificationSettings.load();
+      if (!settings.alertsOn) return false;
+      if (isQuietHour(now, hours: settings.quietHours)) return false;
       if ((await repo.dayFor(now))?.alertedAt != null) return false;
 
       await _ref

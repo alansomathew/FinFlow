@@ -6,16 +6,10 @@ import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../../l10n/generated/app_localizations.dart';
-import '../../accounts/data/accounts_repository.dart';
 import '../../accounts/presentation/accounts_list_screen.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../budget/data/budget_repository.dart';
-import '../../budget/data/custom_categories_repository.dart';
-import '../../debt/data/debt_repository.dart';
-import '../../goals/data/goals_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
-import '../../investments/data/investments_repository.dart';
-import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/presentation/transaction_form_sheet.dart';
 import 'dashboard_tab.dart';
 import '../../transactions/presentation/transactions_tab.dart';
@@ -27,17 +21,13 @@ import '../../sms/data/sms_repository.dart';
 import '../../sms/presentation/sms_review_sheet.dart';
 import '../../sms/presentation/sms_sandbox_sheet.dart';
 import '../../debt/presentation/debt_planner_sheet.dart';
-import '../../../database/clear_data_service.dart';
-import '../../../database/database_provider.dart';
-import '../../../sync/cloud_writer.dart';
-import '../../../services/app_settings_service.dart';
 import '../../../services/notification_service.dart';
 import '../../insights/application/daily_budget_controller.dart';
 import '../../insights/application/daily_reminders.dart';
 import '../../insights/application/month_close.dart';
 import '../../../background/tasks/bill_reminders.dart';
 import '../../insights/presentation/health_score_card.dart';
-import '../../../services/pro_tier_service.dart';
+import '../../settings/presentation/settings_screen.dart';
 
 final activeTabProvider = StateProvider<int>((ref) => 0);
 
@@ -197,170 +187,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       backgroundColor: Colors.transparent,
       builder: (context) => const TransactionFormSheet(),
     );
-  }
-
-  // Dialog/snackbar text here is hardcoded English rather than localized,
-  // matching every other dialog in the app (e.g. the guest-migration
-  // dialog in login_screen.dart) -- only navigation/menu labels have been
-  // translated so far, per the ad-hoc localization rollout's partial
-  // coverage.
-  Future<void> _confirmClearAllData(
-    BuildContext sheetContext,
-    WidgetRef ref,
-    UserProfile user,
-  ) async {
-    final colors = sheetContext.colors;
-
-    final confirmed = await showDialog<bool>(
-      context: sheetContext,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: colors.error),
-            const SizedBox(width: 10),
-            Text(
-              'Clear All Data?',
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          user.isGuest
-              ? 'This permanently deletes every account, transaction, budget, '
-                    'loan, investment, and goal stored on this device. This '
-                    'cannot be undone.'
-              : 'This permanently deletes every account, transaction, budget, '
-                    'loan, investment, and goal for your account, both on '
-                    'this device and in the cloud. This cannot be undone.',
-          style: TextStyle(color: colors.textSecondary, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: colors.textSecondary),
-            ),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: ElevatedButton.styleFrom(backgroundColor: colors.error),
-            child: const Text(
-              'Delete Everything',
-              style: TextStyle(color: Colors.white),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-    if (sheetContext.mounted) Navigator.pop(sheetContext);
-
-    final result = await ClearDataService.clearAll(
-      uid: user.isGuest ? null : user.uid,
-      db: ref.read(appDatabaseProvider),
-    );
-
-    ref.invalidate(accountListProvider);
-    ref.invalidate(transactionListProvider);
-    ref.invalidate(budgetListProvider);
-    ref.invalidate(investmentListProvider);
-    ref.invalidate(goalListProvider);
-    ref.invalidate(loanListProvider);
-    ref.invalidate(customCategoryListProvider);
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          result == ClearDataResult.success
-              ? 'All data cleared.'
-              : "Couldn't clear your cloud data -- nothing was deleted. "
-                    'Check your connection and try again.',
-        ),
-        backgroundColor: result == ClearDataResult.success
-            ? colors.success
-            : colors.error,
-      ),
-    );
-  }
-
-  /// Signs out, which wipes this phone's copy of the data. Asks first when
-  /// that would lose something: a guest's data exists only here, and a
-  /// signed-in user may have saves the cloud hasn't received yet.
-  Future<void> _signOut() async {
-    final user = ref.read(authProvider);
-    if (user == null) return;
-
-    String? warning;
-    if (user.isGuest) {
-      if (await ref.read(appDatabaseProvider).hasUserData()) {
-        warning =
-            'Guest Mode keeps your data only on this phone. Signing out '
-            'deletes it. To keep it, sign in with an account instead and '
-            'choose to upload your guest data.';
-      }
-    } else if (await hasUnsyncedCloudWrites()) {
-      warning =
-          "Some recent changes haven't reached the cloud yet, usually "
-          "because you're offline. Signing out now deletes them from this "
-          'phone. Connect to the internet and wait a moment to keep them.';
-    }
-
-    final message = warning;
-    if (message != null) {
-      if (!mounted) return;
-      final colors = context.colors;
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-          ),
-          title: Text(
-            'Sign out and delete data?',
-            style: TextStyle(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            message,
-            style: TextStyle(color: colors.textSecondary, height: 1.4),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: colors.textSecondary),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              style: ElevatedButton.styleFrom(backgroundColor: colors.error),
-              child: const Text(
-                'Sign out anyway',
-                style: TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-      );
-      if (proceed != true) return;
-    }
-
-    await ref.read(authProvider.notifier).signOut();
-    if (mounted) context.go('/login');
   }
 
   void _showProfileMenu(BuildContext context, WidgetRef ref) {
@@ -650,242 +476,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                     AppSizes.h12,
                     Divider(color: colors.border, height: 1),
-                    AppSizes.h12,
-
-                    // Theme selector
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSizes.md,
-                      ),
-                      child: Text(
-                        l10n.menuTheme,
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    AppSizes.h8,
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final mode =
-                            ref.watch(themeModeProvider).valueOrNull ??
-                            ThemeMode.dark;
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSizes.md,
-                          ),
-                          child: SegmentedButton<ThemeMode>(
-                            segments: [
-                              ButtonSegment(
-                                value: ThemeMode.light,
-                                icon: const Icon(
-                                  Icons.light_mode_rounded,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.menuThemeLight),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.dark,
-                                icon: const Icon(
-                                  Icons.dark_mode_rounded,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.menuThemeDark),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.system,
-                                icon: const Icon(
-                                  Icons.brightness_auto_rounded,
-                                  size: 16,
-                                ),
-                                label: Text(l10n.menuThemeSystem),
-                              ),
-                            ],
-                            selected: {mode},
-                            onSelectionChanged: (selection) =>
-                                setThemeMode(selection.first),
-                          ),
-                        );
-                      },
-                    ),
-                    AppSizes.h16,
-
-                    // Language selector
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSizes.md,
-                      ),
-                      child: Text(
-                        l10n.menuLanguage,
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final locale = ref.watch(localeProvider).valueOrNull;
-                        return DropdownButton<String?>(
-                          value: locale?.languageCode,
-                          isExpanded: true,
-                          underline: const SizedBox.shrink(),
-                          dropdownColor: colors.surface,
-                          style: TextStyle(color: colors.textPrimary),
-                          items: [
-                            DropdownMenuItem(
-                              value: null,
-                              child: Text(l10n.menuLanguageSystem),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'en',
-                              child: Text('English'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'hi',
-                              child: Text('हिन्दी (Hindi)'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'ta',
-                              child: Text('தமிழ் (Tamil)'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'kn',
-                              child: Text('ಕನ್ನಡ (Kannada)'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'mr',
-                              child: Text('मराठी (Marathi)'),
-                            ),
-                            const DropdownMenuItem(
-                              value: 'ml',
-                              child: Text('മലയാളം (Malayalam)'),
-                            ),
-                          ],
-                          onChanged: (code) => setLanguageCode(code),
-                        );
-                      },
-                    ),
-                    AppSizes.h12,
-                    Divider(color: colors.border, height: 1),
-
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final settings = ref
-                            .watch(reminderSettingsProvider)
-                            .valueOrNull;
-                        Widget tile({
-                          required IconData icon,
-                          required String title,
-                          required String subtitle,
-                          required bool value,
-                          required ValueChanged<bool> onChanged,
-                        }) {
-                          return SwitchListTile(
-                            secondary: Icon(icon, color: colors.primary),
-                            title: Text(
-                              title,
-                              style: TextStyle(color: colors.textPrimary),
-                            ),
-                            subtitle: Text(
-                              subtitle,
-                              style: TextStyle(
-                                color: colors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                            value: value,
-                            activeThumbColor: colors.primary,
-                            onChanged: settings == null ? null : onChanged,
-                          );
-                        }
-
-                        return Column(
-                          children: [
-                            tile(
-                              icon: Icons.wb_sunny_rounded,
-                              title: 'Morning budget (8 AM)',
-                              subtitle: 'Today\'s spending limit',
-                              value: settings?.morning ?? true,
-                              onChanged: (on) =>
-                                  setReminderEnabled(ref, morning: on),
-                            ),
-                            tile(
-                              icon: Icons.nightlight_round,
-                              title: 'Evening summary (9 PM)',
-                              subtitle: 'How today went, tomorrow\'s budget',
-                              value: settings?.evening ?? true,
-                              onChanged: (on) =>
-                                  setReminderEnabled(ref, evening: on),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-
-                    if (showProToggle)
-                      Consumer(
-                        builder: (context, ref, _) {
-                          final isPro =
-                              ref.watch(isProProvider).valueOrNull ?? false;
-                          return SwitchListTile(
-                            secondary: Icon(
-                              Icons.workspace_premium_rounded,
-                              color: colors.warning,
-                            ),
-                            title: Text(
-                              l10n.menuProToggleTitle,
-                              style: TextStyle(color: colors.textPrimary),
-                            ),
-                            subtitle: Text(
-                              l10n.menuProToggleSubtitle,
-                              style: TextStyle(
-                                color: colors.textSecondary,
-                                fontSize: 12,
-                              ),
-                            ),
-                            value: isPro,
-                            activeThumbColor: colors.warning,
-                            onChanged: (value) => setProTierForTesting(value),
-                          );
-                        },
-                      ),
                     ListTile(
                       leading: Icon(
-                        Icons.delete_forever_rounded,
-                        color: colors.error,
+                        Icons.settings_rounded,
+                        color: colors.primary,
                       ),
                       title: Text(
-                        l10n.menuClearDataTitle,
+                        'Settings',
                         style: TextStyle(
-                          color: colors.error,
-                          fontWeight: FontWeight.bold,
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       subtitle: Text(
-                        l10n.menuClearDataSubtitle,
+                        'Theme, language, notifications, data, sign out',
                         style: TextStyle(
                           color: colors.textSecondary,
                           fontSize: 12,
                         ),
                       ),
-                      onTap: () => _confirmClearAllData(context, ref, user),
-                    ),
-                    ListTile(
-                      leading: Icon(Icons.logout_rounded, color: colors.error),
-                      title: Text(
-                        l10n.menuSignOut,
-                        style: TextStyle(
-                          color: colors.error,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      onTap: () async {
+                      onTap: () {
                         Navigator.pop(context);
-                        await _signOut();
+                        Navigator.of(this.context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const SettingsScreen(),
+                          ),
+                        );
                       },
                     ),
                   ],

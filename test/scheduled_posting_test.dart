@@ -8,7 +8,11 @@ import 'package:finflow/src/features/debt/data/debt_repository.dart';
 import 'package:finflow/src/features/insights/data/daily_budget_repository.dart';
 import 'package:finflow/src/features/transactions/data/transaction_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:finflow/src/services/notification_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_notification_service.dart';
 
 import 'repository_test_helpers.dart';
 
@@ -26,6 +30,7 @@ void main() {
     late DateTime now;
 
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
       db = makeTestDatabase();
       now = DateTime(2026, 11, 20, 9);
       container = ProviderContainer(
@@ -167,14 +172,17 @@ void main() {
       final guest = authProvider.overrideWith(
         (ref) => AuthNotifier.test(testGuest),
       );
+      final quiet = notificationServiceProvider.overrideWithValue(
+        FakeNotificationService(),
+      );
       final first = await runner.runOnce(
         db: db,
         clock: () => now,
-        overrides: [guest],
+        overrides: [guest, quiet],
       );
       expect(first.allOk, isTrue, reason: '${first.results}');
       expect(await allRows(), hasLength(4));
-      await runner.runOnce(db: db, clock: () => now, overrides: [guest]);
+      await runner.runOnce(db: db, clock: () => now, overrides: [guest, quiet]);
       expect(await allRows(), hasLength(4));
     });
   });

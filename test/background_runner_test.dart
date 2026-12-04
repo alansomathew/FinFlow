@@ -3,7 +3,11 @@ import 'package:finflow/src/database/app_database.dart';
 import 'package:finflow/src/database/database_provider.dart';
 import 'package:finflow/src/features/auth/data/auth_repository.dart';
 import 'package:finflow/src/features/insights/data/daily_budget_repository.dart';
+import 'package:finflow/src/services/notification_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_notification_service.dart';
 
 import 'repository_test_helpers.dart';
 
@@ -14,7 +18,11 @@ void main() {
     (ref) => AuthNotifier.test(testGuest),
   );
 
-  setUp(() => db = makeTestDatabase());
+  setUp(() {
+    // Month close and the reminder tasks read settings and notify.
+    SharedPreferences.setMockInitialValues({});
+    db = makeTestDatabase();
+  });
   tearDown(() => db.close());
 
   test('runs every task and logs each run', () async {
@@ -76,9 +84,16 @@ void main() {
     ).runOnce(db: db, clock: () => now);
     expect(summary.allOk, isTrue);
 
-    final defaults = await BackgroundRunner(
-      defaultBackgroundTasks,
-    ).runOnce(db: db, clock: () => now, overrides: [guest]);
+    final defaults = await BackgroundRunner(defaultBackgroundTasks).runOnce(
+      db: db,
+      clock: () => now,
+      overrides: [
+        guest,
+        notificationServiceProvider.overrideWithValue(
+          FakeNotificationService(),
+        ),
+      ],
+    );
     expect(defaults.results.keys, contains('daily-log'));
     expect(defaults.allOk, isTrue, reason: '${defaults.results}');
   });

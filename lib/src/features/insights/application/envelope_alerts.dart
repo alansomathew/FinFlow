@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../services/notification_service.dart';
+import '../../../services/notification_settings.dart';
 import '../../../utils/month_key.dart';
 import '../../budget/data/budget_repository.dart';
 import '../data/daily_budget_repository.dart';
@@ -85,7 +86,9 @@ class EnvelopeAlerts {
   Future<int> checkAfterSave() async {
     try {
       final now = _ref.read(clockProvider)();
-      if (isQuietHour(now)) return 0;
+      final settings = await NotificationSettings.load();
+      if (!settings.alertsOn) return 0;
+      if (isQuietHour(now, hours: settings.quietHours)) return 0;
 
       final month = monthKeyOf(now);
       final budgets = await _ref
