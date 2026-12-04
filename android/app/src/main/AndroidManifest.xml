@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- Puts the 8 AM / 9 PM budget notifications back after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- App lock: fingerprint / face unlock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     
     <application
         android:label="FinFlow"
