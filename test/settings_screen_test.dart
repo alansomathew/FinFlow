@@ -76,12 +76,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('APPEARANCE'), findsOneWidget);
-    expect(find.text('NOTIFICATIONS'), findsOneWidget);
-    expect(find.text('Budget alerts'), findsOneWidget);
-    expect(find.text('Quiet hours'), findsOneWidget);
+    expect(find.text('SECURITY'), findsOneWidget);
+    expect(find.text('App lock'), findsOneWidget);
 
     // Lower sections are built as the list scrolls.
-    for (final text in ['MONEY', 'DATA', 'Export transactions']) {
+    for (final text in [
+      'NOTIFICATIONS',
+      'Budget alerts',
+      'Quiet hours',
+      'MONEY',
+      'DATA',
+      'Export transactions',
+    ]) {
       await tester.scrollUntilVisible(find.text(text), 200);
       expect(find.text(text), findsOneWidget);
     }
@@ -103,6 +109,7 @@ void main() {
     await tester.pumpWidget(_app(testGuest));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Budget alerts'), 200);
     await tester.tap(find.text('Budget alerts'));
     await tester.pumpAndSettle();
 

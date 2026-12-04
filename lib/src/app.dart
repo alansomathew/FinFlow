@@ -6,6 +6,7 @@ import 'constants/app_theme.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'services/app_settings_service.dart';
 import 'sync/cloud_sync.dart';
+import 'widgets/app_lock_gate.dart';
 
 class FinFlowApp extends ConsumerWidget {
   const FinFlowApp({super.key});
@@ -36,6 +37,9 @@ class FinFlowApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
+      // App lock covers every screen, dialogs included.
+      builder: (context, child) =>
+          AppLockGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

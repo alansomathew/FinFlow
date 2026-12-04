@@ -7,6 +7,7 @@ import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../database/clear_data_service.dart';
 import '../../../database/database_provider.dart';
+import '../../../services/app_lock_service.dart';
 import '../../../services/app_settings_service.dart';
 import '../../../services/export_service.dart';
 import '../../../services/notification_settings.dart';
@@ -57,6 +58,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _section('Appearance'),
             _themePicker(l10n, colors),
             _languagePicker(l10n, colors),
+
+            _section('Security'),
+            ..._securityTiles(colors),
 
             _section('Notifications'),
             ..._notificationTiles(colors),
@@ -249,6 +253,61 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         onChanged: (code) => setLanguageCode(code),
       ),
     );
+  }
+
+  // ---------- security ----------
+
+  List<Widget> _securityTiles(AppColorExtension colors) {
+    final lock = ref.watch(appLockProvider);
+    final settings = lock.settings;
+    return [
+      _switch(
+        icon: Icons.fingerprint_rounded,
+        title: 'App lock',
+        subtitle:
+            'Fingerprint, face or screen lock to open FinFlow. Also '
+            'hides balances from screenshots and recent apps.',
+        value: settings.enabled,
+        onChanged: lock.ready ? _toggleAppLock : null,
+      ),
+      if (settings.enabled)
+        ListTile(
+          leading: Icon(Icons.timer_outlined, color: colors.primary),
+          title: Text(
+            'Lock again',
+            style: TextStyle(color: colors.textPrimary),
+          ),
+          trailing: DropdownButton<AutoLock>(
+            value: settings.autoLock,
+            underline: const SizedBox.shrink(),
+            dropdownColor: colors.surface,
+            style: TextStyle(color: colors.textPrimary),
+            items: [
+              for (final a in AutoLock.values)
+                DropdownMenuItem(value: a, child: Text(a.label)),
+            ],
+            onChanged: (a) {
+              if (a != null) ref.read(appLockProvider.notifier).setAutoLock(a);
+            },
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _toggleAppLock(bool on) async {
+    final lock = ref.read(appLockProvider.notifier);
+    if (on && !await lock.isSupported()) {
+      _snack(
+        'Set up a fingerprint, face or screen lock in your phone\'s '
+        'settings first.',
+        error: true,
+      );
+      return;
+    }
+    final changed = await lock.setEnabled(on);
+    if (!changed && on) {
+      _snack('App lock was not turned on.', error: true);
+    }
   }
 
   // ---------- notifications ----------
