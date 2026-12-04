@@ -1,0 +1,13 @@
+{
+  "name": "finflow-rules-test",
+  "private": true,
+  "type": "module",
+  "description": "Firestore security rules tests for FinFlow, run on the emulator.",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0"
+  }
+}
