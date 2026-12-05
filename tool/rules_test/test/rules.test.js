@@ -207,6 +207,14 @@ describe('investments', () => {
     await assertFails(setDoc(ref(), { ...base, kind: 'po_rd', monthly_amount: -1 }));
   });
 
+  test('a mutual fund linked to its AMFI scheme code', async () => {
+    await assertSucceeds(setDoc(ref(), {
+      ...base, type: 'Mutual Fund', kind: 'mf', units_quantity: 152.3,
+      current_price: 84.21, scheme_code: '120503',
+    }));
+    await assertFails(setDoc(ref(), { ...base, scheme_code: 'x'.repeat(40) }));
+  });
+
   test('older market holdings without the new fields still save', async () => {
     await assertSucceeds(setDoc(ref(), { ...base, type: 'Stock', units_quantity: 10 }));
   });

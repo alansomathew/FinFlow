@@ -35,6 +35,10 @@ class Investments extends Table {
       integer().nullable().map(const PaiseConverter())();
   IntColumn get dividends => integer().nullable().map(const PaiseConverter())();
 
+  /// v23: AMFI scheme code of a mutual fund; when set, the current price
+  /// follows the daily NAV. Cleared to price it by hand.
+  TextColumn get schemeCode => text().nullable()();
+
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();
   DateTimeColumn get updatedAt =>

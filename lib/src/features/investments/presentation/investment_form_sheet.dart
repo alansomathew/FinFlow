@@ -7,6 +7,7 @@ import '../../../constants/app_theme.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../data/investments_repository.dart';
 import '../domain/investment_kinds.dart';
+import 'fund_search_sheet.dart';
 
 final _money = NumberFormat.currency(
   locale: 'en_IN',
@@ -52,6 +53,14 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
   bool _prized = false;
   bool _saving = false;
 
+  /// AMFI scheme code of the fund picked from the search; while set, the
+  /// price follows the daily NAV.
+  String? _schemeCode;
+  String? _navNote;
+
+  /// Mutual funds can be looked up in AMFI's daily list.
+  bool get _canLink => _kind.id == 'mf' || _kind.id == 'sip';
+
   bool get _isEditing => widget.existing != null;
 
   @override
@@ -59,6 +68,8 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
     super.initState();
     final e = widget.existing;
     _kind = e?.kind ?? InvestmentKind.byId('po_rd');
+    _schemeCode = e?.schemeCode;
+    if (_schemeCode != null) _navNote = 'Price updates daily from AMFI';
     String num(double? v) =>
         v == null ? '' : (v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v');
     _name = TextEditingController(text: e?.name ?? '');
@@ -182,6 +193,57 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
       prizedMonth: isChit && _prized ? _i(_prizedMonth) : null,
       prizeAmount: isChit && _prized ? _d(_prizeAmount) : null,
       dividends: isChit ? _d(_dividends) : null,
+      schemeCode: isMarket && _canLink ? _schemeCode : null,
+    );
+  }
+
+  Future<void> _findFund() async {
+    final fund = await showFundSearch(context);
+    if (fund == null || !mounted) return;
+    setState(() {
+      _schemeCode = fund.schemeCode;
+      _name.text = fund.fullName;
+      _currentPrice.text = fund.nav.toStringAsFixed(4);
+      _navNote =
+          'NAV ₹${fund.nav.toStringAsFixed(2)} on '
+          '${DateFormat('d MMM').format(fund.date)} · updates daily';
+    });
+  }
+
+  /// "Find fund" before linking; the linked fund with a way to unlink
+  /// (and price it by hand) after.
+  Widget _fundLink(AppColorExtension colors) {
+    if (_schemeCode == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSizes.md),
+        child: OutlinedButton.icon(
+          onPressed: _findFund,
+          icon: const Icon(Icons.search),
+          label: const Text('Find fund for daily NAV (AMFI)'),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSizes.md),
+      child: Row(
+        children: [
+          Icon(Icons.sync, size: 16, color: colors.success),
+          AppSizes.w8,
+          Expanded(
+            child: Text(
+              _navNote ?? 'Price updates daily from AMFI',
+              style: TextStyle(color: colors.textSecondary, fontSize: 12),
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(() {
+              _schemeCode = null;
+              _navNote = null;
+            }),
+            child: const Text('Set price myself'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -301,12 +363,15 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
                   ),
                 ),
                 if (method == ValueMethod.market) ...[
+                  if (_canLink) _fundLink(colors),
                   _numberField(_units, 'Units / quantity'),
                   _numberField(_buyPrice, 'Average buy price (per unit)'),
                   _numberField(
                     _currentPrice,
                     'Current price (per unit)',
-                    helper: 'Update this when you check the price.',
+                    helper: _schemeCode != null
+                        ? 'Filled in from AMFI every day.'
+                        : 'Update this when you check the price.',
                   ),
                 ],
                 if (_usesPrincipal)

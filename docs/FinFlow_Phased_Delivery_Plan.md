@@ -441,7 +441,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | P3 Monthly plan & Health Score | Done |
 | P4 On-device background engine | Done |
 | P5 Security, settings, onboarding | In progress — 5.1 settings, 5.2 app lock done; 5.3 encryption code written but switched off (Flutter 3.44 + AGP 9 doesn't package the SQLite3MultipleCiphers library into the APK; app falls back to plain SQLite, cipher tests skip) — re-enable after a Flutter fix; 5.4 App Check/Crashlytics/Performance code written (console registration + enforcement pending); 5.5 onboarding (profile step + 5-step set-up guide) written — P5 code complete |
-| P6 Investments live data & AI tips | Not started (Indian deposits, chits and salary split landed early) |
+| P6 Investments live data & AI tips | In progress — 6.1 AMFI NAV code written (schema v23, fund search, daily refresh); 6.2, 6.3 next |
 | P7 SMS coverage | Not started |
 | P8 Monetisation & release | Not started |
 | P9 Pro extras | Fog / post-launch |
