@@ -19,6 +19,7 @@ import 'tables/custom_categories_table.dart';
 import 'tables/daily_budget_log_table.dart';
 import 'tables/goals_table.dart';
 import 'tables/health_scores_table.dart';
+import 'tables/fund_navs_table.dart';
 import 'tables/investments_table.dart';
 import 'tables/loans_table.dart';
 import 'tables/local_settings_table.dart';
@@ -51,6 +52,7 @@ const _singletonSettingsId = 0;
     MonthlyPlans,
     HealthScores,
     BackgroundRuns,
+    FundNavs,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -63,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -174,6 +176,13 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.addColumn(investments, column);
         }
+      }
+      if (from < 23) {
+        await m.createTable(fundNavs);
+      }
+      // From below 15 the v15 rebuild already created this column.
+      if (from >= 15 && from < 23) {
+        await m.addColumn(investments, investments.schemeCode);
       }
     },
     beforeOpen: (details) async {
@@ -289,6 +298,7 @@ class AppDatabase extends _$AppDatabase {
           investments.prizedMonth,
           investments.prizeAmount,
           investments.dividends,
+          investments.schemeCode,
         ],
       ),
     );

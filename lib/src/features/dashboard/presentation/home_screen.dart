@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,6 +19,8 @@ import '../../transactions/presentation/transaction_form_sheet.dart';
 import 'dashboard_tab.dart';
 import '../../transactions/presentation/transactions_tab.dart';
 import '../../budget/presentation/budget_tab.dart';
+import '../../investments/data/amfi_nav_source.dart';
+import '../../investments/data/investments_repository.dart';
 import '../../investments/presentation/investments_screen.dart';
 import '../../analytics/presentation/analytics_tab.dart';
 import '../../sms/data/sms_device_service.dart';
@@ -53,6 +57,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _checkSmsReview();
       await _setUpNotifications();
+      unawaited(_refreshNavs());
     });
   }
 
@@ -139,6 +144,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _checkSmsReview();
       // EMIs and instalments that fell due while the app sat open.
       _postDue();
+      _refreshNavs();
       // A new month may have started, and today's figures may have
       // changed (a new day, synced spending).
       _closeMonthIfDue().then(
@@ -160,6 +166,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ]);
     } catch (_) {
       // Best-effort; the background job and the next open retry.
+    }
+  }
+
+  /// Mutual fund prices from AMFI, once a day, when a holding follows one.
+  Future<void> _refreshNavs() async {
+    final changed = await refreshNavsIfLinked(
+      ref.read(fundNavRepositoryProvider),
+    );
+    if (changed > 0 && mounted) {
+      await ref.read(investmentListProvider.notifier).refresh();
     }
   }
 

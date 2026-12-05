@@ -7,6 +7,7 @@ import '../database/database_provider.dart';
 import '../features/insights/data/daily_budget_repository.dart';
 import '../features/insights/application/daily_reminders.dart';
 import '../features/insights/application/month_close.dart';
+import '../features/investments/data/amfi_nav_source.dart';
 import 'tasks/bill_reminders.dart';
 import 'tasks/post_scheduled.dart';
 
@@ -115,6 +116,11 @@ final defaultBackgroundTasks = <BackgroundTask>[
   BackgroundTask(
     'daily-reminders',
     (c) => c.read(dailyReminderSchedulerProvider).reschedule(),
+  ),
+  // Mutual fund NAVs from AMFI, once a day, only when a holding follows one.
+  BackgroundTask(
+    'fetch-prices',
+    (c) => refreshNavsIfLinked(c.read(fundNavRepositoryProvider)),
   ),
   // Card bill (7/3/1 days), EMI (3 days) and SIP-day reminders.
   BackgroundTask(

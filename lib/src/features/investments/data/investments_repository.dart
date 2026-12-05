@@ -40,6 +40,9 @@ class InvestmentModel {
   final double? prizeAmount;
   final double? dividends;
 
+  /// AMFI scheme code: the price follows the daily NAV while set.
+  final String? schemeCode;
+
   InvestmentModel({
     required this.id,
     required this.type,
@@ -59,7 +62,12 @@ class InvestmentModel {
     this.prizedMonth,
     this.prizeAmount,
     this.dividends,
+    this.schemeCode,
   });
+
+  /// The same holding priced at [nav] (from AMFI).
+  InvestmentModel withPrice(double nav) =>
+      InvestmentModel.fromMap({...toMap(), 'current_price': nav});
 
   InvestmentKind get kind => InvestmentKind.byId(kindId ?? type);
 
@@ -103,6 +111,7 @@ class InvestmentModel {
       'prized_month': prizedMonth,
       'prize_amount': prizeAmount,
       'dividends': dividends,
+      'scheme_code': schemeCode,
     };
   }
 
@@ -128,6 +137,7 @@ class InvestmentModel {
       prizedMonth: (map['prized_month'] as num?)?.toInt(),
       prizeAmount: _num(map['prize_amount']),
       dividends: _num(map['dividends']),
+      schemeCode: map['scheme_code'] as String?,
     );
   }
 
@@ -151,6 +161,7 @@ class InvestmentModel {
       prizedMonth: row.prizedMonth,
       prizeAmount: row.prizeAmount,
       dividends: row.dividends,
+      schemeCode: row.schemeCode,
     );
   }
 
@@ -174,6 +185,7 @@ class InvestmentModel {
       prizedMonth: Value(prizedMonth),
       prizeAmount: Value(prizeAmount),
       dividends: Value(dividends),
+      schemeCode: Value(schemeCode),
       // Saving an item always makes it live again.
       deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
