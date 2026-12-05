@@ -107,7 +107,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Delete account'), 200);
     expect(find.text('Delete account'), findsOneWidget);
-    expect(find.text('asha@example.com'), findsOneWidget);
+    // Name on top, the sign-in email underneath.
+    expect(find.text('Asha'), findsOneWidget);
+    expect(
+      find.text('asha@example.com · backed up to the cloud'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('turning budget alerts off is saved', (tester) async {

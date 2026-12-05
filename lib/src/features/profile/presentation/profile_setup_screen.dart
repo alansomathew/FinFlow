@@ -18,9 +18,8 @@ class ProfileGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(personalProfileProvider);
     return profile.when(
-      data: (p) => p != null && p.isComplete
-          ? child
-          : const ProfileSetupScreen(),
+      data: (p) =>
+          p != null && p.isComplete ? child : const ProfileSetupScreen(),
       // Never lock someone out over a storage error.
       error: (_, _) => child,
       loading: () => Scaffold(
@@ -171,9 +170,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: widget.editing
-          ? AppBar(title: const Text('Your profile'))
-          : null,
+      appBar: widget.editing ? AppBar(title: const Text('Your profile')) : null,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSizes.lg),
@@ -223,9 +220,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       ? 'Select'
                       : '${DateFormat('d MMMM yyyy').format(_dob!)} · $age years',
                   style: TextStyle(
-                    color: _dob == null
-                        ? colors.textMuted
-                        : colors.textPrimary,
+                    color: _dob == null ? colors.textMuted : colors.textPrimary,
                   ),
                 ),
               ),
