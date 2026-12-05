@@ -583,160 +583,161 @@ class _SalaryBudgetPlannerSheetState
         if (_autosave?.isActive ?? false) unawaited(_persistSalary());
       },
       child: Material(
-      color: colors.surface,
-      borderRadius: const BorderRadius.vertical(
-        top: Radius.circular(AppSizes.radiusLg),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.9,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSizes.md),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                AppSizes.h12,
-                Text(
-                  'Salary-Based 50/30/20 Planner',
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                AppSizes.h4,
-                Text(
-                  'Enter your monthly take-home pay to see how much each bucket should get, then assign real category limits against each target.',
-                  style: TextStyle(color: colors.textSecondary, fontSize: 12),
-                ),
-                AppSizes.h16,
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _salaryController,
-                        enabled: !_loadingSaved,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        style: TextStyle(color: colors.textPrimary),
-                        decoration: InputDecoration(
-                          labelText: 'Monthly Salary / Income',
-                          labelStyle: TextStyle(color: colors.textSecondary),
-                          fillColor: colors.cardBg,
-                          filled: true,
-                          prefixIcon: Icon(
-                            Icons.currency_rupee_rounded,
-                            color: colors.primaryLight,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
-                            ),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                        onChanged: _salaryChanged,
-                        onSubmitted: (_) => _persistSalary(),
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppSizes.radiusLg),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.9,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSizes.md),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: colors.border,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    AppSizes.w8,
-                    SizedBox(
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: (_saving || _loadingSaved)
-                            ? null
-                            : _saveSalary,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: colors.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
-                            ),
+                  ),
+                  AppSizes.h12,
+                  Text(
+                    'Salary-Based 50/30/20 Planner',
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  AppSizes.h4,
+                  Text(
+                    'Enter your monthly take-home pay to see how much each bucket should get, then assign real category limits against each target.',
+                    style: TextStyle(color: colors.textSecondary, fontSize: 12),
+                  ),
+                  AppSizes.h16,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _salaryController,
+                          enabled: !_loadingSaved,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
                           ),
-                        ),
-                        child: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Save',
-                                style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: colors.textPrimary),
+                          decoration: InputDecoration(
+                            labelText: 'Monthly Salary / Income',
+                            labelStyle: TextStyle(color: colors.textSecondary),
+                            fillColor: colors.cardBg,
+                            filled: true,
+                            prefixIcon: Icon(
+                              Icons.currency_rupee_rounded,
+                              color: colors.primaryLight,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
                               ),
-                      ),
-                    ),
-                  ],
-                ),
-                AppSizes.h4,
-                Text(
-                  'Saved as this month\'s income target so it\'s here next time you open this planner.',
-                  style: TextStyle(color: colors.textMuted, fontSize: 11),
-                ),
-                AppSizes.h16,
-                Expanded(
-                  child: _salary <= 0
-                      ? Center(
-                          child: Text(
-                            'Enter your salary above to see your 50/30/20 split.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: colors.textSecondary),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
-                        )
-                      : budgetsAsync.when(
-                          data: (budgets) {
-                            return ListView(
-                              children: [
-                                _buildBucketSection(
-                                  BudgetBucket.needs,
-                                  budgets,
-                                  colors,
-                                ),
-                                AppSizes.h16,
-                                _buildBucketSection(
-                                  BudgetBucket.wants,
-                                  budgets,
-                                  colors,
-                                ),
-                                AppSizes.h16,
-                                _buildBucketSection(
-                                  BudgetBucket.savings,
-                                  budgets,
-                                  colors,
-                                ),
-                              ],
-                            );
-                          },
-                          loading: () =>
-                              const Center(child: CircularProgressIndicator()),
-                          error: (e, _) => Center(child: Text('Error: $e')),
+                          onChanged: _salaryChanged,
+                          onSubmitted: (_) => _persistSalary(),
                         ),
-                ),
-              ],
+                      ),
+                      AppSizes.w8,
+                      SizedBox(
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed: (_saving || _loadingSaved)
+                              ? null
+                              : _saveSalary,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: colors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
+                              ),
+                            ),
+                          ),
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'Save',
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  AppSizes.h4,
+                  Text(
+                    'Saved as this month\'s income target so it\'s here next time you open this planner.',
+                    style: TextStyle(color: colors.textMuted, fontSize: 11),
+                  ),
+                  AppSizes.h16,
+                  Expanded(
+                    child: _salary <= 0
+                        ? Center(
+                            child: Text(
+                              'Enter your salary above to see your 50/30/20 split.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: colors.textSecondary),
+                            ),
+                          )
+                        : budgetsAsync.when(
+                            data: (budgets) {
+                              return ListView(
+                                children: [
+                                  _buildBucketSection(
+                                    BudgetBucket.needs,
+                                    budgets,
+                                    colors,
+                                  ),
+                                  AppSizes.h16,
+                                  _buildBucketSection(
+                                    BudgetBucket.wants,
+                                    budgets,
+                                    colors,
+                                  ),
+                                  AppSizes.h16,
+                                  _buildBucketSection(
+                                    BudgetBucket.savings,
+                                    budgets,
+                                    colors,
+                                  ),
+                                ],
+                              );
+                            },
+                            loading: () => const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                            error: (e, _) => Center(child: Text('Error: $e')),
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 

@@ -72,8 +72,8 @@ class PersonalProfile {
   }
 
   /// People who depend on this person's income.
-  int get dependents => (married == true ? 1 : 0) + kids +
-      (parentsDependent ? 2 : 0);
+  int get dependents =>
+      (married == true ? 1 : 0) + kids + (parentsDependent ? 2 : 0);
 
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'

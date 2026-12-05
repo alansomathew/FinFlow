@@ -85,9 +85,7 @@ class ProfileNotifier extends StateNotifier<AsyncValue<PersonalProfile?>> {
 /// The signed-in (or guest) user's profile; null data when none is saved
 /// yet. Reloads when the user changes.
 final personalProfileProvider =
-    StateNotifierProvider<ProfileNotifier, AsyncValue<PersonalProfile?>>((
-      ref,
-    ) {
+    StateNotifierProvider<ProfileNotifier, AsyncValue<PersonalProfile?>>((ref) {
       final user = ref.watch(authProvider);
       return ProfileNotifier(
         user == null ? null : ProfileRepository(ref, user.uid),
