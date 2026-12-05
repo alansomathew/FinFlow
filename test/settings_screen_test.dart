@@ -105,14 +105,13 @@ void main() {
   testWidgets('signed-in users can delete their account', (tester) async {
     await tester.pumpWidget(_app(_signedIn));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Delete account'), 200);
-    expect(find.text('Delete account'), findsOneWidget);
+    const accountSubtitle = 'asha@example.com · backed up to the cloud';
+    await tester.scrollUntilVisible(find.text(accountSubtitle), 200);
+    expect(find.text(accountSubtitle), findsOneWidget);
     // Name on top, the sign-in email underneath.
     expect(find.text('Asha'), findsOneWidget);
-    expect(
-      find.text('asha@example.com · backed up to the cloud'),
-      findsOneWidget,
-    );
+    await tester.scrollUntilVisible(find.text('Delete account'), 200);
+    expect(find.text('Delete account'), findsOneWidget);
   });
 
   testWidgets('turning budget alerts off is saved', (tester) async {
