@@ -94,26 +94,27 @@ class FundNavRepository {
 
   final Ref _ref;
 
-  static final _url = Uri.parse('https://portal.amfiindia.com/spages/NAVAll.txt');
+  static final _url = Uri.parse(
+    'https://portal.amfiindia.com/spages/NAVAll.txt',
+  );
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
 
   /// Whether any holding follows a NAV (only then is a daily download
   /// worth the data).
   Future<bool> hasLinkedHoldings() async {
-    final rows =
-        await (_db.select(_db.investments)..where(
-              (t) => t.deletedAt.isNull() & t.schemeCode.isNotNull(),
-            ))
-            .get();
+    final rows = await (_db.select(
+      _db.investments,
+    )..where((t) => t.deletedAt.isNull() & t.schemeCode.isNotNull())).get();
     return rows.isNotEmpty;
   }
 
   /// When the list was last downloaded, or null.
   Future<DateTime?> lastFetched() async {
     final max = _db.fundNavs.updatedAt.max();
-    final row = await (_db.selectOnly(_db.fundNavs)..addColumns([max]))
-        .getSingle();
+    final row = await (_db.selectOnly(
+      _db.fundNavs,
+    )..addColumns([max])).getSingle();
     return row.read(max);
   }
 
@@ -151,7 +152,8 @@ class FundNavRepository {
   }
 
   Future<String> _download() async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
     try {
       final request = await client.getUrl(_url);
       final response = await request.close().timeout(

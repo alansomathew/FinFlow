@@ -3223,6 +3223,17 @@ class $InvestmentsTable extends Investments
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       ).withConverter<double?>($InvestmentsTable.$converterdividendsn);
+  static const VerificationMeta _schemeCodeMeta = const VerificationMeta(
+    'schemeCode',
+  );
+  @override
+  late final GeneratedColumn<String> schemeCode = GeneratedColumn<String>(
+    'scheme_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3279,6 +3290,7 @@ class $InvestmentsTable extends Investments
     prizedMonth,
     prizeAmount,
     dividends,
+    schemeCode,
     createdAt,
     updatedAt,
     deletedAt,
@@ -3390,6 +3402,12 @@ class $InvestmentsTable extends Investments
           data['prized_month']!,
           _prizedMonthMeta,
         ),
+      );
+    }
+    if (data.containsKey('scheme_code')) {
+      context.handle(
+        _schemeCodeMeta,
+        schemeCode.isAcceptableOrUnknown(data['scheme_code']!, _schemeCodeMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -3509,6 +3527,10 @@ class $InvestmentsTable extends Investments
           data['${effectivePrefix}dividends'],
         ),
       ),
+      schemeCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scheme_code'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3582,6 +3604,10 @@ class Investment extends DataClass implements Insertable<Investment> {
   final int? prizedMonth;
   final double? prizeAmount;
   final double? dividends;
+
+  /// v23: AMFI scheme code of a mutual fund; when set, the current price
+  /// follows the daily NAV. Cleared to price it by hand.
+  final String? schemeCode;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -3605,6 +3631,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     this.prizedMonth,
     this.prizeAmount,
     this.dividends,
+    this.schemeCode,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -3671,6 +3698,9 @@ class Investment extends DataClass implements Insertable<Investment> {
         $InvestmentsTable.$converterdividendsn.toSql(dividends),
       );
     }
+    if (!nullToAbsent || schemeCode != null) {
+      map['scheme_code'] = Variable<String>(schemeCode);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -3720,6 +3750,9 @@ class Investment extends DataClass implements Insertable<Investment> {
       dividends: dividends == null && nullToAbsent
           ? const Value.absent()
           : Value(dividends),
+      schemeCode: schemeCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(schemeCode),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -3753,6 +3786,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       prizedMonth: serializer.fromJson<int?>(json['prizedMonth']),
       prizeAmount: serializer.fromJson<double?>(json['prizeAmount']),
       dividends: serializer.fromJson<double?>(json['dividends']),
+      schemeCode: serializer.fromJson<String?>(json['schemeCode']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -3781,6 +3815,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       'prizedMonth': serializer.toJson<int?>(prizedMonth),
       'prizeAmount': serializer.toJson<double?>(prizeAmount),
       'dividends': serializer.toJson<double?>(dividends),
+      'schemeCode': serializer.toJson<String?>(schemeCode),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -3807,6 +3842,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     Value<int?> prizedMonth = const Value.absent(),
     Value<double?> prizeAmount = const Value.absent(),
     Value<double?> dividends = const Value.absent(),
+    Value<String?> schemeCode = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -3834,6 +3870,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     prizedMonth: prizedMonth.present ? prizedMonth.value : this.prizedMonth,
     prizeAmount: prizeAmount.present ? prizeAmount.value : this.prizeAmount,
     dividends: dividends.present ? dividends.value : this.dividends,
+    schemeCode: schemeCode.present ? schemeCode.value : this.schemeCode,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -3879,6 +3916,9 @@ class Investment extends DataClass implements Insertable<Investment> {
           ? data.prizeAmount.value
           : this.prizeAmount,
       dividends: data.dividends.present ? data.dividends.value : this.dividends,
+      schemeCode: data.schemeCode.present
+          ? data.schemeCode.value
+          : this.schemeCode,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -3907,6 +3947,7 @@ class Investment extends DataClass implements Insertable<Investment> {
           ..write('prizedMonth: $prizedMonth, ')
           ..write('prizeAmount: $prizeAmount, ')
           ..write('dividends: $dividends, ')
+          ..write('schemeCode: $schemeCode, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -3935,6 +3976,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     prizedMonth,
     prizeAmount,
     dividends,
+    schemeCode,
     createdAt,
     updatedAt,
     deletedAt,
@@ -3962,6 +4004,7 @@ class Investment extends DataClass implements Insertable<Investment> {
           other.prizedMonth == this.prizedMonth &&
           other.prizeAmount == this.prizeAmount &&
           other.dividends == this.dividends &&
+          other.schemeCode == this.schemeCode &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -3987,6 +4030,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
   final Value<int?> prizedMonth;
   final Value<double?> prizeAmount;
   final Value<double?> dividends;
+  final Value<String?> schemeCode;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -4011,6 +4055,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.prizedMonth = const Value.absent(),
     this.prizeAmount = const Value.absent(),
     this.dividends = const Value.absent(),
+    this.schemeCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -4036,6 +4081,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.prizedMonth = const Value.absent(),
     this.prizeAmount = const Value.absent(),
     this.dividends = const Value.absent(),
+    this.schemeCode = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -4067,6 +4113,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Expression<int>? prizedMonth,
     Expression<int>? prizeAmount,
     Expression<int>? dividends,
+    Expression<String>? schemeCode,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -4092,6 +4139,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       if (prizedMonth != null) 'prized_month': prizedMonth,
       if (prizeAmount != null) 'prize_amount': prizeAmount,
       if (dividends != null) 'dividends': dividends,
+      if (schemeCode != null) 'scheme_code': schemeCode,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -4119,6 +4167,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Value<int?>? prizedMonth,
     Value<double?>? prizeAmount,
     Value<double?>? dividends,
+    Value<String?>? schemeCode,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -4144,6 +4193,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       prizedMonth: prizedMonth ?? this.prizedMonth,
       prizeAmount: prizeAmount ?? this.prizeAmount,
       dividends: dividends ?? this.dividends,
+      schemeCode: schemeCode ?? this.schemeCode,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -4225,6 +4275,9 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
         $InvestmentsTable.$converterdividendsn.toSql(dividends.value),
       );
     }
+    if (schemeCode.present) {
+      map['scheme_code'] = Variable<String>(schemeCode.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4262,6 +4315,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
           ..write('prizedMonth: $prizedMonth, ')
           ..write('prizeAmount: $prizeAmount, ')
           ..write('dividends: $dividends, ')
+          ..write('schemeCode: $schemeCode, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -9858,6 +9912,465 @@ class BackgroundRunsCompanion extends UpdateCompanion<BackgroundRun> {
   }
 }
 
+class $FundNavsTable extends FundNavs
+    with TableInfo<$FundNavsTable, FundNavRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FundNavsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _schemeCodeMeta = const VerificationMeta(
+    'schemeCode',
+  );
+  @override
+  late final GeneratedColumn<String> schemeCode = GeneratedColumn<String>(
+    'scheme_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _planMeta = const VerificationMeta('plan');
+  @override
+  late final GeneratedColumn<String> plan = GeneratedColumn<String>(
+    'plan',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _optionMeta = const VerificationMeta('option');
+  @override
+  late final GeneratedColumn<String> option = GeneratedColumn<String>(
+    'option',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _navMeta = const VerificationMeta('nav');
+  @override
+  late final GeneratedColumn<double> nav = GeneratedColumn<double>(
+    'nav',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _navDateMeta = const VerificationMeta(
+    'navDate',
+  );
+  @override
+  late final GeneratedColumn<String> navDate = GeneratedColumn<String>(
+    'nav_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    schemeCode,
+    name,
+    plan,
+    option,
+    nav,
+    navDate,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fund_navs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FundNavRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('scheme_code')) {
+      context.handle(
+        _schemeCodeMeta,
+        schemeCode.isAcceptableOrUnknown(data['scheme_code']!, _schemeCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_schemeCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('plan')) {
+      context.handle(
+        _planMeta,
+        plan.isAcceptableOrUnknown(data['plan']!, _planMeta),
+      );
+    }
+    if (data.containsKey('option')) {
+      context.handle(
+        _optionMeta,
+        option.isAcceptableOrUnknown(data['option']!, _optionMeta),
+      );
+    }
+    if (data.containsKey('nav')) {
+      context.handle(
+        _navMeta,
+        nav.isAcceptableOrUnknown(data['nav']!, _navMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_navMeta);
+    }
+    if (data.containsKey('nav_date')) {
+      context.handle(
+        _navDateMeta,
+        navDate.isAcceptableOrUnknown(data['nav_date']!, _navDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_navDateMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {schemeCode};
+  @override
+  FundNavRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FundNavRow(
+      schemeCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scheme_code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      plan: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}plan'],
+      )!,
+      option: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}option'],
+      )!,
+      nav: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}nav'],
+      )!,
+      navDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nav_date'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FundNavsTable createAlias(String alias) {
+    return $FundNavsTable(attachedDatabase, alias);
+  }
+}
+
+class FundNavRow extends DataClass implements Insertable<FundNavRow> {
+  /// AMFI scheme code, e.g. '120503'.
+  final String schemeCode;
+  final String name;
+
+  /// 'Direct Plan' / 'Regular Plan' (blank in older rows).
+  final String plan;
+
+  /// 'Growth Option', 'IDCW Option'... (blank in older rows).
+  final String option;
+
+  /// Net asset value per unit, in rupees (4 decimals, so not paise).
+  final double nav;
+
+  /// NAV date, 'YYYY-MM-DD'.
+  final String navDate;
+  final DateTime updatedAt;
+  const FundNavRow({
+    required this.schemeCode,
+    required this.name,
+    required this.plan,
+    required this.option,
+    required this.nav,
+    required this.navDate,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['scheme_code'] = Variable<String>(schemeCode);
+    map['name'] = Variable<String>(name);
+    map['plan'] = Variable<String>(plan);
+    map['option'] = Variable<String>(option);
+    map['nav'] = Variable<double>(nav);
+    map['nav_date'] = Variable<String>(navDate);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FundNavsCompanion toCompanion(bool nullToAbsent) {
+    return FundNavsCompanion(
+      schemeCode: Value(schemeCode),
+      name: Value(name),
+      plan: Value(plan),
+      option: Value(option),
+      nav: Value(nav),
+      navDate: Value(navDate),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FundNavRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FundNavRow(
+      schemeCode: serializer.fromJson<String>(json['schemeCode']),
+      name: serializer.fromJson<String>(json['name']),
+      plan: serializer.fromJson<String>(json['plan']),
+      option: serializer.fromJson<String>(json['option']),
+      nav: serializer.fromJson<double>(json['nav']),
+      navDate: serializer.fromJson<String>(json['navDate']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'schemeCode': serializer.toJson<String>(schemeCode),
+      'name': serializer.toJson<String>(name),
+      'plan': serializer.toJson<String>(plan),
+      'option': serializer.toJson<String>(option),
+      'nav': serializer.toJson<double>(nav),
+      'navDate': serializer.toJson<String>(navDate),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FundNavRow copyWith({
+    String? schemeCode,
+    String? name,
+    String? plan,
+    String? option,
+    double? nav,
+    String? navDate,
+    DateTime? updatedAt,
+  }) => FundNavRow(
+    schemeCode: schemeCode ?? this.schemeCode,
+    name: name ?? this.name,
+    plan: plan ?? this.plan,
+    option: option ?? this.option,
+    nav: nav ?? this.nav,
+    navDate: navDate ?? this.navDate,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  FundNavRow copyWithCompanion(FundNavsCompanion data) {
+    return FundNavRow(
+      schemeCode: data.schemeCode.present
+          ? data.schemeCode.value
+          : this.schemeCode,
+      name: data.name.present ? data.name.value : this.name,
+      plan: data.plan.present ? data.plan.value : this.plan,
+      option: data.option.present ? data.option.value : this.option,
+      nav: data.nav.present ? data.nav.value : this.nav,
+      navDate: data.navDate.present ? data.navDate.value : this.navDate,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FundNavRow(')
+          ..write('schemeCode: $schemeCode, ')
+          ..write('name: $name, ')
+          ..write('plan: $plan, ')
+          ..write('option: $option, ')
+          ..write('nav: $nav, ')
+          ..write('navDate: $navDate, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(schemeCode, name, plan, option, nav, navDate, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FundNavRow &&
+          other.schemeCode == this.schemeCode &&
+          other.name == this.name &&
+          other.plan == this.plan &&
+          other.option == this.option &&
+          other.nav == this.nav &&
+          other.navDate == this.navDate &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FundNavsCompanion extends UpdateCompanion<FundNavRow> {
+  final Value<String> schemeCode;
+  final Value<String> name;
+  final Value<String> plan;
+  final Value<String> option;
+  final Value<double> nav;
+  final Value<String> navDate;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const FundNavsCompanion({
+    this.schemeCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.plan = const Value.absent(),
+    this.option = const Value.absent(),
+    this.nav = const Value.absent(),
+    this.navDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FundNavsCompanion.insert({
+    required String schemeCode,
+    required String name,
+    this.plan = const Value.absent(),
+    this.option = const Value.absent(),
+    required double nav,
+    required String navDate,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : schemeCode = Value(schemeCode),
+       name = Value(name),
+       nav = Value(nav),
+       navDate = Value(navDate);
+  static Insertable<FundNavRow> custom({
+    Expression<String>? schemeCode,
+    Expression<String>? name,
+    Expression<String>? plan,
+    Expression<String>? option,
+    Expression<double>? nav,
+    Expression<String>? navDate,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (schemeCode != null) 'scheme_code': schemeCode,
+      if (name != null) 'name': name,
+      if (plan != null) 'plan': plan,
+      if (option != null) 'option': option,
+      if (nav != null) 'nav': nav,
+      if (navDate != null) 'nav_date': navDate,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FundNavsCompanion copyWith({
+    Value<String>? schemeCode,
+    Value<String>? name,
+    Value<String>? plan,
+    Value<String>? option,
+    Value<double>? nav,
+    Value<String>? navDate,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return FundNavsCompanion(
+      schemeCode: schemeCode ?? this.schemeCode,
+      name: name ?? this.name,
+      plan: plan ?? this.plan,
+      option: option ?? this.option,
+      nav: nav ?? this.nav,
+      navDate: navDate ?? this.navDate,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (schemeCode.present) {
+      map['scheme_code'] = Variable<String>(schemeCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (plan.present) {
+      map['plan'] = Variable<String>(plan.value);
+    }
+    if (option.present) {
+      map['option'] = Variable<String>(option.value);
+    }
+    if (nav.present) {
+      map['nav'] = Variable<double>(nav.value);
+    }
+    if (navDate.present) {
+      map['nav_date'] = Variable<String>(navDate.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FundNavsCompanion(')
+          ..write('schemeCode: $schemeCode, ')
+          ..write('name: $name, ')
+          ..write('plan: $plan, ')
+          ..write('option: $option, ')
+          ..write('nav: $nav, ')
+          ..write('navDate: $navDate, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -9880,6 +10393,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $MonthlyPlansTable monthlyPlans = $MonthlyPlansTable(this);
   late final $HealthScoresTable healthScores = $HealthScoresTable(this);
   late final $BackgroundRunsTable backgroundRuns = $BackgroundRunsTable(this);
+  late final $FundNavsTable fundNavs = $FundNavsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -9901,6 +10415,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     monthlyPlans,
     healthScores,
     backgroundRuns,
+    fundNavs,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -11977,6 +12492,7 @@ typedef $$InvestmentsTableCreateCompanionBuilder =
       Value<int?> prizedMonth,
       Value<double?> prizeAmount,
       Value<double?> dividends,
+      Value<String?> schemeCode,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -12003,6 +12519,7 @@ typedef $$InvestmentsTableUpdateCompanionBuilder =
       Value<int?> prizedMonth,
       Value<double?> prizeAmount,
       Value<double?> dividends,
+      Value<String?> schemeCode,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -12119,6 +12636,11 @@ class $$InvestmentsTableFilterComposer
         column: $table.dividends,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get schemeCode => $composableBuilder(
+    column: $table.schemeCode,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
@@ -12240,6 +12762,11 @@ class $$InvestmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get schemeCode => $composableBuilder(
+    column: $table.schemeCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -12346,6 +12873,11 @@ class $$InvestmentsTableAnnotationComposer
   GeneratedColumnWithTypeConverter<double?, int> get dividends =>
       $composableBuilder(column: $table.dividends, builder: (column) => column);
 
+  GeneratedColumn<String> get schemeCode => $composableBuilder(
+    column: $table.schemeCode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -12406,6 +12938,7 @@ class $$InvestmentsTableTableManager
                 Value<int?> prizedMonth = const Value.absent(),
                 Value<double?> prizeAmount = const Value.absent(),
                 Value<double?> dividends = const Value.absent(),
+                Value<String?> schemeCode = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -12430,6 +12963,7 @@ class $$InvestmentsTableTableManager
                 prizedMonth: prizedMonth,
                 prizeAmount: prizeAmount,
                 dividends: dividends,
+                schemeCode: schemeCode,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -12456,6 +12990,7 @@ class $$InvestmentsTableTableManager
                 Value<int?> prizedMonth = const Value.absent(),
                 Value<double?> prizeAmount = const Value.absent(),
                 Value<double?> dividends = const Value.absent(),
+                Value<String?> schemeCode = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -12480,6 +13015,7 @@ class $$InvestmentsTableTableManager
                 prizedMonth: prizedMonth,
                 prizeAmount: prizeAmount,
                 dividends: dividends,
+                schemeCode: schemeCode,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -15707,6 +16243,252 @@ typedef $$BackgroundRunsTableProcessedTableManager =
       BackgroundRun,
       PrefetchHooks Function()
     >;
+typedef $$FundNavsTableCreateCompanionBuilder =
+    FundNavsCompanion Function({
+      required String schemeCode,
+      required String name,
+      Value<String> plan,
+      Value<String> option,
+      required double nav,
+      required String navDate,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$FundNavsTableUpdateCompanionBuilder =
+    FundNavsCompanion Function({
+      Value<String> schemeCode,
+      Value<String> name,
+      Value<String> plan,
+      Value<String> option,
+      Value<double> nav,
+      Value<String> navDate,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$FundNavsTableFilterComposer
+    extends Composer<_$AppDatabase, $FundNavsTable> {
+  $$FundNavsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get schemeCode => $composableBuilder(
+    column: $table.schemeCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get plan => $composableBuilder(
+    column: $table.plan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get option => $composableBuilder(
+    column: $table.option,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get nav => $composableBuilder(
+    column: $table.nav,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get navDate => $composableBuilder(
+    column: $table.navDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FundNavsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FundNavsTable> {
+  $$FundNavsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get schemeCode => $composableBuilder(
+    column: $table.schemeCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get plan => $composableBuilder(
+    column: $table.plan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get option => $composableBuilder(
+    column: $table.option,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get nav => $composableBuilder(
+    column: $table.nav,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get navDate => $composableBuilder(
+    column: $table.navDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FundNavsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FundNavsTable> {
+  $$FundNavsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get schemeCode => $composableBuilder(
+    column: $table.schemeCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get plan =>
+      $composableBuilder(column: $table.plan, builder: (column) => column);
+
+  GeneratedColumn<String> get option =>
+      $composableBuilder(column: $table.option, builder: (column) => column);
+
+  GeneratedColumn<double> get nav =>
+      $composableBuilder(column: $table.nav, builder: (column) => column);
+
+  GeneratedColumn<String> get navDate =>
+      $composableBuilder(column: $table.navDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$FundNavsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FundNavsTable,
+          FundNavRow,
+          $$FundNavsTableFilterComposer,
+          $$FundNavsTableOrderingComposer,
+          $$FundNavsTableAnnotationComposer,
+          $$FundNavsTableCreateCompanionBuilder,
+          $$FundNavsTableUpdateCompanionBuilder,
+          (
+            FundNavRow,
+            BaseReferences<_$AppDatabase, $FundNavsTable, FundNavRow>,
+          ),
+          FundNavRow,
+          PrefetchHooks Function()
+        > {
+  $$FundNavsTableTableManager(_$AppDatabase db, $FundNavsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FundNavsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FundNavsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FundNavsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> schemeCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> plan = const Value.absent(),
+                Value<String> option = const Value.absent(),
+                Value<double> nav = const Value.absent(),
+                Value<String> navDate = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FundNavsCompanion(
+                schemeCode: schemeCode,
+                name: name,
+                plan: plan,
+                option: option,
+                nav: nav,
+                navDate: navDate,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String schemeCode,
+                required String name,
+                Value<String> plan = const Value.absent(),
+                Value<String> option = const Value.absent(),
+                required double nav,
+                required String navDate,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FundNavsCompanion.insert(
+                schemeCode: schemeCode,
+                name: name,
+                plan: plan,
+                option: option,
+                nav: nav,
+                navDate: navDate,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FundNavsTable, FundNavRow>(table),
+                  BaseReferences<_$AppDatabase, $FundNavsTable, FundNavRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FundNavsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FundNavsTable,
+      FundNavRow,
+      $$FundNavsTableFilterComposer,
+      $$FundNavsTableOrderingComposer,
+      $$FundNavsTableAnnotationComposer,
+      $$FundNavsTableCreateCompanionBuilder,
+      $$FundNavsTableUpdateCompanionBuilder,
+      (FundNavRow, BaseReferences<_$AppDatabase, $FundNavsTable, FundNavRow>),
+      FundNavRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15743,4 +16525,6 @@ class $AppDatabaseManager {
       $$HealthScoresTableTableManager(_db, _db.healthScores);
   $$BackgroundRunsTableTableManager get backgroundRuns =>
       $$BackgroundRunsTableTableManager(_db, _db.backgroundRuns);
+  $$FundNavsTableTableManager get fundNavs =>
+      $$FundNavsTableTableManager(_db, _db.fundNavs);
 }

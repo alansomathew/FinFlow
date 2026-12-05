@@ -66,10 +66,8 @@ class InvestmentModel {
   });
 
   /// The same holding priced at [nav] (from AMFI).
-  InvestmentModel withPrice(double nav) => InvestmentModel.fromMap({
-    ...toMap(),
-    'current_price': nav,
-  });
+  InvestmentModel withPrice(double nav) =>
+      InvestmentModel.fromMap({...toMap(), 'current_price': nav});
 
   InvestmentKind get kind => InvestmentKind.byId(kindId ?? type);
 
