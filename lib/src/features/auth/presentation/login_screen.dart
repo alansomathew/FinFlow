@@ -51,10 +51,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _enterGuestMode() async {
+  /// Guest mode starts empty (the set-up guide follows). Sample data only
+  /// on request: seeding replaces everything on the phone, so it must
+  /// never happen just because someone chose guest mode again (after a
+  /// sign-out or a reinstall), or it wipes their own entries.
+  Future<void> _enterGuestMode({bool sample = false}) async {
+    if (sample) {
+      final db = ref.read(appDatabaseProvider);
+      final hasData = (await db.select(db.accounts).get()).isNotEmpty;
+      if (hasData && mounted) {
+        final replace = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Replace your data with samples?'),
+            content: const Text(
+              'This phone already has accounts and transactions. Sample '
+              'data replaces all of them.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Keep my data'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Replace'),
+              ),
+            ],
+          ),
+        );
+        if (replace != true) sample = false;
+      }
+    }
     setState(() => _isLoading = true);
-    // Seed rich demo data for Guest Mode so the reviewer sees a filled dashboard
-    await DemoDataSeeder.seedData();
+    if (sample) await DemoDataSeeder.seedData();
     await ref.read(authProvider.notifier).signInAsGuest();
     if (mounted) {
       context.go('/home');
@@ -528,6 +558,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 color: colors.textPrimary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          AppSizes.h8,
+                          Text(
+                            'As a guest your data stays only on this phone: '
+                            'uninstalling the app deletes it. Sign in to keep '
+                            'it backed up.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: colors.textMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _enterGuestMode(sample: true),
+                            child: Text(
+                              'Or explore with sample data',
+                              style: TextStyle(
+                                color: colors.textSecondary,
+                                fontSize: 12,
                               ),
                             ),
                           ),

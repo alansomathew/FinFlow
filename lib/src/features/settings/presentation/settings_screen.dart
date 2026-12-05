@@ -22,6 +22,7 @@ import '../../goals/data/goals_repository.dart';
 import '../../insights/application/daily_reminders.dart';
 import '../../investments/data/investments_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
+import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/profile_setup_screen.dart';
 import '../data/account_deletion.dart';
@@ -101,6 +102,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => const ProfileSetupScreen(editing: true),
+                ),
+              ),
+            ),
+            _tile(
+              icon: Icons.flag_outlined,
+              title: 'Set-up guide',
+              subtitle: 'Accounts, income, a starter budget and permissions',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (page) =>
+                      OnboardingScreen(onDone: () => Navigator.of(page).pop()),
                 ),
               ),
             ),
