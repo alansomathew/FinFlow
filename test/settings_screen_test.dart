@@ -93,7 +93,12 @@ void main() {
     }
 
     await tester.scrollUntilVisible(find.text('ACCOUNT'), 200);
-    expect(find.text('Guest Mode'), findsOneWidget);
+    // A guest with no profile name yet.
+    expect(find.text('Guest'), findsOneWidget);
+    expect(
+      find.text('Guest Mode · data stays on this phone only'),
+      findsOneWidget,
+    );
     expect(find.text('Delete account'), findsNothing);
   });
 

@@ -184,7 +184,34 @@ void main() {
       });
       expect(rows.first.bucket, 'savings');
       expect(rows.first.amount, 2000);
-      expect(rows.first.category, 'Post Office RD');
+      expect(rows.first.category, 'FD / RD');
+    });
+
+    test('the instalment of the month it was added is posted', () async {
+      // Started on the 1st, added to FinFlow on the 4th of the same month.
+      await db
+          .into(db.investments)
+          .insert(
+            InvestmentsCompanion.insert(
+              id: 'rd2',
+              type: 'Post Office RD',
+              name: 'New RD',
+              unitsQuantity: 1,
+              purchasePrice: 0,
+              currentPrice: 0,
+              datePurchased: '2026-12-01',
+              kind: const Value('po_rd'),
+              monthlyAmount: const Value(1000),
+              startDate: const Value('2026-12-01'),
+              tenureMonths: const Value(60),
+              debitAccountId: const Value('bank'),
+              createdAt: Value(DateTime(2026, 12, 4)),
+            ),
+          );
+      final repo = container.read(investmentsRepositoryProvider);
+      expect(await repo.postDueInstalments(), 1);
+      final rows = await db.select(db.transactions).get();
+      expect(rows.single.id, 'inv_rd2_2026-12-01');
     });
 
     test('no paying account: nothing is posted', () async {

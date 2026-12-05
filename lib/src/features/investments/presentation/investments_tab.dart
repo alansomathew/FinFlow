@@ -6,6 +6,7 @@ import '../../../constants/app_theme.dart';
 import '../../../services/pro_tier_service.dart';
 import '../data/investments_repository.dart';
 import '../domain/investment_kinds.dart';
+import 'close_investment_sheet.dart';
 import 'investment_form_sheet.dart';
 
 class InvestmentsTab extends ConsumerStatefulWidget {
@@ -71,6 +72,20 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
     }
   }
 
+  Future<void> _showCloseSheet(InvestmentModel investment) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSizes.radiusLg),
+        ),
+      ),
+      builder: (_) => CloseInvestmentSheet(investment: investment),
+    );
+  }
+
   Future<void> _confirmDelete(InvestmentModel investment) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -86,7 +101,10 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
             style: TextStyle(color: colors.textPrimary),
           ),
           content: Text(
-            'This removes "${investment.name}" from your portfolio.',
+            'This removes "${investment.name}" from your portfolio, as if '
+            'it was never added. Payments already recorded stay in your '
+            'transactions.\n\nGot money back from it? Use "Close and '
+            'withdraw" instead, so it reaches your account.',
             style: TextStyle(color: colors.textSecondary),
           ),
           actions: [
@@ -430,6 +448,46 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                    ],
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'More',
+                    color: colors.surface,
+                    icon: Icon(Icons.more_vert, color: colors.textSecondary),
+                    onSelected: (action) => switch (action) {
+                      'edit' => _showEditSheet(inv),
+                      'close' => _showCloseSheet(inv),
+                      _ => _confirmDelete(inv),
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          leading: Icon(Icons.edit_outlined),
+                          title: Text('Edit'),
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'close',
+                        child: ListTile(
+                          leading: Icon(Icons.savings_outlined),
+                          title: Text('Close and withdraw'),
+                          subtitle: Text('Money back into an account'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(
+                            Icons.delete_outline,
+                            color: colors.error,
+                          ),
+                          title: Text(
+                            'Delete',
+                            style: TextStyle(color: colors.error),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ],

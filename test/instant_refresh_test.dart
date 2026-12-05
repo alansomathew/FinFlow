@@ -100,6 +100,8 @@ void main() {
         .singleWhere((b) => b.category == 'Shopping' && b.monthYear == month);
     expect(budget.spentAmount, 200);
 
+    // Let the after-save budget check finish before the container goes.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
     for (final sub in keepAlive) {
       sub.close();
     }

@@ -275,12 +275,10 @@ final monthlyPlanRepositoryProvider = Provider<MonthlyPlanRepository>(
 /// Fixed commitments and committed savings for a month, so the salary
 /// planner can show adjusted pools as the user types an income.
 final planInputsProvider = FutureProvider.autoDispose
-    .family<PlanInputs, String>(
-      (ref, month) {
-        // Recompute when anything that feeds the plan is saved.
-        ref.watch(budgetListProvider);
-        ref.watch(loanListProvider);
-        ref.watch(investmentListProvider);
-        return ref.read(monthlyPlanRepositoryProvider).inputsFor(month);
-      },
-    );
+    .family<PlanInputs, String>((ref, month) {
+      // Recompute when anything that feeds the plan is saved.
+      ref.watch(budgetListProvider);
+      ref.watch(loanListProvider);
+      ref.watch(investmentListProvider);
+      return ref.read(monthlyPlanRepositoryProvider).inputsFor(month);
+    });

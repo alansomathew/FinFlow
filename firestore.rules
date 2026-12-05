@@ -153,6 +153,29 @@ service cloud.firestore {
           && money('salary_amount');
     }
 
+    function optBoolOrNull(k) {
+      return !(k in data()) || data()[k] == null || data()[k] is bool;
+    }
+
+    // users/{uid}/profile/me: about the person, for age-aware tips.
+    function validProfile(docId) {
+      return docId == 'me'
+          && onlyKeys(['name', 'dob', 'occupation', 'married', 'kids',
+                       'parents_dependent', 'goal', 'city', 'risk'])
+          && optStr('name', 80)
+          && optStrOrNull('dob', 10)
+          && (!('dob' in data()) || data().dob == null
+              || data().dob.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+          && optStrOrNull('occupation', 30)
+          && optBoolOrNull('married')
+          && optNum('kids', 0, 20)
+          && optBool('parents_dependent')
+          && optStrOrNull('goal', 30)
+          && optStr('city', 60)
+          && (!('risk' in data()) || data().risk == null
+              || data().risk in ['low', 'medium', 'high']);
+    }
+
     function validCustomCategory(docId) {
       return onlyKeys(['id', 'name', 'icon', 'color_hex', 'bucket'])
           && requireOnCreate(['id', 'name', 'bucket'])
@@ -253,6 +276,11 @@ service cloud.firestore {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && okDeleteMarker()
             && validMonthlyIncome(docId);
+      }
+      match /profile/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && okDeleteMarker()
+            && validProfile(docId);
       }
       match /customCategories/{docId} {
         allow read, delete: if isOwner(uid);

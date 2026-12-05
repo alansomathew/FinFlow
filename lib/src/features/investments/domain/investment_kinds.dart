@@ -76,11 +76,15 @@ class InvestmentKind {
   /// A line of help in the form.
   final String? hint;
 
-  /// Category used when its monthly payment is posted as a transaction.
+  /// Category used when a payment into it is posted as a transaction:
+  /// always a preset Savings category, so it counts in Savings envelopes
+  /// and the 50/30/20 split. The investment's name goes in the payee.
   String get postingCategory => switch (id) {
-    'sip' => 'SIP',
+    'sip' || 'mf' || 'etf' => 'SIP',
+    'stock' => 'Stocks',
+    'gold' || 'sgb' => 'Gold',
     'chit' => 'Chit Fund',
-    _ => label,
+    _ => 'FD / RD',
   };
 
   static const all = <InvestmentKind>[

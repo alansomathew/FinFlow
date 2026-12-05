@@ -7,8 +7,9 @@ import 'app_database.dart';
 enum ClearDataResult { success, failed }
 
 /// Every per-user Firestore collection to wipe: all synced collections plus
-/// `sms_inbox`, which older app versions uploaded and nothing writes now.
-const _collectionsToWipe = [...syncedCollections, 'sms_inbox'];
+/// `profile` (written directly, not synced) and `sms_inbox`, which older
+/// app versions uploaded and nothing writes now.
+const _collectionsToWipe = [...syncedCollections, 'profile', 'sms_inbox'];
 
 class ClearDataService {
   /// Deletes every collection under `users/{uid}` (skipped for guests, who

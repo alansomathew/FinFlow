@@ -40,7 +40,8 @@ class NetWorthCalculator {
     }
 
     for (final inv in investments) {
-      assets += inv.unitsQuantity * inv.currentPrice;
+      // RDs, FDs, chits... are valued by their own method, not units.
+      assets += inv.valueOn().current;
     }
 
     for (final l in loans) {

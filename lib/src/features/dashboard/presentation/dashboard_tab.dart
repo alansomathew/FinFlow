@@ -59,111 +59,249 @@ class DashboardTab extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Net Worth Card
+              // Money in hand: bank, cash and wallets; credit cards left
+              // out (their balance is money owed, not money you have).
               accountsAsync.when(
                 data: (accounts) {
+                  final spendable = accounts
+                      .where((a) => a.type != 'credit_card')
+                      .toList();
+                  final inHand = spendable.fold(
+                    0.0,
+                    (sum, a) => sum + a.balance,
+                  );
+                  final cardDues = accounts
+                      .where((a) => a.type == 'credit_card')
+                      .fold(0.0, (sum, a) => sum + a.balance.abs());
+
+                  final now = DateTime.now();
+                  var income = 0.0;
+                  var expenses = 0.0;
+                  for (final t in transactionsAsync.valueOrNull ?? const []) {
+                    if (t.date.year != now.year || t.date.month != now.month) {
+                      continue;
+                    }
+                    switch (t.bucket) {
+                      case BudgetBucket.income:
+                        income += t.amount;
+                      case BudgetBucket.needs ||
+                          BudgetBucket.wants ||
+                          BudgetBucket.savings:
+                        expenses += t.amount;
+                      default:
+                        break;
+                    }
+                  }
+
                   final totals = NetWorthCalculator.compute(
                     accounts: accounts,
                     investments: investmentsAsync.valueOrNull ?? [],
                     loans: loansAsync.valueOrNull ?? [],
                   );
-                  final assets = totals.assets;
-                  final liabilities = totals.liabilities;
-                  final netWorth = totals.netWorth;
+                  final month = DateFormat('MMMM').format(now);
 
-                  return Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppSizes.radiusLg),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const AccountsListScreen(),
+                  Widget flow(
+                    IconData icon,
+                    String label,
+                    double amount,
+                    Color tint,
+                  ) => Expanded(
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor: Colors.white.withValues(alpha: 0.18),
+                          child: Icon(icon, size: 16, color: tint),
                         ),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(AppSizes.lg),
-                        decoration: BoxDecoration(
-                          gradient: AppColors.primaryGradient,
+                        AppSizes.w8,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                label,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _formatINR(amount),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(
                             AppSizes.radiusLg,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.primary.withValues(alpha: 0.3),
-                              blurRadius: 15,
-                              offset: const Offset(0, 8),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const AccountsListScreen(),
                             ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.dashboardNetWorth,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.0,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSizes.lg),
+                            decoration: BoxDecoration(
+                              gradient: AppColors.primaryGradient,
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusLg,
                               ),
-                            ),
-                            AppSizes.h8,
-                            Text(
-                              _formatINR(netWorth),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            AppSizes.h12,
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      l10n.dashboardAssets,
-                                      style: const TextStyle(
-                                        color: Colors.white60,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                    Text(
-                                      _formatINR(assets),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                  blurRadius: 15,
+                                  offset: const Offset(0, 8),
                                 ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      l10n.dashboardLiabilities,
-                                      style: const TextStyle(
-                                        color: Colors.white60,
-                                        fontSize: 11,
-                                      ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'MONEY IN HAND',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                                AppSizes.h8,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    _formatINR(inHand),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.bold,
                                     ),
-                                    Text(
-                                      _formatINR(liabilities),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  ),
+                                ),
+                                AppSizes.h4,
+                                Text(
+                                  [
+                                    '${spendable.length} '
+                                        '${spendable.length == 1 ? 'account' : 'accounts'}'
+                                        ' · cards not included',
+                                    if (cardDues > 0)
+                                      'card dues ${_formatINR(cardDues)}',
+                                  ].join(' · '),
+                                  style: const TextStyle(
+                                    color: Colors.white60,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                AppSizes.h16,
+                                Divider(
+                                  height: 1,
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                ),
+                                AppSizes.h12,
+                                Row(
+                                  children: [
+                                    flow(
+                                      Icons.south_west_rounded,
+                                      'Income · $month',
+                                      income,
+                                      Colors.greenAccent,
+                                    ),
+                                    AppSizes.w12,
+                                    flow(
+                                      Icons.north_east_rounded,
+                                      'Expenses · $month',
+                                      expenses,
+                                      Colors.orangeAccent,
                                     ),
                                   ],
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                      ),
+                      AppSizes.h12,
+
+                      // Total wealth: everything owned minus owed, smaller.
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSizes.md,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardBg,
+                          borderRadius: BorderRadius.circular(
+                            AppSizes.radiusMd,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.account_balance_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                            AppSizes.w12,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.dashboardNetWorth,
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${l10n.dashboardAssets} '
+                                    '${_formatINR(totals.assets)} · '
+                                    '${l10n.dashboardLiabilities} '
+                                    '${_formatINR(totals.liabilities)}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              _formatINR(totals.netWorth),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                    ),
+                    ],
                   );
                 },
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -211,8 +349,10 @@ class DashboardTab extends ConsumerWidget {
                               AppSizes.h4,
                               Text(
                                 _formatINR(remaining),
-                                style: const TextStyle(
-                                  color: Colors.white,
+                                style: TextStyle(
+                                  color: remaining < 0
+                                      ? AppColors.error
+                                      : Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -412,8 +552,11 @@ class DashboardTab extends ConsumerWidget {
                     child: investmentsAsync.when(
                       data: (investments) {
                         double totalValue = 0;
+                        double invested = 0;
                         for (var inv in investments) {
-                          totalValue += inv.unitsQuantity * inv.currentPrice;
+                          final v = inv.valueOn();
+                          totalValue += v.current;
+                          invested += v.invested;
                         }
                         return Container(
                           padding: const EdgeInsets.all(AppSizes.md),
@@ -452,6 +595,17 @@ class DashboardTab extends ConsumerWidget {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
+                              if (investments.isNotEmpty)
+                                Text(
+                                  '${investments.length} · '
+                                  '${_formatINR(invested)} put in',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 10,
+                                  ),
+                                ),
                             ],
                           ),
                         );

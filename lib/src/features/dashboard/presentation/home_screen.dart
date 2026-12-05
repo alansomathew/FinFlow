@@ -7,7 +7,10 @@ import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../accounts/presentation/accounts_list_screen.dart';
+import '../../accounts/data/accounts_repository.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../transactions/data/transaction_repository.dart';
+import '../../../background/tasks/post_scheduled.dart';
 import '../../budget/data/budget_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
 import '../../transactions/presentation/transaction_form_sheet.dart';
@@ -27,6 +30,7 @@ import '../../insights/application/daily_reminders.dart';
 import '../../insights/application/month_close.dart';
 import '../../../background/tasks/bill_reminders.dart';
 import '../../insights/presentation/health_score_card.dart';
+import '../../profile/data/profile_repository.dart';
 import '../../settings/presentation/settings_screen.dart';
 
 final activeTabProvider = StateProvider<int>((ref) => 0);
@@ -133,11 +137,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkSmsReview();
+      // EMIs and instalments that fell due while the app sat open.
+      _postDue();
       // A new month may have started, and today's figures may have
       // changed (a new day, synced spending).
       _closeMonthIfDue().then(
         (_) => ref.read(dailyReminderSchedulerProvider).reschedule(),
       );
+    }
+  }
+
+  /// Posts EMIs, investment instalments and recurring items that have
+  /// fallen due, and reloads the screens when anything was posted.
+  Future<void> _postDue() async {
+    try {
+      final posted = await ref.read(scheduledPostingProvider).postDue();
+      if (posted == 0 || !mounted) return;
+      await Future.wait([
+        ref.read(transactionListProvider.notifier).refresh(),
+        ref.read(accountListProvider.notifier).refresh(),
+        ref.read(budgetListProvider.notifier).refresh(),
+      ]);
+    } catch (_) {
+      // Best-effort; the background job and the next open retry.
     }
   }
 
@@ -240,7 +262,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               : null,
                           child: user.photoUrl.isEmpty
                               ? Text(
-                                  user.displayName[0],
+                                  initialOf(ref.read(displayNameProvider)),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 20,
@@ -254,7 +276,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user.displayName,
+                                ref.read(displayNameProvider),
                                 style: TextStyle(
                                   color: colors.textPrimary,
                                   fontSize: 18,
@@ -262,7 +284,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 ),
                               ),
                               Text(
-                                user.email,
+                                user.isGuest
+                                    ? 'Guest · data on this phone'
+                                    : user.email,
                                 style: TextStyle(
                                   color: colors.textSecondary,
                                   fontSize: 13,
@@ -523,6 +547,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     });
     final activeTab = ref.watch(activeTabProvider);
     final user = ref.watch(authProvider);
+    final name = ref.watch(displayNameProvider);
     final l10n = AppLocalizations.of(context)!;
     final colors = context.colors;
 
@@ -550,7 +575,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             Icon(Icons.auto_graph_rounded, color: colors.primary, size: 24),
             const SizedBox(width: 8),
             Text(
-              tabTitles[activeTab],
+              // Home greets the user by the name in their profile.
+              activeTab == 0 && name != 'Guest'
+                  ? 'Hi, ${name.split(' ').first}'
+                  : tabTitles[activeTab],
               style: TextStyle(
                 color: colors.textPrimary,
                 fontWeight: FontWeight.bold,
@@ -573,7 +601,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     : null,
                 child: user?.photoUrl == null || user!.photoUrl.isEmpty
                     ? Text(
-                        user?.displayName[0] ?? 'U',
+                        initialOf(name),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 14,

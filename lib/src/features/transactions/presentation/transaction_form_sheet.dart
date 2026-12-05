@@ -4,7 +4,10 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
+import '../../../utils/month_key.dart';
 import '../../accounts/data/accounts_repository.dart';
+import '../../budget/data/budget_repository.dart';
+import '../../budget/presentation/new_category_sheet.dart';
 import '../data/recurring_repository.dart';
 import '../data/transaction_repository.dart';
 import '../domain/transaction.dart';
@@ -25,6 +28,8 @@ class TransactionFormSheet extends ConsumerStatefulWidget {
 
 const _frequencies = ['daily', 'weekly', 'monthly'];
 
+enum _TxType { expense, income, transfer }
+
 class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amountController;
@@ -37,9 +42,11 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   bool _isRecurring = false;
   String _frequency = 'monthly';
 
-  /// Transfer mode: money moves from [_selectedAccount] to [_toAccount];
-  /// no category, and it counts as neither income nor spending.
-  late bool _isTransfer;
+  /// Expense, income or transfer. A transfer moves money from
+  /// [_selectedAccount] to [_toAccount]: no category, and it counts as
+  /// neither income nor spending.
+  late _TxType _type;
+  bool get _isTransfer => _type == _TxType.transfer;
   AccountModel? _toAccount;
 
   bool get _isEditing => widget.existing != null;
@@ -57,7 +64,47 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ? TransactionCategory.getByName(existing.category)
         : TransactionCategory.presets.first;
     _selectedDate = existing?.date ?? DateTime.now();
-    _isTransfer = existing?.isTransfer ?? false;
+    _type = existing == null
+        ? _TxType.expense
+        : existing.isTransfer
+        ? _TxType.transfer
+        : existing.bucket == BudgetBucket.income
+        ? _TxType.income
+        : _TxType.expense;
+    if (!_fitsType(_selectedCategory)) {
+      _selectedCategory = _categoriesFor(_type).first;
+    }
+  }
+
+  /// The preset categories offered for [type]: Salary, Freelance... for
+  /// income; Needs, Wants and Savings ones for an expense.
+  List<TransactionCategory> _categoriesFor(_TxType type) => [
+    for (final c in TransactionCategory.all)
+      if (c.bucket != BudgetBucket.transfer &&
+          (c.bucket == BudgetBucket.income) == (type == _TxType.income))
+        c,
+  ];
+
+  Future<void> _newCategory() async {
+    final created = await showNewCategorySheet(
+      context,
+      income: _type == _TxType.income,
+    );
+    if (created != null && mounted) {
+      setState(() => _selectedCategory = created);
+    }
+  }
+
+  bool _fitsType(TransactionCategory c) =>
+      (c.bucket == BudgetBucket.income) == (_type == _TxType.income);
+
+  void _setType(_TxType type) {
+    setState(() {
+      _type = type;
+      if (type != _TxType.transfer && !_fitsType(_selectedCategory)) {
+        _selectedCategory = _categoriesFor(type).first;
+      }
+    });
   }
 
   @override
@@ -197,7 +244,53 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       }
     }
 
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    final warning = _budgetWarning(category, amount);
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pop(context);
+    if (warning != null) messenger.showSnackBar(warning);
+  }
+
+  /// After a spending save: the category's budget this month, if it has
+  /// one and is now over it (or close). Budgets reload before add() and
+  /// update() return, so the figures already include this transaction.
+  SnackBar? _budgetWarning(TransactionCategory category, double amount) {
+    if (_type != _TxType.expense) return null;
+    if (monthKeyOf(_selectedDate) != monthKeyOf(DateTime.now())) return null;
+    final budgets = ref.read(budgetListProvider).valueOrNull ?? [];
+    final budget = budgets
+        .where((b) => b.category == category.name)
+        .firstOrNull;
+    if (budget == null || budget.limitAmount <= 0) return null;
+    final left = budget.limitAmount - budget.spentAmount;
+    final money = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
+    final colors = context.colors;
+    if (left < 0) {
+      return SnackBar(
+        backgroundColor: colors.error,
+        duration: const Duration(seconds: 6),
+        content: Text(
+          '⚠ ${category.name} is over budget: ${money.format(left)} left '
+          'of ${money.format(budget.limitAmount)} this month',
+          style: const TextStyle(color: Colors.white),
+        ),
+      );
+    }
+    if (left <= budget.limitAmount * 0.1) {
+      return SnackBar(
+        backgroundColor: colors.warning,
+        content: Text(
+          '${category.name}: only ${money.format(left)} left of '
+          '${money.format(budget.limitAmount)} this month',
+          style: const TextStyle(color: Colors.black),
+        ),
+      );
+    }
+    return null;
   }
 
   @override
@@ -247,26 +340,42 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   ),
                   AppSizes.h16,
 
-                  if (!_isEditing) ...[
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                          value: false,
-                          label: Text('Income / Expense'),
-                          icon: Icon(Icons.receipt_long_rounded),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text('Transfer'),
-                          icon: Icon(Icons.swap_horiz_rounded),
-                        ),
-                      ],
-                      selected: {_isTransfer},
-                      onSelectionChanged: (selection) =>
-                          setState(() => _isTransfer = selection.first),
+                  // An edit can switch between expense and income, but a
+                  // transfer stays a transfer (and the other way round).
+                  SegmentedButton<_TxType>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      selectedBackgroundColor: (switch (_type) {
+                        _TxType.expense => colors.error,
+                        _TxType.income => colors.success,
+                        _TxType.transfer => colors.primary,
+                      }).withValues(alpha: 0.2),
                     ),
-                    AppSizes.h16,
-                  ],
+                    segments: [
+                      ButtonSegment(
+                        value: _TxType.expense,
+                        label: const Text('Expense'),
+                        icon: const Icon(Icons.arrow_upward_rounded),
+                        enabled: !(_isEditing && _isTransfer),
+                      ),
+                      ButtonSegment(
+                        value: _TxType.income,
+                        label: const Text('Income'),
+                        icon: const Icon(Icons.arrow_downward_rounded),
+                        enabled: !(_isEditing && _isTransfer),
+                      ),
+                      ButtonSegment(
+                        value: _TxType.transfer,
+                        label: const Text('Transfer'),
+                        icon: const Icon(Icons.swap_horiz_rounded),
+                        enabled: !_isEditing || _isTransfer,
+                      ),
+                    ],
+                    selected: {_type},
+                    onSelectionChanged: (selection) =>
+                        _setType(selection.first),
+                  ),
+                  AppSizes.h16,
 
                   // Amount Field
                   TextFormField(
@@ -316,9 +425,11 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                     controller: _payeeController,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
-                      labelText: _isTransfer
-                          ? 'Description (optional)'
-                          : 'Payee / Merchant',
+                      labelText: switch (_type) {
+                        _TxType.transfer => 'Description (optional)',
+                        _TxType.income => 'Received from',
+                        _TxType.expense => 'Payee / Merchant',
+                      },
                       labelStyle: TextStyle(color: colors.textSecondary),
                       fillColor: colors.cardBg,
                       filled: true,
@@ -450,6 +561,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                         borderRadius: BorderRadius.circular(AppSizes.radiusMd),
                       ),
                       child: DropdownButtonFormField<TransactionCategory>(
+                        // Rebuilt when the type changes, so the list and
+                        // the selection follow it.
+                        key: ValueKey('$_type/${_selectedCategory.name}'),
                         // _selectedCategory can be a non-preset category for
                         // a transaction whose stored category name doesn't
                         // match any preset (e.g. an older SMS-imported
@@ -464,22 +578,27 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                         dropdownColor: colors.surface,
                         decoration: InputDecoration(
                           border: InputBorder.none,
-                          labelText: 'Category & Bucket',
+                          labelText: _type == _TxType.income
+                              ? 'Income source'
+                              : 'Category & Bucket',
                           labelStyle: TextStyle(color: colors.textSecondary),
                         ),
                         style: const TextStyle(color: Colors.white),
                         items:
                             [
-                              ...TransactionCategory.presets,
-                              if (!TransactionCategory.presets.any(
-                                (c) => c.name == _selectedCategory.name,
-                              ))
+                              ..._categoriesFor(_type),
+                              if (!_categoriesFor(
+                                _type,
+                              ).any((c) => c.name == _selectedCategory.name))
                                 _selectedCategory,
                             ].map((cat) {
                               return DropdownMenuItem<TransactionCategory>(
                                 value: cat,
                                 child: Text(
-                                  '${cat.icon} ${cat.name} (${cat.bucket.displayName})',
+                                  _type == _TxType.income
+                                      ? '${cat.icon} ${cat.name}'
+                                      : '${cat.icon} ${cat.name} '
+                                            '(${cat.bucket.displayName})',
                                 ),
                               );
                             }).toList(),
@@ -490,6 +609,20 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                             });
                           }
                         },
+                      ),
+                    ),
+                  if (!_isTransfer)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: _newCategory,
+                        icon: Icon(Icons.add, size: 16, color: colors.primary),
+                        label: Text(
+                          _type == _TxType.income
+                              ? 'New income source'
+                              : 'New category',
+                          style: TextStyle(color: colors.primary, fontSize: 12),
+                        ),
                       ),
                     ),
                   AppSizes.h12,

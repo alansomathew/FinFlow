@@ -410,6 +410,8 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Purchases | Client-side Play entitlement | No Functions to verify; accepted risk until P10 |
 | Migrations | In-place with backfill | Gate answer: only test devices have data |
 | Tracking | One GitHub Issue per step, blockers first | Gate answer |
+| DB encryption (5.3) | SQLite3MultipleCiphers via the `sqlite3` 3.x build hook (`source: sqlite3mc`), not `sqlcipher_flutter_libs` | drift ≥ 2.32 / sqlite3 3.x replaced the libs packages; key in Android Keystore via flutter_secure_storage; `allowBackup=false` so a restored DB never meets a missing key |
+| Failed encryption migration (5.3) | Keep using the plain DB and retry next start; a DB whose key is lost is discarded and signed-in users re-sync from Firestore | No data loss on a failed copy; the plan's "re-sync" fallback only where the data truly can't be read |
 
 ## Not yet specified
 
@@ -432,13 +434,13 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 | Phase | Status |
 | --- | --- |
-| P0 Safety net & visible bugs | Done 2026-12-01 — format clean, analyze clean, 47 tests pass |
-| P1 Local-first data layer | In progress — 1.1 (PR #1), 1.2 (PR #2), 1.3 (PR #3) merged; 1.3b code written, awaiting build_runner + tests |
-| P2 Notifications & daily budget | Not started |
-| P3 Monthly plan & Health Score | Not started |
-| P4 On-device background engine | Not started |
-| P5 Security, settings, onboarding | Not started |
-| P6 Investments live data & AI tips | Not started |
+| P0 Safety net & visible bugs | Done 2026-12-01 |
+| P1 Local-first data layer | Done |
+| P2 Notifications & daily budget | Done |
+| P3 Monthly plan & Health Score | Done |
+| P4 On-device background engine | Done |
+| P5 Security, settings, onboarding | In progress — 5.1 settings, 5.2 app lock done; 5.3 encryption code written but switched off (Flutter 3.44 + AGP 9 doesn't package the SQLite3MultipleCiphers library into the APK; app falls back to plain SQLite, cipher tests skip) — re-enable after a Flutter fix; 5.4, 5.5 next |
+| P6 Investments live data & AI tips | Not started (Indian deposits, chits and salary split landed early) |
 | P7 SMS coverage | Not started |
 | P8 Monetisation & release | Not started |
 | P9 Pro extras | Fog / post-launch |

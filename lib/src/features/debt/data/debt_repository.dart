@@ -4,6 +4,8 @@ import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../budget/data/budget_repository.dart';
 import '../../insights/data/daily_budget_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
@@ -205,7 +207,14 @@ final debtRepositoryProvider = Provider<DebtRepository>((ref) {
 
 class LoanListNotifier extends StateNotifier<AsyncValue<List<LoanModel>>> {
   final DebtRepository _repo;
-  LoanListNotifier(this._repo) : super(const AsyncValue.loading()) {
+
+  /// Posts anything now due and reloads what that changes elsewhere
+  /// (transactions, balances, budgets), so every screen shows the save at
+  /// once. Awaited.
+  final Future<void> Function()? afterChange;
+
+  LoanListNotifier(this._repo, {this.afterChange})
+    : super(const AsyncValue.loading()) {
     refresh();
   }
 
@@ -221,19 +230,36 @@ class LoanListNotifier extends StateNotifier<AsyncValue<List<LoanModel>>> {
     }
   }
 
+  Future<void> _changed() async {
+    await refresh();
+    final hook = afterChange;
+    if (hook != null) await hook();
+  }
+
   Future<void> add(LoanModel loan) async {
     await _repo.addLoan(loan);
-    await refresh();
+    await _changed();
   }
 
   Future<void> remove(String id) async {
     await _repo.deleteLoan(id);
-    await refresh();
+    await _changed();
   }
 }
 
 final loanListProvider =
     StateNotifierProvider<LoanListNotifier, AsyncValue<List<LoanModel>>>((ref) {
       final repo = ref.watch(debtRepositoryProvider);
-      return LoanListNotifier(repo);
+      return LoanListNotifier(
+        repo,
+        afterChange: () async {
+          final posted = await repo.postDueEmis();
+          await Future.wait([
+            if (posted > 0)
+              ref.read(transactionListProvider.notifier).refresh(),
+            ref.read(accountListProvider.notifier).refresh(),
+            ref.read(budgetListProvider.notifier).refresh(),
+          ]);
+        },
+      );
     });

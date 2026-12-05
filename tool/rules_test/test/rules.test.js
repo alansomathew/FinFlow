@@ -212,6 +212,39 @@ describe('investments', () => {
   });
 });
 
+describe('profile', () => {
+  const ref = (id = 'me') => doc(alice(), `users/alice/profile/${id}`);
+  const profile = (overrides = {}) => ({
+    name: 'Alan',
+    dob: '1998-04-12',
+    occupation: 'salaried',
+    married: null,
+    kids: 0,
+    parents_dependent: false,
+    goal: null,
+    city: '',
+    risk: 'medium',
+    ...overrides,
+  });
+
+  test('the app\'s profile document saves', async () => {
+    await assertSucceeds(setDoc(ref(), profile()));
+  });
+
+  test('only the "me" document, with a real date and known risk', async () => {
+    await assertFails(setDoc(ref('other'), profile()));
+    await assertFails(setDoc(ref(), profile({ dob: '12/04/1998' })));
+    await assertFails(setDoc(ref(), profile({ risk: 'yolo' })));
+    await assertFails(setDoc(ref(), profile({ kids: 99 })));
+    await assertFails(setDoc(ref(), profile({ salary: 1 })));
+  });
+
+  test('others cannot read it', async () => {
+    await seed('users/alice/profile/me', profile());
+    await assertFails(getDoc(doc(bob(), 'users/alice/profile/me')));
+  });
+});
+
 describe('merge writes the app makes', () => {
   test('soft delete marks a document deleted', async () => {
     await seed('users/alice/transactions/t1', tx());

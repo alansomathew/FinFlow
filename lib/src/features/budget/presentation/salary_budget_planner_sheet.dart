@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -57,6 +59,16 @@ class _SalaryBudgetPlannerSheetState
     extends ConsumerState<SalaryBudgetPlannerSheet> {
   final _salaryController = TextEditingController();
   double _salary = 0;
+
+  /// The income stored for this month (null before the first save).
+  double? _savedSalary;
+
+  /// The income when the sheet opened: what the budgets were set for.
+  double? _budgetsSalary;
+
+  /// Saves a typed salary shortly after typing stops, so closing the
+  /// sheet without pressing Save never loses it.
+  Timer? _autosave;
   bool _saving = false;
   bool _loadingSaved = true;
   late final String _monthYear;
@@ -74,12 +86,85 @@ class _SalaryBudgetPlannerSheetState
         .getMonthlyIncome(_monthYear);
     if (!mounted) return;
     setState(() {
+      _savedSalary = saved;
+      _budgetsSalary = saved;
       if (saved != null) {
         _salary = saved;
         _salaryController.text = saved.toStringAsFixed(0);
       }
       _loadingSaved = false;
     });
+  }
+
+  /// Stores [_salary] as this month's income and re-plans the month, so
+  /// the Budget screen, the salary split and the planner all show it.
+  Future<void> _persistSalary() async {
+    _autosave?.cancel();
+    final salary = _salary;
+    if (salary <= 0 || salary == _savedSalary) return;
+    _savedSalary = salary;
+    // Everything read up front: this can finish after the sheet closed.
+    final month = _monthYear;
+    final budgets = ref.read(budgetRepositoryProvider);
+    final plans = ref.read(monthlyPlanRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    await budgets.setMonthlyIncome(month, salary);
+    await plans.savePlan(month);
+    container.invalidate(monthlyIncomeProvider(month));
+  }
+
+  void _salaryChanged(String value) {
+    setState(() => _salary = double.tryParse(value) ?? 0);
+    _autosave?.cancel();
+    _autosave = Timer(const Duration(milliseconds: 800), _persistSalary);
+  }
+
+  /// When the salary changed, offers to scale the category limits by the
+  /// same ratio (fixed bills such as rent and EMIs keep theirs).
+  Future<void> _offerRescale(double oldSalary, double newSalary) async {
+    final budgets = ref.read(budgetListProvider).valueOrNull ?? [];
+    final flexible = budgets
+        .where((b) => !TransactionCategory.getByName(b.category).isFixed)
+        .toList();
+    if (oldSalary <= 0 || flexible.isEmpty || oldSalary == newSalary) return;
+    final ratio = newSalary / oldSalary;
+    final pct = ((ratio - 1) * 100).round();
+    final scale = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Update category budgets too?'),
+        content: Text(
+          'Salary ${_formatCurrency(oldSalary)} → '
+          '${_formatCurrency(newSalary)} '
+          '(${pct >= 0 ? '+' : ''}$pct%). Scale your ${flexible.length} '
+          'category budgets by the same amount? Fixed bills like rent and '
+          'EMIs stay as they are.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep budgets'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('Scale by ${pct >= 0 ? '+' : ''}$pct%'),
+          ),
+        ],
+      ),
+    );
+    if (scale != true) return;
+    final notifier = ref.read(budgetListProvider.notifier);
+    for (final b in flexible) {
+      // Scale the month's own limit; money carried in stays as it is.
+      final base = ((b.baseLimit * ratio) / 10).round() * 10;
+      await notifier.setLimit(
+        b.category,
+        base + b.carriedIn,
+        b.monthYear,
+        rolloverEnabled: b.rolloverEnabled,
+        carriedIn: b.carriedIn,
+      );
+    }
   }
 
   Future<void> _saveSalary() async {
@@ -90,13 +175,13 @@ class _SalaryBudgetPlannerSheetState
       return;
     }
     setState(() => _saving = true);
-    await ref
-        .read(budgetRepositoryProvider)
-        .setMonthlyIncome(_monthYear, _salary);
-    // Store the month's plan with the new income.
-    await ref.read(monthlyPlanRepositoryProvider).savePlan(_monthYear);
-    // The budget tab shows the saved income; make it reload.
-    ref.invalidate(monthlyIncomeProvider(_monthYear));
+    // The salary the budgets were set against, before this change (an
+    // autosave may already have stored the new figure).
+    final before = _budgetsSalary ?? _savedSalary;
+    await _persistSalary();
+    if (!mounted) return;
+    if (before != null) await _offerRescale(before, _salary);
+    _budgetsSalary = _salary;
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     final navigator = Navigator.of(context);
@@ -117,6 +202,7 @@ class _SalaryBudgetPlannerSheetState
 
   @override
   void dispose() {
+    _autosave?.cancel();
     _salaryController.dispose();
     super.dispose();
   }
@@ -491,7 +577,12 @@ class _SalaryBudgetPlannerSheetState
     // immediately without needing to reopen the sheet.
     ref.watch(customCategoryListProvider);
 
-    return Material(
+    return PopScope(
+      // Closing the sheet (back, swipe down) keeps a typed salary.
+      onPopInvokedWithResult: (didPop, _) {
+        if (_autosave?.isActive ?? false) unawaited(_persistSalary());
+      },
+      child: Material(
       color: colors.surface,
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(AppSizes.radiusLg),
@@ -560,8 +651,8 @@ class _SalaryBudgetPlannerSheetState
                             borderSide: BorderSide.none,
                           ),
                         ),
-                        onChanged: (val) =>
-                            setState(() => _salary = double.tryParse(val) ?? 0),
+                        onChanged: _salaryChanged,
+                        onSubmitted: (_) => _persistSalary(),
                       ),
                     ),
                     AppSizes.w8,
@@ -645,6 +736,7 @@ class _SalaryBudgetPlannerSheetState
           ),
         ),
       ),
+    ),
     );
   }
 

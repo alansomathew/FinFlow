@@ -1,10 +1,14 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:sqlite3_flutter_libs/sqlite3_flutter_libs.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
+
+import 'database_key.dart';
+import 'encryption.dart';
 
 import '../utils/month_key.dart';
 import 'paise_converter.dart';
@@ -438,17 +442,56 @@ class AppDatabase extends _$AppDatabase {
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'finflow.db'));
+    final plaintextPath = p.join(dbFolder.path, 'finflow.db');
+    final encryptedPath = p.join(dbFolder.path, 'finflow_enc.db');
 
-    if (Platform.isAndroid) {
-      await applyWorkaroundToOpenSqlite3OnOldAndroidVersions();
+    // Only SQLite3MultipleCiphers can encrypt. While Flutter 3.44 fails to
+    // package it into the APK (see the note in pubspec.yaml), the app uses
+    // plain SQLite from sqlite3_flutter_libs and keeps the plain database.
+    final canEncrypt = await Isolate.run(() {
+      final probe = sqlite3.openInMemory();
+      try {
+        return hasCipher(probe);
+      } finally {
+        probe.close();
+      }
+    });
+    if (!canEncrypt) {
+      return NativeDatabase.createInBackground(
+        File(plaintextPath),
+        setup: (raw) => raw.execute('PRAGMA busy_timeout = 5000;'),
+      );
     }
+
+    // Encrypt at rest (step 5.3). The key lives in the Android Keystore;
+    // the old plain database is encrypted once, off the UI thread.
+    final secret = await DatabaseKey.load();
+    final key = secret.key;
+    final prep = await Isolate.run(
+      () => prepareEncryptedDatabase(
+        plaintextPath: plaintextPath,
+        encryptedPath: encryptedPath,
+        key: key,
+        keyIsNew: secret.isNew,
+      ),
+    );
 
     // The background job (WorkManager) opens the same file from another
     // isolate; wait briefly for a lock instead of failing.
+    if (prep == EncryptionPrep.plaintextFallback) {
+      // Encrypting failed this time; nothing is lost, retried next start.
+      return NativeDatabase.createInBackground(
+        File(plaintextPath),
+        setup: (raw) => raw.execute('PRAGMA busy_timeout = 5000;'),
+      );
+    }
     return NativeDatabase.createInBackground(
-      file,
-      setup: (raw) => raw.execute('PRAGMA busy_timeout = 5000;'),
+      File(encryptedPath),
+      setup: (raw) {
+        assert(hasCipher(raw), 'sqlite3 hook source must be sqlite3mc');
+        applyKey(raw, key);
+        raw.execute('PRAGMA busy_timeout = 5000;');
+      },
     );
   });
 }

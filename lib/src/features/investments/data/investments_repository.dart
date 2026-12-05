@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../budget/data/budget_repository.dart';
 import '../../insights/data/daily_budget_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
@@ -209,8 +211,8 @@ class InvestmentsRepository {
   /// chit instalments...) as a Savings expense from the investment's
   /// paying account, and returns how many were posted. Payment k falls k
   /// months after the start date (the first on the start date itself);
-  /// payments before the investment was added to FinFlow aren't
-  /// back-filled. Ids `inv_{id}_{YYYY-MM-DD}` mean nothing is posted
+  /// payments from months before the investment was added to FinFlow
+  /// aren't back-filled (the month it was added does count). Ids `inv_{id}_{YYYY-MM-DD}` mean nothing is posted
   /// twice, and a payment the user deleted stays deleted.
   Future<int> postDueInstalments() async {
     final txRepo = _ref.read(transactionRepositoryProvider);
@@ -237,11 +239,8 @@ class InvestmentsRepository {
       final payments = kind.depositMonths != null && tenure > 0
           ? (kind.depositMonths! < tenure ? kind.depositMonths! : tenure)
           : (tenure > 0 ? tenure : 1200);
-      final added = DateTime(
-        row.createdAt.year,
-        row.createdAt.month,
-        row.createdAt.day,
-      );
+      // From the month it was added: that month's instalment counts.
+      final added = DateTime(row.createdAt.year, row.createdAt.month);
       for (var k = 0; k < payments; k++) {
         final due = monthsAfter(start, k);
         if (due.isAfter(now)) break;
@@ -289,7 +288,14 @@ final investmentsRepositoryProvider = Provider<InvestmentsRepository>((ref) {
 class InvestmentListNotifier
     extends StateNotifier<AsyncValue<List<InvestmentModel>>> {
   final InvestmentsRepository _repo;
-  InvestmentListNotifier(this._repo) : super(const AsyncValue.loading()) {
+
+  /// Posts anything now due and reloads what that changes elsewhere
+  /// (transactions, balances, budgets), so every screen shows the save at
+  /// once. Awaited.
+  final Future<void> Function()? afterChange;
+
+  InvestmentListNotifier(this._repo, {this.afterChange})
+    : super(const AsyncValue.loading()) {
     refresh();
   }
 
@@ -305,14 +311,20 @@ class InvestmentListNotifier
     }
   }
 
+  Future<void> _changed() async {
+    await refresh();
+    final hook = afterChange;
+    if (hook != null) await hook();
+  }
+
   Future<void> add(InvestmentModel investment) async {
     await _repo.addInvestment(investment);
-    await refresh();
+    await _changed();
   }
 
   Future<void> remove(String id) async {
     await _repo.deleteInvestment(id);
-    await refresh();
+    await _changed();
   }
 }
 
@@ -322,5 +334,17 @@ final investmentListProvider =
       AsyncValue<List<InvestmentModel>>
     >((ref) {
       final repo = ref.watch(investmentsRepositoryProvider);
-      return InvestmentListNotifier(repo);
+      return InvestmentListNotifier(
+        repo,
+        afterChange: () async {
+          // This month's instalment shows in Savings right away.
+          final posted = await repo.postDueInstalments();
+          await Future.wait([
+            if (posted > 0)
+              ref.read(transactionListProvider.notifier).refresh(),
+            ref.read(accountListProvider.notifier).refresh(),
+            ref.read(budgetListProvider.notifier).refresh(),
+          ]);
+        },
+      );
     });
