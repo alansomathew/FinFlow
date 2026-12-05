@@ -3114,6 +3114,115 @@ class $InvestmentsTable extends Investments
     requiredDuringInsert: false,
     defaultValue: const Constant('INR'),
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<double?, int> principal =
+      GeneratedColumn<int>(
+        'principal',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<double?>($InvestmentsTable.$converterprincipaln);
+  @override
+  late final GeneratedColumnWithTypeConverter<double?, int> monthlyAmount =
+      GeneratedColumn<int>(
+        'monthly_amount',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<double?>($InvestmentsTable.$convertermonthlyAmountn);
+  static const VerificationMeta _ratePercentMeta = const VerificationMeta(
+    'ratePercent',
+  );
+  @override
+  late final GeneratedColumn<double> ratePercent = GeneratedColumn<double>(
+    'rate_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tenureMonthsMeta = const VerificationMeta(
+    'tenureMonths',
+  );
+  @override
+  late final GeneratedColumn<int> tenureMonths = GeneratedColumn<int>(
+    'tenure_months',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _debitAccountIdMeta = const VerificationMeta(
+    'debitAccountId',
+  );
+  @override
+  late final GeneratedColumn<String> debitAccountId = GeneratedColumn<String>(
+    'debit_account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<double?, int> chitValue =
+      GeneratedColumn<int>(
+        'chit_value',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<double?>($InvestmentsTable.$converterchitValuen);
+  static const VerificationMeta _prizedMonthMeta = const VerificationMeta(
+    'prizedMonth',
+  );
+  @override
+  late final GeneratedColumn<int> prizedMonth = GeneratedColumn<int>(
+    'prized_month',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<double?, int> prizeAmount =
+      GeneratedColumn<int>(
+        'prize_amount',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<double?>($InvestmentsTable.$converterprizeAmountn);
+  @override
+  late final GeneratedColumnWithTypeConverter<double?, int> dividends =
+      GeneratedColumn<int>(
+        'dividends',
+        aliasedName,
+        true,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+      ).withConverter<double?>($InvestmentsTable.$converterdividendsn);
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3159,6 +3268,17 @@ class $InvestmentsTable extends Investments
     currentPrice,
     datePurchased,
     currency,
+    kind,
+    principal,
+    monthlyAmount,
+    ratePercent,
+    startDate,
+    tenureMonths,
+    debitAccountId,
+    chitValue,
+    prizedMonth,
+    prizeAmount,
+    dividends,
     createdAt,
     updatedAt,
     deletedAt,
@@ -3224,6 +3344,54 @@ class $InvestmentsTable extends Investments
         currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
       );
     }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('rate_percent')) {
+      context.handle(
+        _ratePercentMeta,
+        ratePercent.isAcceptableOrUnknown(
+          data['rate_percent']!,
+          _ratePercentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    }
+    if (data.containsKey('tenure_months')) {
+      context.handle(
+        _tenureMonthsMeta,
+        tenureMonths.isAcceptableOrUnknown(
+          data['tenure_months']!,
+          _tenureMonthsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('debit_account_id')) {
+      context.handle(
+        _debitAccountIdMeta,
+        debitAccountId.isAcceptableOrUnknown(
+          data['debit_account_id']!,
+          _debitAccountIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('prized_month')) {
+      context.handle(
+        _prizedMonthMeta,
+        prizedMonth.isAcceptableOrUnknown(
+          data['prized_month']!,
+          _prizedMonthMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3287,6 +3455,60 @@ class $InvestmentsTable extends Investments
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      ),
+      principal: $InvestmentsTable.$converterprincipaln.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}principal'],
+        ),
+      ),
+      monthlyAmount: $InvestmentsTable.$convertermonthlyAmountn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}monthly_amount'],
+        ),
+      ),
+      ratePercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}rate_percent'],
+      ),
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      ),
+      tenureMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tenure_months'],
+      ),
+      debitAccountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}debit_account_id'],
+      ),
+      chitValue: $InvestmentsTable.$converterchitValuen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}chit_value'],
+        ),
+      ),
+      prizedMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}prized_month'],
+      ),
+      prizeAmount: $InvestmentsTable.$converterprizeAmountn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}prize_amount'],
+        ),
+      ),
+      dividends: $InvestmentsTable.$converterdividendsn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}dividends'],
+        ),
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3311,6 +3533,26 @@ class $InvestmentsTable extends Investments
       const PaiseConverter();
   static TypeConverter<double, int> $convertercurrentPrice =
       const PaiseConverter();
+  static TypeConverter<double, int> $converterprincipal =
+      const PaiseConverter();
+  static TypeConverter<double?, int?> $converterprincipaln =
+      NullAwareTypeConverter.wrap($converterprincipal);
+  static TypeConverter<double, int> $convertermonthlyAmount =
+      const PaiseConverter();
+  static TypeConverter<double?, int?> $convertermonthlyAmountn =
+      NullAwareTypeConverter.wrap($convertermonthlyAmount);
+  static TypeConverter<double, int> $converterchitValue =
+      const PaiseConverter();
+  static TypeConverter<double?, int?> $converterchitValuen =
+      NullAwareTypeConverter.wrap($converterchitValue);
+  static TypeConverter<double, int> $converterprizeAmount =
+      const PaiseConverter();
+  static TypeConverter<double?, int?> $converterprizeAmountn =
+      NullAwareTypeConverter.wrap($converterprizeAmount);
+  static TypeConverter<double, int> $converterdividends =
+      const PaiseConverter();
+  static TypeConverter<double?, int?> $converterdividendsn =
+      NullAwareTypeConverter.wrap($converterdividends);
 }
 
 class Investment extends DataClass implements Insertable<Investment> {
@@ -3322,6 +3564,24 @@ class Investment extends DataClass implements Insertable<Investment> {
   final double currentPrice;
   final String datePurchased;
   final String currency;
+
+  /// InvestmentKind.id ('po_rd', 'bank_fd', 'chit', ...).
+  final String? kind;
+  final double? principal;
+  final double? monthlyAmount;
+  final double? ratePercent;
+
+  /// 'YYYY-MM-DD'.
+  final String? startDate;
+  final int? tenureMonths;
+
+  /// Account the monthly payment comes from (auto-posted); none = not
+  /// posted.
+  final String? debitAccountId;
+  final double? chitValue;
+  final int? prizedMonth;
+  final double? prizeAmount;
+  final double? dividends;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -3334,6 +3594,17 @@ class Investment extends DataClass implements Insertable<Investment> {
     required this.currentPrice,
     required this.datePurchased,
     required this.currency,
+    this.kind,
+    this.principal,
+    this.monthlyAmount,
+    this.ratePercent,
+    this.startDate,
+    this.tenureMonths,
+    this.debitAccountId,
+    this.chitValue,
+    this.prizedMonth,
+    this.prizeAmount,
+    this.dividends,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -3357,6 +3628,49 @@ class Investment extends DataClass implements Insertable<Investment> {
     }
     map['date_purchased'] = Variable<String>(datePurchased);
     map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || kind != null) {
+      map['kind'] = Variable<String>(kind);
+    }
+    if (!nullToAbsent || principal != null) {
+      map['principal'] = Variable<int>(
+        $InvestmentsTable.$converterprincipaln.toSql(principal),
+      );
+    }
+    if (!nullToAbsent || monthlyAmount != null) {
+      map['monthly_amount'] = Variable<int>(
+        $InvestmentsTable.$convertermonthlyAmountn.toSql(monthlyAmount),
+      );
+    }
+    if (!nullToAbsent || ratePercent != null) {
+      map['rate_percent'] = Variable<double>(ratePercent);
+    }
+    if (!nullToAbsent || startDate != null) {
+      map['start_date'] = Variable<String>(startDate);
+    }
+    if (!nullToAbsent || tenureMonths != null) {
+      map['tenure_months'] = Variable<int>(tenureMonths);
+    }
+    if (!nullToAbsent || debitAccountId != null) {
+      map['debit_account_id'] = Variable<String>(debitAccountId);
+    }
+    if (!nullToAbsent || chitValue != null) {
+      map['chit_value'] = Variable<int>(
+        $InvestmentsTable.$converterchitValuen.toSql(chitValue),
+      );
+    }
+    if (!nullToAbsent || prizedMonth != null) {
+      map['prized_month'] = Variable<int>(prizedMonth);
+    }
+    if (!nullToAbsent || prizeAmount != null) {
+      map['prize_amount'] = Variable<int>(
+        $InvestmentsTable.$converterprizeAmountn.toSql(prizeAmount),
+      );
+    }
+    if (!nullToAbsent || dividends != null) {
+      map['dividends'] = Variable<int>(
+        $InvestmentsTable.$converterdividendsn.toSql(dividends),
+      );
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -3375,6 +3689,37 @@ class Investment extends DataClass implements Insertable<Investment> {
       currentPrice: Value(currentPrice),
       datePurchased: Value(datePurchased),
       currency: Value(currency),
+      kind: kind == null && nullToAbsent ? const Value.absent() : Value(kind),
+      principal: principal == null && nullToAbsent
+          ? const Value.absent()
+          : Value(principal),
+      monthlyAmount: monthlyAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(monthlyAmount),
+      ratePercent: ratePercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ratePercent),
+      startDate: startDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(startDate),
+      tenureMonths: tenureMonths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tenureMonths),
+      debitAccountId: debitAccountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(debitAccountId),
+      chitValue: chitValue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chitValue),
+      prizedMonth: prizedMonth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prizedMonth),
+      prizeAmount: prizeAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(prizeAmount),
+      dividends: dividends == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dividends),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -3397,6 +3742,17 @@ class Investment extends DataClass implements Insertable<Investment> {
       currentPrice: serializer.fromJson<double>(json['currentPrice']),
       datePurchased: serializer.fromJson<String>(json['datePurchased']),
       currency: serializer.fromJson<String>(json['currency']),
+      kind: serializer.fromJson<String?>(json['kind']),
+      principal: serializer.fromJson<double?>(json['principal']),
+      monthlyAmount: serializer.fromJson<double?>(json['monthlyAmount']),
+      ratePercent: serializer.fromJson<double?>(json['ratePercent']),
+      startDate: serializer.fromJson<String?>(json['startDate']),
+      tenureMonths: serializer.fromJson<int?>(json['tenureMonths']),
+      debitAccountId: serializer.fromJson<String?>(json['debitAccountId']),
+      chitValue: serializer.fromJson<double?>(json['chitValue']),
+      prizedMonth: serializer.fromJson<int?>(json['prizedMonth']),
+      prizeAmount: serializer.fromJson<double?>(json['prizeAmount']),
+      dividends: serializer.fromJson<double?>(json['dividends']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -3414,6 +3770,17 @@ class Investment extends DataClass implements Insertable<Investment> {
       'currentPrice': serializer.toJson<double>(currentPrice),
       'datePurchased': serializer.toJson<String>(datePurchased),
       'currency': serializer.toJson<String>(currency),
+      'kind': serializer.toJson<String?>(kind),
+      'principal': serializer.toJson<double?>(principal),
+      'monthlyAmount': serializer.toJson<double?>(monthlyAmount),
+      'ratePercent': serializer.toJson<double?>(ratePercent),
+      'startDate': serializer.toJson<String?>(startDate),
+      'tenureMonths': serializer.toJson<int?>(tenureMonths),
+      'debitAccountId': serializer.toJson<String?>(debitAccountId),
+      'chitValue': serializer.toJson<double?>(chitValue),
+      'prizedMonth': serializer.toJson<int?>(prizedMonth),
+      'prizeAmount': serializer.toJson<double?>(prizeAmount),
+      'dividends': serializer.toJson<double?>(dividends),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -3429,6 +3796,17 @@ class Investment extends DataClass implements Insertable<Investment> {
     double? currentPrice,
     String? datePurchased,
     String? currency,
+    Value<String?> kind = const Value.absent(),
+    Value<double?> principal = const Value.absent(),
+    Value<double?> monthlyAmount = const Value.absent(),
+    Value<double?> ratePercent = const Value.absent(),
+    Value<String?> startDate = const Value.absent(),
+    Value<int?> tenureMonths = const Value.absent(),
+    Value<String?> debitAccountId = const Value.absent(),
+    Value<double?> chitValue = const Value.absent(),
+    Value<int?> prizedMonth = const Value.absent(),
+    Value<double?> prizeAmount = const Value.absent(),
+    Value<double?> dividends = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -3441,6 +3819,21 @@ class Investment extends DataClass implements Insertable<Investment> {
     currentPrice: currentPrice ?? this.currentPrice,
     datePurchased: datePurchased ?? this.datePurchased,
     currency: currency ?? this.currency,
+    kind: kind.present ? kind.value : this.kind,
+    principal: principal.present ? principal.value : this.principal,
+    monthlyAmount: monthlyAmount.present
+        ? monthlyAmount.value
+        : this.monthlyAmount,
+    ratePercent: ratePercent.present ? ratePercent.value : this.ratePercent,
+    startDate: startDate.present ? startDate.value : this.startDate,
+    tenureMonths: tenureMonths.present ? tenureMonths.value : this.tenureMonths,
+    debitAccountId: debitAccountId.present
+        ? debitAccountId.value
+        : this.debitAccountId,
+    chitValue: chitValue.present ? chitValue.value : this.chitValue,
+    prizedMonth: prizedMonth.present ? prizedMonth.value : this.prizedMonth,
+    prizeAmount: prizeAmount.present ? prizeAmount.value : this.prizeAmount,
+    dividends: dividends.present ? dividends.value : this.dividends,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -3463,6 +3856,29 @@ class Investment extends DataClass implements Insertable<Investment> {
           ? data.datePurchased.value
           : this.datePurchased,
       currency: data.currency.present ? data.currency.value : this.currency,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      principal: data.principal.present ? data.principal.value : this.principal,
+      monthlyAmount: data.monthlyAmount.present
+          ? data.monthlyAmount.value
+          : this.monthlyAmount,
+      ratePercent: data.ratePercent.present
+          ? data.ratePercent.value
+          : this.ratePercent,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      tenureMonths: data.tenureMonths.present
+          ? data.tenureMonths.value
+          : this.tenureMonths,
+      debitAccountId: data.debitAccountId.present
+          ? data.debitAccountId.value
+          : this.debitAccountId,
+      chitValue: data.chitValue.present ? data.chitValue.value : this.chitValue,
+      prizedMonth: data.prizedMonth.present
+          ? data.prizedMonth.value
+          : this.prizedMonth,
+      prizeAmount: data.prizeAmount.present
+          ? data.prizeAmount.value
+          : this.prizeAmount,
+      dividends: data.dividends.present ? data.dividends.value : this.dividends,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -3480,6 +3896,17 @@ class Investment extends DataClass implements Insertable<Investment> {
           ..write('currentPrice: $currentPrice, ')
           ..write('datePurchased: $datePurchased, ')
           ..write('currency: $currency, ')
+          ..write('kind: $kind, ')
+          ..write('principal: $principal, ')
+          ..write('monthlyAmount: $monthlyAmount, ')
+          ..write('ratePercent: $ratePercent, ')
+          ..write('startDate: $startDate, ')
+          ..write('tenureMonths: $tenureMonths, ')
+          ..write('debitAccountId: $debitAccountId, ')
+          ..write('chitValue: $chitValue, ')
+          ..write('prizedMonth: $prizedMonth, ')
+          ..write('prizeAmount: $prizeAmount, ')
+          ..write('dividends: $dividends, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -3488,7 +3915,7 @@ class Investment extends DataClass implements Insertable<Investment> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     type,
     name,
@@ -3497,10 +3924,21 @@ class Investment extends DataClass implements Insertable<Investment> {
     currentPrice,
     datePurchased,
     currency,
+    kind,
+    principal,
+    monthlyAmount,
+    ratePercent,
+    startDate,
+    tenureMonths,
+    debitAccountId,
+    chitValue,
+    prizedMonth,
+    prizeAmount,
+    dividends,
     createdAt,
     updatedAt,
     deletedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3513,6 +3951,17 @@ class Investment extends DataClass implements Insertable<Investment> {
           other.currentPrice == this.currentPrice &&
           other.datePurchased == this.datePurchased &&
           other.currency == this.currency &&
+          other.kind == this.kind &&
+          other.principal == this.principal &&
+          other.monthlyAmount == this.monthlyAmount &&
+          other.ratePercent == this.ratePercent &&
+          other.startDate == this.startDate &&
+          other.tenureMonths == this.tenureMonths &&
+          other.debitAccountId == this.debitAccountId &&
+          other.chitValue == this.chitValue &&
+          other.prizedMonth == this.prizedMonth &&
+          other.prizeAmount == this.prizeAmount &&
+          other.dividends == this.dividends &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -3527,6 +3976,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
   final Value<double> currentPrice;
   final Value<String> datePurchased;
   final Value<String> currency;
+  final Value<String?> kind;
+  final Value<double?> principal;
+  final Value<double?> monthlyAmount;
+  final Value<double?> ratePercent;
+  final Value<String?> startDate;
+  final Value<int?> tenureMonths;
+  final Value<String?> debitAccountId;
+  final Value<double?> chitValue;
+  final Value<int?> prizedMonth;
+  final Value<double?> prizeAmount;
+  final Value<double?> dividends;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -3540,6 +4000,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.currentPrice = const Value.absent(),
     this.datePurchased = const Value.absent(),
     this.currency = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.principal = const Value.absent(),
+    this.monthlyAmount = const Value.absent(),
+    this.ratePercent = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.tenureMonths = const Value.absent(),
+    this.debitAccountId = const Value.absent(),
+    this.chitValue = const Value.absent(),
+    this.prizedMonth = const Value.absent(),
+    this.prizeAmount = const Value.absent(),
+    this.dividends = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -3554,6 +4025,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     required double currentPrice,
     required String datePurchased,
     this.currency = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.principal = const Value.absent(),
+    this.monthlyAmount = const Value.absent(),
+    this.ratePercent = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.tenureMonths = const Value.absent(),
+    this.debitAccountId = const Value.absent(),
+    this.chitValue = const Value.absent(),
+    this.prizedMonth = const Value.absent(),
+    this.prizeAmount = const Value.absent(),
+    this.dividends = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -3574,6 +4056,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Expression<int>? currentPrice,
     Expression<String>? datePurchased,
     Expression<String>? currency,
+    Expression<String>? kind,
+    Expression<int>? principal,
+    Expression<int>? monthlyAmount,
+    Expression<double>? ratePercent,
+    Expression<String>? startDate,
+    Expression<int>? tenureMonths,
+    Expression<String>? debitAccountId,
+    Expression<int>? chitValue,
+    Expression<int>? prizedMonth,
+    Expression<int>? prizeAmount,
+    Expression<int>? dividends,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -3588,6 +4081,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       if (currentPrice != null) 'current_price': currentPrice,
       if (datePurchased != null) 'date_purchased': datePurchased,
       if (currency != null) 'currency': currency,
+      if (kind != null) 'kind': kind,
+      if (principal != null) 'principal': principal,
+      if (monthlyAmount != null) 'monthly_amount': monthlyAmount,
+      if (ratePercent != null) 'rate_percent': ratePercent,
+      if (startDate != null) 'start_date': startDate,
+      if (tenureMonths != null) 'tenure_months': tenureMonths,
+      if (debitAccountId != null) 'debit_account_id': debitAccountId,
+      if (chitValue != null) 'chit_value': chitValue,
+      if (prizedMonth != null) 'prized_month': prizedMonth,
+      if (prizeAmount != null) 'prize_amount': prizeAmount,
+      if (dividends != null) 'dividends': dividends,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -3604,6 +4108,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Value<double>? currentPrice,
     Value<String>? datePurchased,
     Value<String>? currency,
+    Value<String?>? kind,
+    Value<double?>? principal,
+    Value<double?>? monthlyAmount,
+    Value<double?>? ratePercent,
+    Value<String?>? startDate,
+    Value<int?>? tenureMonths,
+    Value<String?>? debitAccountId,
+    Value<double?>? chitValue,
+    Value<int?>? prizedMonth,
+    Value<double?>? prizeAmount,
+    Value<double?>? dividends,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -3618,6 +4133,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       currentPrice: currentPrice ?? this.currentPrice,
       datePurchased: datePurchased ?? this.datePurchased,
       currency: currency ?? this.currency,
+      kind: kind ?? this.kind,
+      principal: principal ?? this.principal,
+      monthlyAmount: monthlyAmount ?? this.monthlyAmount,
+      ratePercent: ratePercent ?? this.ratePercent,
+      startDate: startDate ?? this.startDate,
+      tenureMonths: tenureMonths ?? this.tenureMonths,
+      debitAccountId: debitAccountId ?? this.debitAccountId,
+      chitValue: chitValue ?? this.chitValue,
+      prizedMonth: prizedMonth ?? this.prizedMonth,
+      prizeAmount: prizeAmount ?? this.prizeAmount,
+      dividends: dividends ?? this.dividends,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -3656,6 +4182,49 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
     }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (principal.present) {
+      map['principal'] = Variable<int>(
+        $InvestmentsTable.$converterprincipaln.toSql(principal.value),
+      );
+    }
+    if (monthlyAmount.present) {
+      map['monthly_amount'] = Variable<int>(
+        $InvestmentsTable.$convertermonthlyAmountn.toSql(monthlyAmount.value),
+      );
+    }
+    if (ratePercent.present) {
+      map['rate_percent'] = Variable<double>(ratePercent.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (tenureMonths.present) {
+      map['tenure_months'] = Variable<int>(tenureMonths.value);
+    }
+    if (debitAccountId.present) {
+      map['debit_account_id'] = Variable<String>(debitAccountId.value);
+    }
+    if (chitValue.present) {
+      map['chit_value'] = Variable<int>(
+        $InvestmentsTable.$converterchitValuen.toSql(chitValue.value),
+      );
+    }
+    if (prizedMonth.present) {
+      map['prized_month'] = Variable<int>(prizedMonth.value);
+    }
+    if (prizeAmount.present) {
+      map['prize_amount'] = Variable<int>(
+        $InvestmentsTable.$converterprizeAmountn.toSql(prizeAmount.value),
+      );
+    }
+    if (dividends.present) {
+      map['dividends'] = Variable<int>(
+        $InvestmentsTable.$converterdividendsn.toSql(dividends.value),
+      );
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3682,6 +4251,17 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
           ..write('currentPrice: $currentPrice, ')
           ..write('datePurchased: $datePurchased, ')
           ..write('currency: $currency, ')
+          ..write('kind: $kind, ')
+          ..write('principal: $principal, ')
+          ..write('monthlyAmount: $monthlyAmount, ')
+          ..write('ratePercent: $ratePercent, ')
+          ..write('startDate: $startDate, ')
+          ..write('tenureMonths: $tenureMonths, ')
+          ..write('debitAccountId: $debitAccountId, ')
+          ..write('chitValue: $chitValue, ')
+          ..write('prizedMonth: $prizedMonth, ')
+          ..write('prizeAmount: $prizeAmount, ')
+          ..write('dividends: $dividends, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -11386,6 +11966,17 @@ typedef $$InvestmentsTableCreateCompanionBuilder =
       required double currentPrice,
       required String datePurchased,
       Value<String> currency,
+      Value<String?> kind,
+      Value<double?> principal,
+      Value<double?> monthlyAmount,
+      Value<double?> ratePercent,
+      Value<String?> startDate,
+      Value<int?> tenureMonths,
+      Value<String?> debitAccountId,
+      Value<double?> chitValue,
+      Value<int?> prizedMonth,
+      Value<double?> prizeAmount,
+      Value<double?> dividends,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -11401,6 +11992,17 @@ typedef $$InvestmentsTableUpdateCompanionBuilder =
       Value<double> currentPrice,
       Value<String> datePurchased,
       Value<String> currency,
+      Value<String?> kind,
+      Value<double?> principal,
+      Value<double?> monthlyAmount,
+      Value<double?> ratePercent,
+      Value<String?> startDate,
+      Value<int?> tenureMonths,
+      Value<String?> debitAccountId,
+      Value<double?> chitValue,
+      Value<int?> prizedMonth,
+      Value<double?> prizeAmount,
+      Value<double?> dividends,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -11457,6 +12059,66 @@ class $$InvestmentsTableFilterComposer
     column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<double?, double, int> get principal =>
+      $composableBuilder(
+        column: $table.principal,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double?, double, int> get monthlyAmount =>
+      $composableBuilder(
+        column: $table.monthlyAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get ratePercent => $composableBuilder(
+    column: $table.ratePercent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tenureMonths => $composableBuilder(
+    column: $table.tenureMonths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get debitAccountId => $composableBuilder(
+    column: $table.debitAccountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<double?, double, int> get chitValue =>
+      $composableBuilder(
+        column: $table.chitValue,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get prizedMonth => $composableBuilder(
+    column: $table.prizedMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<double?, double, int> get prizeAmount =>
+      $composableBuilder(
+        column: $table.prizeAmount,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<double?, double, int> get dividends =>
+      $composableBuilder(
+        column: $table.dividends,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
@@ -11523,6 +12185,61 @@ class $$InvestmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get principal => $composableBuilder(
+    column: $table.principal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get monthlyAmount => $composableBuilder(
+    column: $table.monthlyAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get ratePercent => $composableBuilder(
+    column: $table.ratePercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tenureMonths => $composableBuilder(
+    column: $table.tenureMonths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get debitAccountId => $composableBuilder(
+    column: $table.debitAccountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get chitValue => $composableBuilder(
+    column: $table.chitValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get prizedMonth => $composableBuilder(
+    column: $table.prizedMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get prizeAmount => $composableBuilder(
+    column: $table.prizeAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dividends => $composableBuilder(
+    column: $table.dividends,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -11582,6 +12299,53 @@ class $$InvestmentsTableAnnotationComposer
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double?, int> get principal =>
+      $composableBuilder(column: $table.principal, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<double?, int> get monthlyAmount =>
+      $composableBuilder(
+        column: $table.monthlyAmount,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<double> get ratePercent => $composableBuilder(
+    column: $table.ratePercent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<int> get tenureMonths => $composableBuilder(
+    column: $table.tenureMonths,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get debitAccountId => $composableBuilder(
+    column: $table.debitAccountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<double?, int> get chitValue =>
+      $composableBuilder(column: $table.chitValue, builder: (column) => column);
+
+  GeneratedColumn<int> get prizedMonth => $composableBuilder(
+    column: $table.prizedMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<double?, int> get prizeAmount =>
+      $composableBuilder(
+        column: $table.prizeAmount,
+        builder: (column) => column,
+      );
+
+  GeneratedColumnWithTypeConverter<double?, int> get dividends =>
+      $composableBuilder(column: $table.dividends, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -11631,6 +12395,17 @@ class $$InvestmentsTableTableManager
                 Value<double> currentPrice = const Value.absent(),
                 Value<String> datePurchased = const Value.absent(),
                 Value<String> currency = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
+                Value<double?> principal = const Value.absent(),
+                Value<double?> monthlyAmount = const Value.absent(),
+                Value<double?> ratePercent = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
+                Value<int?> tenureMonths = const Value.absent(),
+                Value<String?> debitAccountId = const Value.absent(),
+                Value<double?> chitValue = const Value.absent(),
+                Value<int?> prizedMonth = const Value.absent(),
+                Value<double?> prizeAmount = const Value.absent(),
+                Value<double?> dividends = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -11644,6 +12419,17 @@ class $$InvestmentsTableTableManager
                 currentPrice: currentPrice,
                 datePurchased: datePurchased,
                 currency: currency,
+                kind: kind,
+                principal: principal,
+                monthlyAmount: monthlyAmount,
+                ratePercent: ratePercent,
+                startDate: startDate,
+                tenureMonths: tenureMonths,
+                debitAccountId: debitAccountId,
+                chitValue: chitValue,
+                prizedMonth: prizedMonth,
+                prizeAmount: prizeAmount,
+                dividends: dividends,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -11659,6 +12445,17 @@ class $$InvestmentsTableTableManager
                 required double currentPrice,
                 required String datePurchased,
                 Value<String> currency = const Value.absent(),
+                Value<String?> kind = const Value.absent(),
+                Value<double?> principal = const Value.absent(),
+                Value<double?> monthlyAmount = const Value.absent(),
+                Value<double?> ratePercent = const Value.absent(),
+                Value<String?> startDate = const Value.absent(),
+                Value<int?> tenureMonths = const Value.absent(),
+                Value<String?> debitAccountId = const Value.absent(),
+                Value<double?> chitValue = const Value.absent(),
+                Value<int?> prizedMonth = const Value.absent(),
+                Value<double?> prizeAmount = const Value.absent(),
+                Value<double?> dividends = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -11672,6 +12469,17 @@ class $$InvestmentsTableTableManager
                 currentPrice: currentPrice,
                 datePurchased: datePurchased,
                 currency: currency,
+                kind: kind,
+                principal: principal,
+                monthlyAmount: monthlyAmount,
+                ratePercent: ratePercent,
+                startDate: startDate,
+                tenureMonths: tenureMonths,
+                debitAccountId: debitAccountId,
+                chitValue: chitValue,
+                prizedMonth: prizedMonth,
+                prizeAmount: prizeAmount,
+                dividends: dividends,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

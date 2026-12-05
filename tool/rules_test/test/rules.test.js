@@ -178,6 +178,73 @@ describe('field validation', () => {
   });
 });
 
+describe('investments', () => {
+  const base = {
+    id: 'rd1', type: 'Post Office RD', name: 'PO RD', units_quantity: 1,
+    purchase_price: 0, current_price: 0, date_purchased: '2026-01-10',
+  };
+  const ref = () => doc(alice(), 'users/alice/investments/rd1');
+
+  test('a Post Office RD with rate, tenure and paying account', async () => {
+    await assertSucceeds(setDoc(ref(), {
+      ...base, kind: 'po_rd', principal: null, monthly_amount: 2000,
+      rate_percent: 6.7, start_date: '2026-01-10', tenure_months: 60,
+      debit_account_id: 'bank', chit_value: null, prized_month: null,
+      prize_amount: null, dividends: null,
+    }));
+  });
+
+  test('a chit fund with a prize taken', async () => {
+    await assertSucceeds(setDoc(ref(), {
+      ...base, kind: 'chit', monthly_amount: 5000, tenure_months: 20,
+      chit_value: 100000, prized_month: 6, prize_amount: 82000,
+      dividends: 4200,
+    }));
+  });
+
+  test('rates above 100% and negative amounts are rejected', async () => {
+    await assertFails(setDoc(ref(), { ...base, kind: 'bank_fd', rate_percent: 250 }));
+    await assertFails(setDoc(ref(), { ...base, kind: 'po_rd', monthly_amount: -1 }));
+  });
+
+  test('older market holdings without the new fields still save', async () => {
+    await assertSucceeds(setDoc(ref(), { ...base, type: 'Stock', units_quantity: 10 }));
+  });
+});
+
+describe('profile', () => {
+  const ref = (id = 'me') => doc(alice(), `users/alice/profile/${id}`);
+  const profile = (overrides = {}) => ({
+    name: 'Alan',
+    dob: '1998-04-12',
+    occupation: 'salaried',
+    married: null,
+    kids: 0,
+    parents_dependent: false,
+    goal: null,
+    city: '',
+    risk: 'medium',
+    ...overrides,
+  });
+
+  test('the app\'s profile document saves', async () => {
+    await assertSucceeds(setDoc(ref(), profile()));
+  });
+
+  test('only the "me" document, with a real date and known risk', async () => {
+    await assertFails(setDoc(ref('other'), profile()));
+    await assertFails(setDoc(ref(), profile({ dob: '12/04/1998' })));
+    await assertFails(setDoc(ref(), profile({ risk: 'yolo' })));
+    await assertFails(setDoc(ref(), profile({ kids: 99 })));
+    await assertFails(setDoc(ref(), profile({ salary: 1 })));
+  });
+
+  test('others cannot read it', async () => {
+    await seed('users/alice/profile/me', profile());
+    await assertFails(getDoc(doc(bob(), 'users/alice/profile/me')));
+  });
+});
+
 describe('merge writes the app makes', () => {
   test('soft delete marks a document deleted', async () => {
     await seed('users/alice/transactions/t1', tx());

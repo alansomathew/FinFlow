@@ -186,6 +186,11 @@ class TransactionCategory {
       icon: '🔒',
       bucket: BudgetBucket.savings,
     ),
+    TransactionCategory(
+      name: 'Chit Fund',
+      icon: '🤝',
+      bucket: BudgetBucket.savings,
+    ),
 
     // Income
     TransactionCategory(
@@ -222,6 +227,13 @@ class TransactionCategory {
   static void updateCustomRegistry(List<TransactionCategory> custom) {
     _customByName = {for (final c in custom) c.name.toLowerCase(): c};
   }
+
+  /// The user's own categories (as last loaded), for pickers.
+  static List<TransactionCategory> get custom => _customByName.values.toList();
+
+  /// Every category a transaction or budget can use: presets, then the
+  /// user's own.
+  static List<TransactionCategory> get all => [...presets, ...custom];
 
   /// Category of a general transfer between two accounts. Deliberately
   /// not in [presets], so it never appears in budget or category pickers.

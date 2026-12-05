@@ -332,7 +332,9 @@ class BudgetListNotifier extends StateNotifier<AsyncValue<List<BudgetModel>>> {
   }
 
   Future<void> refresh() async {
-    state = const AsyncValue.loading();
+    // Keep showing the current list while it reloads, so a save never
+    // flashes a spinner or loses the scroll position.
+    if (!state.hasValue) state = const AsyncValue.loading();
     try {
       final list = await _repo.getBudgets();
       state = AsyncValue.data(list);

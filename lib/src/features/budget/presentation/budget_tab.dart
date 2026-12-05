@@ -6,7 +6,10 @@ import '../../../constants/app_theme.dart';
 import '../../../utils/month_key.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/budget_repository.dart';
+import 'commitments_card.dart';
+import 'new_category_sheet.dart';
 import 'salary_budget_planner_sheet.dart';
+import 'salary_split_card.dart';
 
 class BudgetTab extends ConsumerStatefulWidget {
   const BudgetTab({super.key});
@@ -275,20 +278,19 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
   // Create a new category envelope for the current month
   void _showAddBudgetDialog(BuildContext context, List<BudgetModel> budgets) {
     final budgetedCategories = budgets.map((b) => b.category).toSet();
-    final available = TransactionCategory.presets
+    // Built-in and the user's own spending categories without a budget.
+    final available = TransactionCategory.all
         .where(
           (c) =>
               c.bucket != BudgetBucket.income &&
+              c.bucket != BudgetBucket.transfer &&
               !budgetedCategories.contains(c.name),
         )
         .toList();
 
     if (available.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Every spending category already has a budget'),
-        ),
-      );
+      // Everything has a budget: make a new category (with its budget).
+      showNewCategorySheet(context);
       return;
     }
 
@@ -331,7 +333,9 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                     items: available.map((c) {
                       return DropdownMenuItem<TransactionCategory>(
                         value: c,
-                        child: Text('${c.icon}  ${c.name}'),
+                        child: Text(
+                          '${c.icon}  ${c.name} (${c.bucket.displayName})',
+                        ),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -359,6 +363,17 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                 ],
               ),
               actions: [
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    showNewCategorySheet(this.context);
+                  },
+                  icon: Icon(Icons.add, size: 16, color: colors.primary),
+                  label: Text(
+                    'New category',
+                    style: TextStyle(color: colors.primary),
+                  ),
+                ),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
                   child: Text(
@@ -690,12 +705,14 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
             // the bare per-category dialog -- a much better starting point
             // than picking categories one at a time with no sense yet of
             // how much should go to each.
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSizes.lg),
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSizes.lg),
+              child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const SalarySplitCard(),
+                    const CommitmentsCard(),
                     Icon(
                       Icons.calculate_outlined,
                       color: colors.textSecondary,
@@ -754,284 +771,97 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
             );
           }
 
-          // Calculate totals per 50/30/20 buckets
-          double needsLimit = 0, needsSpent = 0;
-          double wantsLimit = 0, wantsSpent = 0;
-          double savingsLimit = 0, savingsSpent = 0;
+          double limitOf(BudgetBucket bucket) => budgets
+              .where(
+                (b) =>
+                    TransactionCategory.getByName(b.category).bucket == bucket,
+              )
+              .fold(0.0, (sum, b) => sum + b.limitAmount);
+          double spentOf(BudgetBucket bucket) => budgets
+              .where(
+                (b) =>
+                    TransactionCategory.getByName(b.category).bucket == bucket,
+              )
+              .fold(0.0, (sum, b) => sum + b.spentAmount);
 
-          for (var b in budgets) {
-            final cat = TransactionCategory.getByName(b.category);
-            if (cat.bucket == BudgetBucket.needs) {
-              needsLimit += b.limitAmount;
-              needsSpent += b.spentAmount;
-            } else if (cat.bucket == BudgetBucket.wants) {
-              wantsLimit += b.limitAmount;
-              wantsSpent += b.spentAmount;
-            } else if (cat.bucket == BudgetBucket.savings) {
-              savingsLimit += b.limitAmount;
-              savingsSpent += b.spentAmount;
-            }
-          }
+          const buckets = [
+            BudgetBucket.needs,
+            BudgetBucket.wants,
+            BudgetBucket.savings,
+          ];
+          final totalLimit = buckets.fold(0.0, (s, b) => s + limitOf(b));
+          final totalSpent = buckets.fold(0.0, (s, b) => s + spentOf(b));
 
-          final totalLimit = needsLimit + wantsLimit + savingsLimit;
-
-          return Padding(
-            padding: const EdgeInsets.all(AppSizes.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          return RefreshIndicator(
+            onRefresh: () => ref.read(budgetListProvider.notifier).refresh(),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSizes.md,
+                AppSizes.md,
+                AppSizes.md,
+                96,
+              ),
               children: [
-                // Top Action Toolbar
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total Budget Limit',
-                          style: TextStyle(
-                            color: colors.textSecondary,
-                            fontSize: 11,
-                          ),
-                        ),
-                        Text(
-                          _formatCurrency(totalLimit),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        if (income != null)
-                          Text(
-                            totalLimit <= income
-                                ? 'of ${_formatCurrency(income)} income · '
-                                      '${_formatCurrency(income - totalLimit)}'
-                                      ' unallocated'
-                                : 'over your ${_formatCurrency(income)} '
-                                      'income by '
-                                      '${_formatCurrency(totalLimit - income)}',
-                            style: TextStyle(
-                              color: totalLimit <= income
-                                  ? colors.textSecondary
-                                  : colors.error,
-                              fontSize: 11,
-                            ),
-                          ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => _showSalaryPlannerSheet(context),
-                          tooltip: 'Salary-Based 50/30/20 Planner',
-                          icon: Icon(
-                            Icons.calculate_outlined,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => _showHistorySheet(context),
-                          tooltip: 'Monthly History',
-                          icon: Icon(
-                            Icons.history_rounded,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () =>
-                              _showAddBudgetDialog(context, budgets),
-                          tooltip: 'Add Budget',
-                          icon: Icon(
-                            Icons.add_circle_outline_rounded,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                        ElevatedButton.icon(
-                          onPressed: () =>
-                              _showTransferDialog(context, budgets),
-                          icon: const Icon(
-                            Icons.compare_arrows_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                          label: const Text(
-                            'Transfer',
-                            style: TextStyle(color: Colors.white, fontSize: 12),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: colors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(
-                                AppSizes.radiusSm,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                _summaryCard(totalLimit, totalSpent, income),
+                AppSizes.h12,
+                _actionsRow(context, budgets),
                 AppSizes.h16,
 
-                // 50/30/20 Split Progress Row
+                // How this month's salary is divided, and actuals against it.
+                const SalarySplitCard(),
+                // RD / SIP / chit instalments and EMIs, paid or still due.
+                const CommitmentsCard(),
+
+                // Envelope limits by group.
                 Card(
                   color: colors.cardBg,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-                  ),
+                  margin: EdgeInsets.zero,
                   child: Padding(
                     padding: const EdgeInsets.all(AppSizes.md),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          '50/30/20 Allocations',
+                        Text(
+                          'Envelopes by group',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: colors.textPrimary,
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         AppSizes.h12,
-
-                        // Needs Row (50%)
-                        _buildBucketAllocationRow(
-                          'Needs (50%)',
-                          needsSpent,
-                          needsLimit,
-                          colors.needs,
-                        ),
-                        AppSizes.h8,
-                        // Wants Row (30%)
-                        _buildBucketAllocationRow(
-                          'Wants (30%)',
-                          wantsSpent,
-                          wantsLimit,
-                          colors.wants,
-                        ),
-                        AppSizes.h8,
-                        // Savings Row (20%)
-                        _buildBucketAllocationRow(
-                          'Savings (20%)',
-                          savingsSpent,
-                          savingsLimit,
-                          colors.savings,
-                        ),
+                        for (final bucket in buckets) ...[
+                          _buildBucketAllocationRow(
+                            totalLimit > 0
+                                ? '${bucket.displayName} · '
+                                      '${(limitOf(bucket) / totalLimit * 100).round()}% of budget'
+                                : bucket.displayName,
+                            spentOf(bucket),
+                            limitOf(bucket),
+                            bucket.color,
+                            isTarget: bucket == BudgetBucket.savings,
+                          ),
+                          if (bucket != buckets.last) AppSizes.h12,
+                        ],
                       ],
                     ),
                   ),
                 ),
-                AppSizes.h16,
 
-                const Text(
-                  'Category Envelopes',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                // Category envelopes, grouped under Needs / Wants / Savings.
+                for (final bucket in buckets)
+                  ..._envelopeSection(
+                    bucket,
+                    budgets
+                        .where(
+                          (b) =>
+                              TransactionCategory.getByName(
+                                b.category,
+                              ).bucket ==
+                              bucket,
+                        )
+                        .toList(),
                   ),
-                ),
-                AppSizes.h8,
-
-                // List of category envelopes
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: budgets.length,
-                    itemBuilder: (context, index) {
-                      final b = budgets[index];
-                      final cat = TransactionCategory.getByName(b.category);
-                      final ratio = b.limitAmount > 0
-                          ? (b.spentAmount / b.limitAmount)
-                          : 0.0;
-                      final progressColor = _getProgressColor(ratio);
-
-                      return Card(
-                        color: colors.cardBg,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(
-                            AppSizes.radiusMd,
-                          ),
-                          onTap: () => _showEditBudgetDialog(context, b),
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSizes.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      cat.icon,
-                                      style: const TextStyle(fontSize: 20),
-                                    ),
-                                    AppSizes.w8,
-                                    Text(
-                                      b.category,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      '${_formatCurrency(b.spentAmount)} / ${_formatCurrency(b.limitAmount)}',
-                                      style: TextStyle(
-                                        color: colors.textPrimary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                AppSizes.h8,
-                                // Progress Bar
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: LinearProgressIndicator(
-                                    value: ratio.clamp(0.0, 1.0),
-                                    backgroundColor: colors.border,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      progressColor,
-                                    ),
-                                    minHeight: 6,
-                                  ),
-                                ),
-                                AppSizes.h4,
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      cat.bucket.displayName,
-                                      style: TextStyle(
-                                        color: cat.bucket.color,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    Text(
-                                      ratio >= 1.0
-                                          ? 'Exceeded by ${_formatCurrency(b.spentAmount - b.limitAmount)}'
-                                          : '₹${(b.limitAmount - b.spentAmount).toStringAsFixed(0)} left',
-                                      style: TextStyle(
-                                        color: ratio >= 1.0
-                                            ? colors.error
-                                            : colors.textSecondary,
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
               ],
             ),
           );
@@ -1042,12 +872,343 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
     );
   }
 
+  /// Days left in the current month, today included.
+  int _daysLeft() {
+    final now = DateTime.now();
+    final last = DateTime(now.year, now.month + 1, 0).day;
+    return last - now.day + 1;
+  }
+
+  /// Month at a glance: spent of budget, what's left and per day.
+  Widget _summaryCard(double limit, double spent, double? income) {
+    final colors = context.colors;
+    final left = limit - spent;
+    final ratio = limit > 0 ? spent / limit : 0.0;
+    final days = _daysLeft();
+    final perDay = left > 0 ? left / days : 0.0;
+    final over = left < 0;
+
+    Widget stat(String label, String value, Color color) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(color: colors.textSecondary, fontSize: 11),
+          ),
+          AppSizes.h4,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppSizes.md),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.primary.withValues(alpha: 0.22), colors.cardBg],
+        ),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  DateFormat('MMMM yyyy').format(DateTime.now()),
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                '$days ${days == 1 ? 'day' : 'days'} left',
+                style: TextStyle(color: colors.textSecondary, fontSize: 12),
+              ),
+            ],
+          ),
+          AppSizes.h12,
+          Row(
+            children: [
+              stat('Budget', _formatCurrency(limit), colors.textPrimary),
+              stat('Spent', _formatCurrency(spent), colors.textPrimary),
+              stat(
+                'Left',
+                _formatCurrency(left),
+                over ? colors.error : colors.success,
+              ),
+            ],
+          ),
+          AppSizes.h12,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio.clamp(0.0, 1.0),
+              minHeight: 8,
+              backgroundColor: colors.border,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                _getProgressColor(ratio),
+              ),
+            ),
+          ),
+          AppSizes.h8,
+          Text(
+            [
+              if (!over && perDay > 0)
+                'About ${_formatCurrency(perDay)} a day to stay on budget',
+              if (over) 'You have spent more than this month\'s budget',
+              if (income != null)
+                limit <= income
+                    ? '${_formatCurrency(income - limit)} of income not allocated'
+                    : 'Budget is ${_formatCurrency(limit - income)} over income',
+            ].join(' · '),
+            style: TextStyle(color: colors.textSecondary, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Plan, add, transfer and history, as four equal buttons.
+  Widget _actionsRow(BuildContext context, List<BudgetModel> budgets) {
+    final colors = context.colors;
+    Widget action(IconData icon, String label, VoidCallback onTap) => Expanded(
+      child: Material(
+        color: colors.cardBg,
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              children: [
+                Icon(icon, color: colors.primary, size: 20),
+                AppSizes.h4,
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: colors.textPrimary, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Row(
+      children: [
+        action(
+          Icons.calculate_outlined,
+          'Plan salary',
+          () => _showSalaryPlannerSheet(context),
+        ),
+        AppSizes.w8,
+        action(
+          Icons.add_rounded,
+          'Add',
+          () => _showAddBudgetDialog(context, budgets),
+        ),
+        AppSizes.w8,
+        action(
+          Icons.compare_arrows_rounded,
+          'Transfer',
+          () => _showTransferDialog(context, budgets),
+        ),
+        AppSizes.w8,
+        action(
+          Icons.history_rounded,
+          'History',
+          () => _showHistorySheet(context),
+        ),
+      ],
+    );
+  }
+
+  /// A heading and the envelopes of one group; nothing when it's empty.
+  List<Widget> _envelopeSection(BudgetBucket bucket, List<BudgetModel> list) {
+    if (list.isEmpty) return const [];
+    final colors = context.colors;
+    list.sort((a, b) {
+      double r(BudgetModel m) =>
+          m.limitAmount > 0 ? m.spentAmount / m.limitAmount : 0;
+      return r(b).compareTo(r(a)); // closest to the limit first
+    });
+    return [
+      AppSizes.h24,
+      Row(
+        children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+              color: bucket.color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          AppSizes.w8,
+          Text(
+            bucket.displayName,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          AppSizes.w8,
+          Text(
+            '${list.length}',
+            style: TextStyle(color: colors.textMuted, fontSize: 12),
+          ),
+        ],
+      ),
+      AppSizes.h8,
+      for (final b in list) _envelopeTile(b),
+    ];
+  }
+
+  Widget _envelopeTile(BudgetModel b) {
+    final colors = context.colors;
+    final cat = TransactionCategory.getByName(b.category);
+    final isSavings = cat.bucket == BudgetBucket.savings;
+    final ratio = b.limitAmount > 0 ? b.spentAmount / b.limitAmount : 0.0;
+    final left = b.limitAmount - b.spentAmount;
+    // Savings envelopes are targets: filling them up is good.
+    final barColor = isSavings
+        ? (ratio >= 1 ? colors.success : cat.bucket.color)
+        : _getProgressColor(ratio);
+    final String status;
+    final Color statusColor;
+    if (isSavings) {
+      status = left > 0 ? '${_formatCurrency(left)} to go' : 'Target reached';
+      statusColor = left > 0 ? colors.textSecondary : colors.success;
+    } else if (left < 0) {
+      status = '⚠ Over budget · spent ${_formatCurrency(b.spentAmount)}';
+      statusColor = colors.error;
+    } else {
+      final perDay = left / _daysLeft();
+      status =
+          'Spent ${_formatCurrency(b.spentAmount)} · '
+          '${_formatCurrency(perDay)}/day left';
+      statusColor = ratio >= 0.8 ? colors.warning : colors.textSecondary;
+    }
+    // Spending envelopes show what's left, counting down past zero into
+    // negative; savings envelopes show what's been put in.
+    final headline = isSavings ? b.spentAmount : left;
+    final headlineColor = !isSavings && left < 0
+        ? colors.error
+        : colors.textPrimary;
+
+    return Card(
+      color: colors.cardBg,
+      margin: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        onTap: () => _showEditBudgetDialog(context, b),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSizes.md - 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: cat.bucket.color.withValues(alpha: 0.15),
+                    child: Text(cat.icon, style: const TextStyle(fontSize: 18)),
+                  ),
+                  AppSizes.w12,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          b.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        AppSizes.h4,
+                        Text(
+                          status,
+                          style: TextStyle(color: statusColor, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AppSizes.w8,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        _formatCurrency(headline),
+                        style: TextStyle(
+                          color: headlineColor,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        isSavings
+                            ? 'of ${_formatCurrency(b.limitAmount)}'
+                            : 'left of ${_formatCurrency(b.limitAmount)}',
+                        style: TextStyle(
+                          color: colors.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              AppSizes.h12,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: LinearProgressIndicator(
+                  value: ratio.clamp(0.0, 1.0),
+                  backgroundColor: colors.border,
+                  valueColor: AlwaysStoppedAnimation<Color>(barColor),
+                  minHeight: 6,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildBucketAllocationRow(
     String title,
     double spent,
     double limit,
-    Color color,
-  ) {
+    Color color, {
+    bool isTarget = false,
+  }) {
     final colors = context.colors;
     final ratio = limit > 0 ? (spent / limit) : 0.0;
     return Column(
@@ -1062,8 +1223,8 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
             ),
             Text(
               '${_formatCurrency(spent)} / ${_formatCurrency(limit)}',
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colors.textPrimary,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -1076,8 +1237,10 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
           child: LinearProgressIndicator(
             value: ratio.clamp(0.0, 1.0),
             backgroundColor: colors.border,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-            minHeight: 4,
+            valueColor: AlwaysStoppedAnimation<Color>(
+              ratio > 1 && !isTarget ? colors.error : color,
+            ),
+            minHeight: 6,
           ),
         ),
       ],

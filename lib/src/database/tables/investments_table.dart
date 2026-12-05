@@ -12,6 +12,29 @@ class Investments extends Table {
   TextColumn get datePurchased => text()();
   TextColumn get currency => text().withDefault(const Constant('INR'))();
 
+  // v22: deposits, schemes and chit funds (see InvestmentKind). All
+  // nullable so market holdings and older rows need none of them.
+
+  /// InvestmentKind.id ('po_rd', 'bank_fd', 'chit', ...).
+  TextColumn get kind => text().nullable()();
+  IntColumn get principal => integer().nullable().map(const PaiseConverter())();
+  IntColumn get monthlyAmount =>
+      integer().nullable().map(const PaiseConverter())();
+  RealColumn get ratePercent => real().nullable()();
+
+  /// 'YYYY-MM-DD'.
+  TextColumn get startDate => text().nullable()();
+  IntColumn get tenureMonths => integer().nullable()();
+
+  /// Account the monthly payment comes from (auto-posted); none = not
+  /// posted.
+  TextColumn get debitAccountId => text().nullable()();
+  IntColumn get chitValue => integer().nullable().map(const PaiseConverter())();
+  IntColumn get prizedMonth => integer().nullable()();
+  IntColumn get prizeAmount =>
+      integer().nullable().map(const PaiseConverter())();
+  IntColumn get dividends => integer().nullable().map(const PaiseConverter())();
+
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();
   DateTimeColumn get updatedAt =>

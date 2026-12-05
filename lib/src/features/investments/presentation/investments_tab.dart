@@ -5,6 +5,8 @@ import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../services/pro_tier_service.dart';
 import '../data/investments_repository.dart';
+import '../domain/investment_kinds.dart';
+import 'close_investment_sheet.dart';
 import 'investment_form_sheet.dart';
 
 class InvestmentsTab extends ConsumerStatefulWidget {
@@ -21,7 +23,10 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: InvestmentGroup.values.length,
+      vsync: this,
+    );
   }
 
   @override
@@ -38,21 +43,46 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
     ).format(amount);
   }
 
-  void _showAddSheet() {
-    showModalBottomSheet(
+  Future<void> _showAddSheet() async {
+    final saved = await showModalBottomSheet<InvestmentModel>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const InvestmentFormSheet(),
     );
+    _showGroupOf(saved);
   }
 
-  void _showEditSheet(InvestmentModel investment) {
-    showModalBottomSheet(
+  Future<void> _showEditSheet(InvestmentModel investment) async {
+    final saved = await showModalBottomSheet<InvestmentModel>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => InvestmentFormSheet(existing: investment),
+    );
+    _showGroupOf(saved);
+  }
+
+  /// Jumps to the tab that holds [saved], so a new entry is visible at once.
+  void _showGroupOf(InvestmentModel? saved) {
+    if (saved == null || !mounted) return;
+    final index = InvestmentGroup.values.indexOf(saved.kind.group);
+    if (index >= 0 && index != _tabController.index) {
+      _tabController.animateTo(index);
+    }
+  }
+
+  Future<void> _showCloseSheet(InvestmentModel investment) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.colors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppSizes.radiusLg),
+        ),
+      ),
+      builder: (_) => CloseInvestmentSheet(investment: investment),
     );
   }
 
@@ -71,7 +101,10 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
             style: TextStyle(color: colors.textPrimary),
           ),
           content: Text(
-            'This removes "${investment.name}" from your portfolio.',
+            'This removes "${investment.name}" from your portfolio, as if '
+            'it was never added. Payments already recorded stay in your '
+            'transactions.\n\nGot money back from it? Use "Close and '
+            'withdraw" instead, so it reaches your account.',
             style: TextStyle(color: colors.textSecondary),
           ),
           actions: [
@@ -118,9 +151,10 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
           double totalInvested = 0;
           double currentVal = 0;
 
-          for (var inv in investments) {
-            totalInvested += inv.unitsQuantity * inv.purchasePrice;
-            currentVal += inv.unitsQuantity * inv.currentPrice;
+          for (final inv in investments) {
+            final v = inv.valueOn();
+            totalInvested += v.invested;
+            currentVal += v.current;
           }
 
           final returns = currentVal - totalInvested;
@@ -233,15 +267,15 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
                 ),
                 AppSizes.h16,
 
-                // Tab selectors (Stocks vs Mutual Funds/SIPs)
+                // One tab per group: market, deposits & schemes, chits.
                 TabBar(
                   controller: _tabController,
                   indicatorColor: colors.primary,
-                  labelColor: Colors.white,
+                  labelColor: colors.textPrimary,
                   unselectedLabelColor: colors.textSecondary,
-                  tabs: const [
-                    Tab(text: 'Stocks Holdings'),
-                    Tab(text: 'Mutual Funds & SIPs'),
+                  isScrollable: true,
+                  tabs: [
+                    for (final g in InvestmentGroup.values) Tab(text: g.label),
                   ],
                 ),
                 AppSizes.h12,
@@ -251,18 +285,12 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      // Stocks Panel
-                      _buildInvestmentList(
-                        investments
-                            .where((inv) => inv.type == 'Stock')
-                            .toList(),
-                      ),
-                      // Mutual Fund Panel
-                      _buildInvestmentList(
-                        investments
-                            .where((inv) => inv.type != 'Stock')
-                            .toList(),
-                      ),
+                      for (final g in InvestmentGroup.values)
+                        _buildInvestmentList(
+                          investments
+                              .where((inv) => inv.kind.group == g)
+                              .toList(),
+                        ),
                     ],
                   ),
                 ),
@@ -304,85 +332,188 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
 
     return ListView.builder(
       itemCount: list.length,
-      itemBuilder: (context, index) {
-        final inv = list[index];
-        final cost = inv.unitsQuantity * inv.purchasePrice;
-        final marketValue = inv.unitsQuantity * inv.currentPrice;
-        final pnl = marketValue - cost;
-        final pnlPercent = cost > 0 ? (pnl / cost * 100) : 0.0;
-        final isPositive = pnl >= 0;
+      itemBuilder: (context, index) => _card(list[index]),
+    );
+  }
 
-        return Card(
-          color: colors.cardBg,
-          margin: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-            onTap: () => _showEditSheet(inv),
-            onLongPress: () => _confirmDelete(inv),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSizes.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _card(InvestmentModel inv) {
+    final colors = context.colors;
+    final kind = inv.kind;
+    final v = inv.valueOn();
+    final date = DateFormat('dd MMM yyyy');
+    final gain = v.gain;
+    final pct = v.invested > 0 ? gain / v.invested * 100 : 0.0;
+    final up = gain >= 0;
+
+    final details = <String>[];
+    double? progress;
+    switch (kind.method) {
+      case ValueMethod.market:
+        final whole = inv.unitsQuantity == inv.unitsQuantity.roundToDouble();
+        details.add(
+          'Qty ${inv.unitsQuantity.toStringAsFixed(whole ? 0 : 2)} '
+          '· avg ${_formatCurrency(inv.purchasePrice)} '
+          '· now ${_formatCurrency(inv.currentPrice)}',
+        );
+      case ValueMethod.chit:
+        final total = inv.tenureMonths ?? 0;
+        if (total > 0) progress = v.monthsDone / total;
+        details.add('${v.monthsDone} of $total paid · ${v.monthsLeft} left');
+        details.add(
+          inv.prizedMonth != null
+              ? 'Prize taken in month ${inv.prizedMonth}: '
+                    '${_formatCurrency(inv.prizeAmount ?? 0)} · still to pay '
+                    '${_formatCurrency(v.chitStillOwed ?? 0)}'
+              : 'Chit value ${_formatCurrency(inv.chitValue ?? 0)} · prize '
+                    'not taken yet',
+        );
+      default:
+        final total = inv.tenureMonths ?? 0;
+        if (total > 0) progress = v.monthsDone / total;
+        final rate = inv.ratePercent;
+        final payout = v.payoutPerPeriod;
+        final monthly = inv.monthlyAmount ?? 0;
+        details.add(
+          [
+            if (rate != null) '$rate%',
+            if (payout != null)
+              'pays ${_formatCurrency(payout)} a '
+                  '${kind.payoutsPerYear == 12 ? 'month' : 'quarter'}',
+            if (monthly > 0) '${_formatCurrency(monthly)}/month',
+          ].join(' · '),
+        );
+        final maturity = v.maturityDate;
+        final maturityValue = v.maturityValue;
+        if (maturity != null && maturityValue != null) {
+          details.add(
+            '${_formatCurrency(maturityValue)} on ${date.format(maturity)}',
+          );
+        }
+    }
+
+    return Card(
+      color: colors.cardBg,
+      margin: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        onTap: () => _showEditSheet(inv),
+        onLongPress: () => _confirmDelete(inv),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSizes.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          inv.name,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          kind.label,
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        inv.name,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        _formatCurrency(v.current),
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
                       ),
-                      Text(
-                        _formatCurrency(marketValue),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
+                      if (kind.method != ValueMethod.chit && v.invested > 0)
+                        Text(
+                          '${up ? '+' : '−'}${_formatCurrency(gain.abs())} '
+                          '(${pct.abs().toStringAsFixed(1)}%)',
+                          style: TextStyle(
+                            color: up ? colors.success : colors.error,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
                     ],
                   ),
-                  AppSizes.h8,
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Qty: ${inv.unitsQuantity.toStringAsFixed(inv.type == 'Stock' ? 0 : 2)} • Avg Price: ${_formatCurrency(inv.purchasePrice)}',
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 10,
+                  PopupMenuButton<String>(
+                    tooltip: 'More',
+                    color: colors.surface,
+                    icon: Icon(Icons.more_vert, color: colors.textSecondary),
+                    onSelected: (action) => switch (action) {
+                      'edit' => _showEditSheet(inv),
+                      'close' => _showCloseSheet(inv),
+                      _ => _confirmDelete(inv),
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          leading: Icon(Icons.edit_outlined),
+                          title: Text('Edit'),
                         ),
                       ),
-                      Row(
-                        children: [
-                          Icon(
-                            isPositive
-                                ? Icons.arrow_drop_up_rounded
-                                : Icons.arrow_drop_down_rounded,
-                            color: isPositive ? colors.success : colors.error,
-                            size: 14,
+                      const PopupMenuItem(
+                        value: 'close',
+                        child: ListTile(
+                          leading: Icon(Icons.savings_outlined),
+                          title: Text('Close and withdraw'),
+                          subtitle: Text('Money back into an account'),
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(
+                            Icons.delete_outline,
+                            color: colors.error,
                           ),
-                          Text(
-                            '${isPositive ? "+" : ""}${pnlPercent.toStringAsFixed(1)}%',
-                            style: TextStyle(
-                              color: isPositive ? colors.success : colors.error,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          title: Text(
+                            'Delete',
+                            style: TextStyle(color: colors.error),
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ],
               ),
-            ),
+              AppSizes.h8,
+              for (final line in details.where((d) => d.isNotEmpty))
+                Text(
+                  line,
+                  style: TextStyle(color: colors.textSecondary, fontSize: 11),
+                ),
+              if (progress != null) ...[
+                AppSizes.h8,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: progress.clamp(0.0, 1.0),
+                    minHeight: 5,
+                    backgroundColor: colors.border,
+                    valueColor: AlwaysStoppedAnimation(colors.primary),
+                  ),
+                ),
+              ],
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -418,7 +549,7 @@ class _InvestmentsUpsell extends StatelessWidget {
               ),
               AppSizes.h8,
               Text(
-                'Track stocks, mutual funds, and SIPs with portfolio-level P&L. Upgrade to Pro to unlock this module.',
+                'Track stocks, mutual funds, SIPs, FDs, RDs, Post Office schemes and chit funds in one place. Upgrade to Pro to unlock this module.',
                 style: TextStyle(
                   color: colors.textSecondary,
                   fontSize: 13,

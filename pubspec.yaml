@@ -34,8 +34,16 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.5.1
   go_router: ^14.2.1
-  drift: ^2.23.0
+  drift: ^2.32.0
+  sqlite3: ^3.5.2
+  # Plain SQLite for Android, for now. Step 5.3 (encrypted database) needs
+  # SQLite3MultipleCiphers from package:sqlite3's build hook:
+  #   hooks: { user_defines: { sqlite3: { source: sqlite3mc } } }
+  # but Flutter 3.44 + AGP 9 builds the library without putting it in the
+  # APK ("libsqlite3mc.so not found"). Re-enable the hook, and drop this
+  # package, once a Flutter update packages native-asset libraries.
   sqlite3_flutter_libs: ^0.5.27
+  flutter_secure_storage: ^11.2.0
   path: ^1.9.0
   path_provider: ^2.1.2
   shared_preferences: ^2.2.2

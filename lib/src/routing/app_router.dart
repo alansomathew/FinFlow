@@ -5,6 +5,7 @@ import '../features/auth/data/auth_repository.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
+import '../features/profile/presentation/profile_setup_screen.dart';
 
 /// Bridges [authProvider] to go_router's `refreshListenable` so GoRouter
 /// re-evaluates `redirect` whenever auth state changes, without making
@@ -57,7 +58,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             LoginScreen(autoGoogle: state.extra == true),
       ),
-      GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: '/home',
+        // After any sign-in, asks for name and date of birth first.
+        builder: (context, state) => const ProfileGate(child: HomeScreen()),
+      ),
     ],
   );
 });

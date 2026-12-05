@@ -108,8 +108,13 @@ class DailyBudgetController {
   /// save that triggered it.
   Future<bool> checkAfterSave() async {
     final sent = await _alertIfOver();
-    await _ref.read(envelopeAlertsProvider).checkAfterSave();
-    await _ref.read(dailyReminderSchedulerProvider).reschedule();
+    try {
+      await _ref.read(envelopeAlertsProvider).checkAfterSave();
+      await _ref.read(dailyReminderSchedulerProvider).reschedule();
+    } catch (e) {
+      // E.g. the app (or a test) shut down mid-check.
+      debugPrint('Budget follow-up after save failed: $e');
+    }
     return sent;
   }
 

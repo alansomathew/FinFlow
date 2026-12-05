@@ -22,6 +22,8 @@ import '../../goals/data/goals_repository.dart';
 import '../../insights/application/daily_reminders.dart';
 import '../../investments/data/investments_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
+import '../../profile/data/profile_repository.dart';
+import '../../profile/presentation/profile_setup_screen.dart';
 import '../data/account_deletion.dart';
 
 /// All app settings in one place: appearance, notifications, money,
@@ -92,13 +94,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (showProToggle) _proToggle(l10n, colors),
 
             _section('Account'),
+            _tile(
+              icon: Icons.badge_outlined,
+              title: 'Your profile',
+              subtitle: 'Name, age, family and goals, for better tips',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ProfileSetupScreen(editing: true),
+                ),
+              ),
+            ),
             if (user != null)
               _tile(
                 icon: isGuest ? Icons.person_outline : Icons.cloud_done_rounded,
-                title: isGuest ? 'Guest Mode' : user.email,
+                title: ref.watch(displayNameProvider),
                 subtitle: isGuest
-                    ? 'Data stays on this phone only'
-                    : 'Signed in · backed up to the cloud',
+                    ? 'Guest Mode · data stays on this phone only'
+                    : '${user.email} · backed up to the cloud',
                 enabled: false,
               ),
             _tile(

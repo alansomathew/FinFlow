@@ -410,6 +410,8 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Purchases | Client-side Play entitlement | No Functions to verify; accepted risk until P10 |
 | Migrations | In-place with backfill | Gate answer: only test devices have data |
 | Tracking | One GitHub Issue per step, blockers first | Gate answer |
+| DB encryption (5.3) | SQLite3MultipleCiphers via the `sqlite3` 3.x build hook (`source: sqlite3mc`), not `sqlcipher_flutter_libs` | drift ≥ 2.32 / sqlite3 3.x replaced the libs packages; key in Android Keystore via flutter_secure_storage; `allowBackup=false` so a restored DB never meets a missing key |
+| Failed encryption migration (5.3) | Keep using the plain DB and retry next start; a DB whose key is lost is discarded and signed-in users re-sync from Firestore | No data loss on a failed copy; the plan's "re-sync" fallback only where the data truly can't be read |
 
 ## Not yet specified
 
@@ -432,13 +434,13 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 | Phase | Status |
 | --- | --- |
-| P0 Safety net & visible bugs | Done 2026-12-01 — format clean, analyze clean, 47 tests pass |
-| P1 Local-first data layer | In progress — 1.1 (PR #1), 1.2 (PR #2), 1.3 (PR #3) merged; 1.3b code written, awaiting build_runner + tests |
-| P2 Notifications & daily budget | Not started |
-| P3 Monthly plan & Health Score | Not started |
-| P4 On-device background engine | Not started |
-| P5 Security, settings, onboarding | Not started |
-| P6 Investments live data & AI tips | Not started |
+| P0 Safety net & visible bugs | Done 2026-12-01 |
+| P1 Local-first data layer | Done |
+| P2 Notifications & daily budget | Done |
+| P3 Monthly plan & Health Score | Done |
+| P4 On-device background engine | Done |
+| P5 Security, settings, onboarding | In progress — 5.1 settings, 5.2 app lock done; 5.3 encryption code written but switched off (Flutter 3.44 + AGP 9 doesn't package the SQLite3MultipleCiphers library into the APK; app falls back to plain SQLite, cipher tests skip) — re-enable after a Flutter fix; 5.4, 5.5 next |
+| P6 Investments live data & AI tips | Not started (Indian deposits, chits and salary split landed early) |
 | P7 SMS coverage | Not started |
 | P8 Monetisation & release | Not started |
 | P9 Pro extras | Fog / post-launch |
@@ -471,3 +473,4 @@ description starting `Blocked by: #…`, on alansomathew/FinFlow (confirmed).
 - 2026-12-04 4.4 (deviation): rules validate the documents the app actually writes, which hold money as rupee numbers with no `updatedAt` (only soft deletes carry `updated_at`). Requiring int paise and `updatedAt` would reject every current write; moving the cloud schema to paise needs a migration of existing documents and is left for later. What the rules enforce: owner-only access; only the eight synced collections (plus read/delete of legacy `sms_inbox`; profile doc read-only); per-collection field allowlists and types (non-negative amounts, signed balances, known buckets/account types, string lengths, rate 0–100, tenure 1–600, `YYYY-MM` months); `id` = doc id and budget id `category_month` on create; required fields on create; merge writes checked only on the fields they change, so older documents with extra fields still update; `deleted` must be bool; a delete marker alone can't create a document. Tests: `tool/rules_test` (node:test + @firebase/rules-unit-testing 6, firebase 13) on the emulator (`demo-finflow`, no Blaze); CI job `firestore-rules` (Java 21, firebase-tools 15). Not yet run: the emulator couldn't be downloaded in the cloud session, so the first run is in CI. Deploy with `firebase deploy --only firestore:rules` after CI is green.
 - 2026-12-05 5.1 (partial by design): Settings screen (from the profile menu, which is slimmed to navigation + Settings) with Appearance (theme, language), Notifications (budget-alerts switch, configurable quiet hours, 8 AM / 9 PM switches), Money (currency shown as Indian Rupee only, disabled), Data (export CSV, Clear All Data, debug Pro switch), Account (who's signed in, sign out, Delete account for signed-in users: cloud then phone data, then the Firebase sign-in; "requires-recent-login" leaves data deleted and asks to sign in again to finish). Quiet hours and the alerts switch now gate both overspend and envelope alerts (`NotificationSettings`). Left out until the features exist, rather than showing switches that do nothing: currency choice (app is rupee-only), budget reset day (month logic assumes the 1st), unspent-money choice (rollover vs a savings goal), biometric toggle (5.2 adds it here).
 - 2026-12-05 5.2: `local_auth` ^3.0.2; MainActivity is now `FlutterFragmentActivity` (needed by the prompt), launch/normal themes moved to AppCompat parents (+ `androidx.appcompat`), `USE_BIOMETRIC` permission. App lock (Settings → Security): turning it on first passes the unlock prompt; the app locks on start and after being away for the chosen time (Immediately, 1, 2, 5, 10 min, or only on start); the prompt's own background/foreground trip is ignored. `AppLockGate` (MaterialApp builder) covers every screen and dialog. FLAG_SECURE via a `finflow/window` method channel, applied app-wide while App lock is on rather than per balance screen (simpler, and the recent-apps preview is hidden too).
+- 2026-12-06 (user request, gate answers: full deposit maths, full chit tracking, auto-post monthly payments, plan vs actual): Budget page "Salary split this month" card (plan Needs/Wants/Savings vs actual spending/saving, from `MonthlyPlanRepository.actualsFor`). Investments rebuilt around `InvestmentKind` (market: stocks, MF, SIP, ETF, gold, SGB, NPS, bonds, REIT/InvIT, crypto; Post Office RD, TD 1/2/3/5y, MIS, SCSS, NSC, KVP, PPF, SSY; bank FD/RD, company FD, EPF/VPF; chit fund). Post Office rates prefilled from the Oct–Dec 2026 notification (unchanged since Jan 2024; editable). `valueInvestment` (pure): compound lump sum, monthly-deposit RD/PPF/SSY (deposits stop at 15 y for SSY), payout schemes, KVP doubling, chit (paid net of dividends, still owed, net gain/cost vs prize or full value); checked against official RD/NSC/TD figures. Schema v22 adds nullable investment columns (also in the v15 rebuild's newColumns); Firestore rules allow and validate them. Monthly payments auto-post as Savings (`inv_{id}_{date}`, no back-fill, skipped when "Paid from" is empty, e.g. EPF); deposits get maturity reminders (7 days before, on the day); running instalments count as committed savings in the monthly plan. Not done: chit dividends per month (one running total), live NAV/prices (P6). Investments stays behind the Pro gate.

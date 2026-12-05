@@ -7,6 +7,8 @@ import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../utils/month_key.dart';
 import '../../budget/data/budget_repository.dart';
+import '../../debt/data/debt_repository.dart';
+import '../../investments/data/investments_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../domain/monthly_plan.dart';
 
@@ -49,7 +51,8 @@ class MonthlyPlanRepository {
   ///   (c) last month's fixed-category spending. Taking the largest, not
   ///   the sum, avoids counting rent twice when it's both a budget and a
   ///   recurring rule.
-  /// - Committed savings: recurring Savings rules (SIPs, RDs).
+  /// - Committed savings: recurring Savings rules, plus monthly payments
+  ///   into investments still running (RD, SIP, PPF, chit instalments).
   Future<PlanInputs> inputsFor(String month) async {
     final start = _start(month);
     final budgets = _ref.read(budgetRepositoryProvider);
@@ -86,7 +89,8 @@ class MonthlyPlanRepository {
       income: income,
       incomeSource: source,
       fixed: [scheduled, fixedEnvelopes, fixedSpentLastMonth].reduce(math.max),
-      committedSavings: await _recurring(savings: true),
+      committedSavings:
+          await _recurring(savings: true) + await _instalments(start),
     );
   }
 
@@ -145,6 +149,68 @@ class MonthlyPlanRepository {
       savings: row.savingsTarget,
       shortfall: row.shortfall,
     );
+  }
+
+  /// What actually went to Needs, Wants and Savings in [month] (rupees),
+  /// transfers and income left out. Savings counts money moved into
+  /// investments and savings (SIPs, RD and chit instalments...).
+  Future<({double needs, double wants, double savings})> actualsFor(
+    String month,
+  ) async {
+    final start = _start(month);
+    final end = DateTime(start.year, start.month + 1);
+    final t = _db.transactions;
+    final total = t.amount.sum();
+    final rows =
+        await (_db.selectOnly(t)
+              ..addColumns([t.bucket, total])
+              ..where(
+                t.deletedAt.isNull() &
+                    t.date.isBiggerOrEqualValue(start) &
+                    t.date.isSmallerThanValue(end),
+              )
+              ..groupBy([t.bucket]))
+            .get();
+    double of(BudgetBucket b) {
+      for (final r in rows) {
+        if (r.read(t.bucket) == b.name) return (r.read(total) ?? 0) / 100;
+      }
+      return 0;
+    }
+
+    return (
+      needs: of(BudgetBucket.needs),
+      wants: of(BudgetBucket.wants),
+      savings: of(BudgetBucket.savings),
+    );
+  }
+
+  /// Monthly payments into investments (RD, SIP, PPF, chit...) that are
+  /// still running in the month starting [monthStart].
+  Future<double> _instalments(DateTime monthStart) async {
+    final investments = await _ref
+        .read(investmentsRepositoryProvider)
+        .getInvestments();
+    var total = 0.0;
+    for (final inv in investments) {
+      final amount = inv.monthlyAmount ?? 0;
+      if (!inv.kind.monthlyDeposit || amount <= 0) continue;
+      final start = DateTime.tryParse(inv.startDate ?? '');
+      if (start != null) {
+        final first = DateTime(start.year, start.month);
+        final tenure = inv.tenureMonths ?? 0;
+        final payments = inv.kind.depositMonths != null && tenure > 0
+            ? (inv.kind.depositMonths! < tenure
+                  ? inv.kind.depositMonths!
+                  : tenure)
+            : tenure;
+        final end = DateTime(start.year, start.month + payments);
+        if (monthStart.isBefore(first)) continue;
+        if (payments > 0 && !monthStart.isBefore(end)) continue;
+      }
+      total += amount;
+    }
+    return total;
   }
 
   Future<double> _incomeIn(DateTime from, DateTime to) async {
@@ -209,6 +275,10 @@ final monthlyPlanRepositoryProvider = Provider<MonthlyPlanRepository>(
 /// Fixed commitments and committed savings for a month, so the salary
 /// planner can show adjusted pools as the user types an income.
 final planInputsProvider = FutureProvider.autoDispose
-    .family<PlanInputs, String>(
-      (ref, month) => ref.read(monthlyPlanRepositoryProvider).inputsFor(month),
-    );
+    .family<PlanInputs, String>((ref, month) {
+      // Recompute when anything that feeds the plan is saved.
+      ref.watch(budgetListProvider);
+      ref.watch(loanListProvider);
+      ref.watch(investmentListProvider);
+      return ref.read(monthlyPlanRepositoryProvider).inputsFor(month);
+    });

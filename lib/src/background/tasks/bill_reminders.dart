@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../database/database_provider.dart';
 import '../../features/accounts/data/accounts_repository.dart';
 import '../../features/debt/domain/loan_progress.dart';
+import '../../features/investments/data/investments_repository.dart';
+import '../../features/investments/domain/investment_kinds.dart';
 import '../../features/insights/application/daily_budget_controller.dart';
 import '../../features/insights/data/daily_budget_repository.dart';
 import '../../features/transactions/domain/transaction.dart';
@@ -31,6 +33,9 @@ typedef SipRule = ({
   DateTime nextDue,
   String frequency,
 });
+
+/// A deposit or chit reaching maturity.
+typedef Maturity = ({String id, String name, DateTime date, double amount});
 
 /// One reminder to schedule.
 typedef BillReminder = ({String key, DateTime at, String title, String body});
@@ -59,7 +64,9 @@ DateTime _monthly(DateTime from, int monthOffset, int day) {
 ///
 /// - card bills: 7, 3 and 1 days before the due date;
 /// - EMIs: 3 days before;
-/// - SIPs: on the day.
+/// - SIPs: on the day;
+/// - deposits (FD, RD, Post Office schemes): 7 days before maturity and
+///   on the day.
 ///
 /// Each has a stable [BillReminder.key] (kind, item, date) so re-planning
 /// replaces rather than duplicates.
@@ -68,6 +75,7 @@ List<BillReminder> planBillReminders({
   List<CardBill> cards = const [],
   List<LoanEmi> loans = const [],
   List<SipRule> sips = const [],
+  List<Maturity> maturities = const [],
 }) {
   final end = now.add(reminderHorizon);
   final today = DateTime(now.year, now.month, now.day);
@@ -131,6 +139,23 @@ List<BillReminder> planBillReminders({
         _ => DateTime(due.year, due.month + 1, due.day),
       };
     }
+  }
+
+  for (final m in maturities) {
+    final day = DateTime(m.date.year, m.date.month, m.date.day);
+    if (day.isBefore(today)) continue;
+    add(
+      'maturity|${m.id}|7',
+      day.subtract(const Duration(days: 7)),
+      '${m.name} matures on ${date.format(day)}',
+      'About ${formatInr(m.amount)}. Decide whether to renew or move it.',
+    );
+    add(
+      'maturity|${m.id}|0',
+      day,
+      '${m.name} matures today',
+      'About ${formatInr(m.amount)}. Collect it or renew it.',
+    );
   }
 
   out.sort((a, b) => a.at.compareTo(b.at));
@@ -208,8 +233,25 @@ class BillReminderScheduler {
             ),
       ];
 
+      final investments = await _ref
+          .read(investmentsRepositoryProvider)
+          .getInvestments();
+      final maturities = <Maturity>[
+        for (final inv in investments)
+          if (inv.kind.group == InvestmentGroup.deposit)
+            if (inv.valueOn(now) case final v
+                when v.maturityDate != null && v.maturityValue != null)
+              (
+                id: inv.id,
+                name: inv.name,
+                date: v.maturityDate!,
+                amount: v.maturityValue!,
+              ),
+      ];
+
       final plans = planBillReminders(
         now: now,
+        maturities: maturities,
         cards: cards,
         loans: loans,
         sips: sips,

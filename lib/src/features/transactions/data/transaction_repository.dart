@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../accounts/data/accounts_repository.dart';
+import '../../budget/data/budget_repository.dart';
 import '../../insights/application/daily_budget_controller.dart';
 import '../domain/transaction.dart';
 
@@ -90,9 +92,19 @@ class TransactionListNotifier
   /// budget's overspend check). Not awaited: the save is done either way.
   final Future<void> Function()? afterSave;
 
-  TransactionListNotifier(this._repo, {this.afterSave})
+  /// Reloads what a transaction changes elsewhere (account balances,
+  /// budget spending), so every screen shows the save at once. Awaited.
+  final Future<void> Function()? afterChange;
+
+  TransactionListNotifier(this._repo, {this.afterSave, this.afterChange})
     : super(const AsyncValue.loading()) {
     refresh();
+  }
+
+  Future<void> _changed() async {
+    await refresh();
+    final hook = afterChange;
+    if (hook != null) await hook();
   }
 
   void _saved() {
@@ -101,7 +113,9 @@ class TransactionListNotifier
   }
 
   Future<void> refresh() async {
-    state = const AsyncValue.loading();
+    // Keep showing the current list while it reloads, so a save never
+    // flashes a spinner or loses the scroll position.
+    if (!state.hasValue) state = const AsyncValue.loading();
     try {
       final list = await _repo.getTransactions();
       state = AsyncValue.data(list);
@@ -112,19 +126,19 @@ class TransactionListNotifier
 
   Future<void> add(TransactionModel tx) async {
     await _repo.addTransaction(tx);
-    await refresh();
+    await _changed();
     _saved();
   }
 
   Future<void> update(TransactionModel oldTx, TransactionModel newTx) async {
     await _repo.updateTransaction(oldTx, newTx);
-    await refresh();
+    await _changed();
     _saved();
   }
 
   Future<void> remove(String id) async {
     await _repo.deleteTransaction(id);
-    await refresh();
+    await _changed();
     _saved();
   }
 }
@@ -139,6 +153,12 @@ final transactionListProvider =
         repo,
         afterSave: () async {
           await ref.read(dailyBudgetControllerProvider).checkAfterSave();
+        },
+        afterChange: () async {
+          await Future.wait([
+            ref.read(accountListProvider.notifier).refresh(),
+            ref.read(budgetListProvider.notifier).refresh(),
+          ]);
         },
       );
     });

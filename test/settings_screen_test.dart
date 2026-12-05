@@ -93,16 +93,23 @@ void main() {
     }
 
     await tester.scrollUntilVisible(find.text('ACCOUNT'), 200);
-    expect(find.text('Guest Mode'), findsOneWidget);
+    // A guest with no profile name yet.
+    expect(find.text('Guest'), findsOneWidget);
+    expect(
+      find.text('Guest Mode · data stays on this phone only'),
+      findsOneWidget,
+    );
     expect(find.text('Delete account'), findsNothing);
   });
 
   testWidgets('signed-in users can delete their account', (tester) async {
     await tester.pumpWidget(_app(_signedIn));
     await tester.pumpAndSettle();
+    const accountSubtitle = 'asha@example.com · backed up to the cloud';
+    await tester.scrollUntilVisible(find.text(accountSubtitle), 200);
+    expect(find.text(accountSubtitle), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Delete account'), 200);
     expect(find.text('Delete account'), findsOneWidget);
-    expect(find.text('asha@example.com'), findsOneWidget);
   });
 
   testWidgets('turning budget alerts off is saved', (tester) async {
