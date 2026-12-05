@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../onboarding/presentation/onboarding_screen.dart';
 import '../data/profile_repository.dart';
 import '../domain/personal_profile.dart';
 
@@ -18,8 +19,10 @@ class ProfileGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(personalProfileProvider);
     return profile.when(
-      data: (p) =>
-          p != null && p.isComplete ? child : const ProfileSetupScreen(),
+      // Profile first, then the set-up guide for a new user.
+      data: (p) => p != null && p.isComplete
+          ? OnboardingGate(child: child)
+          : const ProfileSetupScreen(),
       // Never lock someone out over a storage error.
       error: (_, _) => child,
       loading: () => Scaffold(

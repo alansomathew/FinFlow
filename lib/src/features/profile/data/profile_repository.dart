@@ -22,13 +22,32 @@ class ProfileRepository {
 
   String get _key => 'personal_profile_$uid';
 
+  /// The uid AuthNotifier gives every guest.
+  static const guestUid = 'guest_user_id';
+
   Future<PersonalProfile?> load() async {
     final prefs = await SharedPreferences.getInstance();
     final local = prefs.getString(_key);
     if (local != null) {
       return PersonalProfile.fromMap(jsonDecode(local) as Map<String, dynamic>);
     }
-    // A signed-in user on a new phone: fetch it once and keep it here.
+    // A signed-in user on a new phone: their saved profile, fetched once.
+    final cloud = await _fetchCloud(prefs);
+    if (cloud != null) return cloud;
+    // A guest who just signed in (Upgrade to Cloud Sync): keep the
+    // profile they already filled in, and back it up.
+    final guest = prefs.getString('personal_profile_$guestUid');
+    if (uid != guestUid && guest != null) {
+      final profile = PersonalProfile.fromMap(
+        jsonDecode(guest) as Map<String, dynamic>,
+      );
+      await save(profile);
+      return profile;
+    }
+    return null;
+  }
+
+  Future<PersonalProfile?> _fetchCloud(SharedPreferences prefs) async {
     if (_ref.read(cloudWriterProvider) == null) return null;
     try {
       final doc = await FirebaseFirestore.instance

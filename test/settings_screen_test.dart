@@ -93,6 +93,11 @@ void main() {
     }
 
     await tester.scrollUntilVisible(find.text('ACCOUNT'), 200);
+    // The account row sits below Your profile and Set-up guide.
+    await tester.scrollUntilVisible(
+      find.text('Guest Mode · data stays on this phone only'),
+      200,
+    );
     // A guest with no profile name yet.
     expect(find.text('Guest'), findsOneWidget);
     expect(

@@ -46,9 +46,13 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (user == null) {
         if (!loggingIn && !isSplash) return '/login';
-      } else {
-        if (loggingIn || isSplash) return '/home';
+      } else if (isSplash) {
+        return '/home';
       }
+      // A signed-in user (a guest too) may be on the sign-in screen: that's
+      // "Upgrade to Cloud Sync". The screen goes home by itself once it has
+      // offered to upload the guest's data; redirecting the moment sign-in
+      // succeeds would close it before that question is asked.
       return null;
     },
     routes: [
