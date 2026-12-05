@@ -6,6 +6,7 @@ import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../utils/month_key.dart';
 import '../../accounts/data/accounts_repository.dart';
+import '../../accounts/presentation/account_form_sheet.dart';
 import '../../budget/data/budget_repository.dart';
 import '../../budget/presentation/new_category_sheet.dart';
 import '../data/recurring_repository.dart';
@@ -159,7 +160,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     if (!_formKey.currentState!.validate() || _selectedAccount == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please fill all fields and select an account'),
+          content: Text(
+            'Fill in the amount and choose the account the money '
+            'came from or went into',
+          ),
         ),
       );
       return;
@@ -291,6 +295,90 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       );
     }
     return null;
+  }
+
+  Future<void> _addAccount() async {
+    final before = (ref.read(accountListProvider).valueOrNull ?? [])
+        .map((a) => a.id)
+        .toSet();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const AccountFormSheet(),
+    );
+    if (!mounted) return;
+    // Pick the account just created.
+    final added = (ref.read(accountListProvider).valueOrNull ?? [])
+        .where((a) => !before.contains(a.id))
+        .firstOrNull;
+    if (added != null) setState(() => _selectedAccount = added);
+  }
+
+  /// "Paid from" / "Received into": every account as a chip with its
+  /// balance, and a chip to add one. Nothing is pre-picked for a new entry.
+  Widget _accountChips(List<AccountModel> accounts, AppColorExtension colors) {
+    final money = NumberFormat.currency(
+      locale: 'en_IN',
+      symbol: '₹',
+      decimalDigits: 0,
+    );
+    IconData icon(String type) => switch (type) {
+      'cash' => Icons.payments_outlined,
+      'wallet' => Icons.account_balance_wallet_outlined,
+      'credit_card' => Icons.credit_card,
+      _ => Icons.account_balance_outlined,
+    };
+    final title = switch (_type) {
+      _TxType.income => 'Received into',
+      _TxType.transfer => 'From account',
+      _TxType.expense => 'Paid from',
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            color: _selectedAccount == null
+                ? colors.warning
+                : colors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        AppSizes.h8,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final a in accounts)
+              ChoiceChip(
+                avatar: Icon(icon(a.type), size: 16),
+                label: Text('${a.name} · ${money.format(a.balance)}'),
+                selected: _selectedAccount?.id == a.id,
+                onSelected: (_) => setState(() => _selectedAccount = a),
+              ),
+            ActionChip(
+              avatar: Icon(Icons.add, size: 16, color: colors.primary),
+              label: Text(
+                accounts.isEmpty ? 'Add your first account' : 'Add account',
+                style: TextStyle(color: colors.primary),
+              ),
+              onPressed: _addAccount,
+            ),
+          ],
+        ),
+        if (_isTransfer && accounts.length < 2)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'A transfer needs two accounts.',
+              style: TextStyle(color: colors.textMuted, fontSize: 11),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -452,19 +540,18 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                   // Account Dropdown selection
                   accountsAsync.when(
                     data: (accounts) {
-                      if (accounts.isEmpty) {
-                        return Text(
-                          'Create an account first in settings.',
-                          style: TextStyle(color: colors.error),
+                      // An edit keeps its account; a new entry makes the
+                      // user choose, so money in hand stays right.
+                      if (_isEditing && accounts.isNotEmpty) {
+                        _selectedAccount ??= accounts.firstWhere(
+                          (a) => a.id == widget.existing!.accountId,
+                          orElse: () => accounts.first,
                         );
                       }
-
-                      _selectedAccount ??= _isEditing
-                          ? accounts.firstWhere(
-                              (a) => a.id == widget.existing!.accountId,
-                              orElse: () => accounts.first,
-                            )
-                          : accounts.first;
+                      if (!_isTransfer || accounts.length < 2) {
+                        return _accountChips(accounts, colors);
+                      }
+                      if (!_isEditing) _selectedAccount ??= accounts.first;
                       _toAccount ??= accounts.firstWhere(
                         (a) => _isEditing
                             ? a.id == widget.existing!.toAccountId

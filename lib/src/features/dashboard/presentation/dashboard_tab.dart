@@ -10,6 +10,7 @@ import '../../analytics/domain/net_worth_calculator.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../budget/data/budget_repository.dart';
+import '../../budget/presentation/categories_screen.dart';
 import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
@@ -17,7 +18,9 @@ import '../../insights/domain/simple_tips.dart';
 import '../../insights/presentation/daily_budget_chip.dart';
 import '../../insights/presentation/health_score_card.dart';
 import '../../investments/data/investments_repository.dart';
+import '../../investments/presentation/investments_screen.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
+import '../../debt/presentation/debt_planner_sheet.dart';
 import 'home_screen.dart';
 
 class DashboardTab extends ConsumerWidget {
@@ -106,41 +109,49 @@ class DashboardTab extends ConsumerWidget {
                     double amount,
                     Color tint,
                   ) => Expanded(
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 14,
-                          backgroundColor: Colors.white.withValues(alpha: 0.18),
-                          child: Icon(icon, size: 16, color: tint),
-                        ),
-                        AppSizes.w8,
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                label,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  _formatINR(amount),
+                    // Opens the ledger with this month's entries.
+                    child: _Tap(
+                      onTap: () =>
+                          ref.read(activeTabProvider.notifier).state = 1,
+                      radius: AppSizes.radiusSm,
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.18,
+                            ),
+                            child: Icon(icon, size: 16, color: tint),
+                          ),
+                          AppSizes.w8,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  label,
                                   style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white70,
+                                    fontSize: 11,
                                   ),
                                 ),
-                              ),
-                            ],
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    _formatINR(amount),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
 
@@ -244,61 +255,69 @@ class DashboardTab extends ConsumerWidget {
                       ),
                       AppSizes.h12,
 
+                      // Quick ways into the places people look for.
+                      const _Shortcuts(),
+                      AppSizes.h12,
+
                       // Total wealth: everything owned minus owed, smaller.
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSizes.md,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.cardBg,
-                          borderRadius: BorderRadius.circular(
-                            AppSizes.radiusMd,
+                      _Tap(
+                        onTap: () =>
+                            ref.read(activeTabProvider.notifier).state = 3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSizes.md,
+                            vertical: 12,
                           ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.account_balance_rounded,
-                              color: AppColors.primary,
-                              size: 20,
+                          decoration: BoxDecoration(
+                            color: AppColors.cardBg,
+                            borderRadius: BorderRadius.circular(
+                              AppSizes.radiusMd,
                             ),
-                            AppSizes.w12,
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l10n.dashboardNetWorth,
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${l10n.dashboardAssets} '
-                                    '${_formatINR(totals.assets)} · '
-                                    '${l10n.dashboardLiabilities} '
-                                    '${_formatINR(totals.liabilities)}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 10,
-                                    ),
-                                  ),
-                                ],
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.account_balance_rounded,
+                                color: AppColors.primary,
+                                size: 20,
                               ),
-                            ),
-                            Text(
-                              _formatINR(totals.netWorth),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                              AppSizes.w12,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.dashboardNetWorth,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${l10n.dashboardAssets} '
+                                      '${_formatINR(totals.assets)} · '
+                                      '${l10n.dashboardLiabilities} '
+                                      '${_formatINR(totals.liabilities)}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 10,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                              Text(
+                                _formatINR(totals.netWorth),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -325,39 +344,43 @@ class DashboardTab extends ConsumerWidget {
                         );
                         final remaining = totalLimit - totalSpent;
 
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSizes.md,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBg,
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
+                        return _Tap(
+                          onTap: () =>
+                              ref.read(activeTabProvider.notifier).state = 2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSizes.md,
+                              vertical: 12,
                             ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.dashboardRemainingBudget,
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 11,
-                                ),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
                               ),
-                              AppSizes.h4,
-                              Text(
-                                _formatINR(remaining),
-                                style: TextStyle(
-                                  color: remaining < 0
-                                      ? AppColors.error
-                                      : Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.dashboardRemainingBudget,
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                AppSizes.h4,
+                                Text(
+                                  _formatINR(remaining),
+                                  style: TextStyle(
+                                    color: remaining < 0
+                                        ? AppColors.error
+                                        : Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -366,12 +389,21 @@ class DashboardTab extends ConsumerWidget {
                     ),
                   ),
                   AppSizes.w12,
-                  const Expanded(child: DailyBudgetChip()),
+                  Expanded(
+                    child: _Tap(
+                      onTap: () =>
+                          ref.read(activeTabProvider.notifier).state = 2,
+                      child: const DailyBudgetChip(),
+                    ),
+                  ),
                 ],
               ),
               AppSizes.h16,
 
-              const HealthScoreCard(),
+              _Tap(
+                onTap: () => ref.read(activeTabProvider.notifier).state = 3,
+                child: const HealthScoreCard(),
+              ),
               AppSizes.h16,
 
               // Tips banner (facts from the user's own data)
@@ -476,63 +508,71 @@ class DashboardTab extends ConsumerWidget {
                           int.parse(g.colorHex.substring(1), radix: 16) +
                               0xFF000000,
                         );
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          padding: const EdgeInsets.all(AppSizes.md),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBg,
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
+                        return _Tap(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const GoalsListScreen(),
                             ),
                           ),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: color.withValues(alpha: 0.2),
-                                child: Text(
-                                  g.icon,
-                                  style: const TextStyle(fontSize: 16),
-                                ),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.all(AppSizes.md),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
                               ),
-                              AppSizes.w12,
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      g.name,
-                                      style: const TextStyle(
-                                        color: AppColors.textPrimary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                            ),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  backgroundColor: color.withValues(alpha: 0.2),
+                                  child: Text(
+                                    g.icon,
+                                    style: const TextStyle(fontSize: 16),
+                                  ),
+                                ),
+                                AppSizes.w12,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        g.name,
+                                        style: const TextStyle(
+                                          color: AppColors.textPrimary,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
-                                    ),
-                                    AppSizes.h4,
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(2),
-                                      child: LinearProgressIndicator(
-                                        value: g.progress,
-                                        backgroundColor: AppColors.border,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              color,
-                                            ),
-                                        minHeight: 5,
+                                      AppSizes.h4,
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(2),
+                                        child: LinearProgressIndicator(
+                                          value: g.progress,
+                                          backgroundColor: AppColors.border,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                color,
+                                              ),
+                                          minHeight: 5,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              AppSizes.w12,
-                              Text(
-                                '${(g.progress * 100).toStringAsFixed(0)}%',
-                                style: TextStyle(
-                                  color: color,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                                AppSizes.w12,
+                                Text(
+                                  '${(g.progress * 100).toStringAsFixed(0)}%',
+                                  style: TextStyle(
+                                    color: color,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         );
                       }),
@@ -558,55 +598,62 @@ class DashboardTab extends ConsumerWidget {
                           totalValue += v.current;
                           invested += v.invested;
                         }
-                        return Container(
-                          padding: const EdgeInsets.all(AppSizes.md),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBg,
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
+                        return _Tap(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const InvestmentsScreen(),
                             ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.show_chart_rounded,
-                                    color: AppColors.savings,
-                                    size: 18,
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSizes.md),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.show_chart_rounded,
+                                      color: AppColors.savings,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      l10n.dashboardInvestments,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                AppSizes.h8,
+                                Text(
+                                  _formatINR(totalValue),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                  const SizedBox(width: 6),
+                                ),
+                                if (investments.isNotEmpty)
                                   Text(
-                                    l10n.dashboardInvestments,
+                                    '${investments.length} · '
+                                    '${_formatINR(invested)} put in',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: AppColors.textSecondary,
-                                      fontSize: 12,
+                                      fontSize: 10,
                                     ),
                                   ),
-                                ],
-                              ),
-                              AppSizes.h8,
-                              Text(
-                                _formatINR(totalValue),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              if (investments.isNotEmpty)
-                                Text(
-                                  '${investments.length} · '
-                                  '${_formatINR(invested)} put in',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -623,44 +670,52 @@ class DashboardTab extends ConsumerWidget {
                           0.0,
                           (sum, l) => sum + l.loanAmount,
                         );
-                        return Container(
-                          padding: const EdgeInsets.all(AppSizes.md),
-                          decoration: BoxDecoration(
-                            color: AppColors.cardBg,
-                            borderRadius: BorderRadius.circular(
-                              AppSizes.radiusMd,
-                            ),
+                        return _Tap(
+                          onTap: () => showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => const DebtPlannerSheet(),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.credit_card_rounded,
-                                    color: AppColors.error,
-                                    size: 18,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    l10n.dashboardActiveLoans,
-                                    style: const TextStyle(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 12,
+                          child: Container(
+                            padding: const EdgeInsets.all(AppSizes.md),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardBg,
+                              borderRadius: BorderRadius.circular(
+                                AppSizes.radiusMd,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.credit_card_rounded,
+                                      color: AppColors.error,
+                                      size: 18,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              AppSizes.h8,
-                              Text(
-                                _formatINR(totalDebt),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      l10n.dashboardActiveLoans,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                                AppSizes.h8,
+                                Text(
+                                  _formatINR(totalDebt),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -781,6 +836,107 @@ class DashboardTab extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Accounts, Investments, Goals and Categories, one tap from Home.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(IconData icon, String label, Color tint, Widget page) =>
+        Expanded(
+          child: Material(
+            color: AppColors.cardBg,
+            borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => page)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: tint.withValues(alpha: 0.15),
+                      child: Icon(icon, color: tint, size: 20),
+                    ),
+                    AppSizes.h8,
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+    return Row(
+      children: [
+        tile(
+          Icons.account_balance_outlined,
+          'Accounts',
+          AppColors.primary,
+          const AccountsListScreen(),
+        ),
+        AppSizes.w8,
+        tile(
+          Icons.show_chart_rounded,
+          'Investments',
+          AppColors.savings,
+          const InvestmentsScreen(),
+        ),
+        AppSizes.w8,
+        tile(
+          Icons.flag_outlined,
+          'Goals',
+          AppColors.warning,
+          const GoalsListScreen(),
+        ),
+        AppSizes.w8,
+        tile(
+          Icons.category_outlined,
+          'Categories',
+          AppColors.wants,
+          const CategoriesScreen(),
+        ),
+      ],
+    );
+  }
+}
+
+/// Makes a Home card open its own page or tab.
+class _Tap extends StatelessWidget {
+  const _Tap({
+    required this.onTap,
+    required this.child,
+    this.radius = AppSizes.radiusMd,
+  });
+
+  final VoidCallback onTap;
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radius),
+        onTap: onTap,
+        child: child,
       ),
     );
   }

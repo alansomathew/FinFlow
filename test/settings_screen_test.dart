@@ -108,6 +108,8 @@ void main() {
     const accountSubtitle = 'asha@example.com · backed up to the cloud';
     await tester.scrollUntilVisible(find.text(accountSubtitle), 200);
     expect(find.text(accountSubtitle), findsOneWidget);
+    // Name on top, the sign-in email underneath.
+    expect(find.text('Asha'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Delete account'), 200);
     expect(find.text('Delete account'), findsOneWidget);
   });
