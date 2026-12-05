@@ -411,6 +411,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | Migrations | In-place with backfill | Gate answer: only test devices have data |
 | Tracking | One GitHub Issue per step, blockers first | Gate answer |
 | DB encryption (5.3) | SQLite3MultipleCiphers via the `sqlite3` 3.x build hook (`source: sqlite3mc`), not `sqlcipher_flutter_libs` | drift ≥ 2.32 / sqlite3 3.x replaced the libs packages; key in Android Keystore via flutter_secure_storage; `allowBackup=false` so a restored DB never meets a missing key |
+| Logging handled errors (5.4) | Every debugPrint that reports a failure becomes a once-per-run Crashlytics non-fatal; all printed lines are breadcrumbs; `reportError()` for new code | The app's 34 catch blocks already print their failures; one hook covers them all instead of editing each |
 | Failed encryption migration (5.3) | Keep using the plain DB and retry next start; a DB whose key is lost is discarded and signed-in users re-sync from Firestore | No data loss on a failed copy; the plan's "re-sync" fallback only where the data truly can't be read |
 
 ## Not yet specified
@@ -439,7 +440,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | P2 Notifications & daily budget | Done |
 | P3 Monthly plan & Health Score | Done |
 | P4 On-device background engine | Done |
-| P5 Security, settings, onboarding | In progress — 5.1 settings, 5.2 app lock done; 5.3 encryption code written but switched off (Flutter 3.44 + AGP 9 doesn't package the SQLite3MultipleCiphers library into the APK; app falls back to plain SQLite, cipher tests skip) — re-enable after a Flutter fix; 5.4, 5.5 next |
+| P5 Security, settings, onboarding | In progress — 5.1 settings, 5.2 app lock done; 5.3 encryption code written but switched off (Flutter 3.44 + AGP 9 doesn't package the SQLite3MultipleCiphers library into the APK; app falls back to plain SQLite, cipher tests skip) — re-enable after a Flutter fix; 5.4 App Check/Crashlytics/Performance code written (console registration + enforcement pending); 5.5 next |
 | P6 Investments live data & AI tips | Not started (Indian deposits, chits and salary split landed early) |
 | P7 SMS coverage | Not started |
 | P8 Monetisation & release | Not started |

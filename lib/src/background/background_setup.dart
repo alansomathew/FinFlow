@@ -9,6 +9,7 @@ import '../../firebase_options.dart';
 import '../database/app_database.dart';
 import '../features/auth/data/auth_repository.dart';
 import 'background_runner.dart';
+import '../services/firebase_services.dart';
 
 const _periodicName = 'finflow-periodic';
 const _openName = 'finflow-app-open';
@@ -26,6 +27,9 @@ void callbackDispatcher() {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+      // App Check so enforced Firestore accepts the job's writes;
+      // Crashlytics for its failures.
+      await startFirebaseServices(background: true);
     } catch (e) {
       debugPrint('Background: Firebase not initialised: $e');
     }

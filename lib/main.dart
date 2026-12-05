@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'src/app.dart';
 import 'src/background/background_setup.dart';
+import 'src/services/firebase_services.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +18,8 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     debugPrint("Firebase successfully initialized.");
+    // App Check, Crashlytics, Performance (step 5.4).
+    await startFirebaseServices();
   } catch (e) {
     debugPrint(
       "Firebase initialization failed, continuing in offline/guest mode: $e",
