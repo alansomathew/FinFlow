@@ -4,8 +4,11 @@ import 'package:intl/intl.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../services/pro_tier_service.dart';
+import '../../transactions/data/transaction_repository.dart';
 import '../data/investments_repository.dart';
 import '../domain/investment_kinds.dart';
+import '../domain/investment_value.dart';
+import '../domain/sip.dart';
 import 'close_investment_sheet.dart';
 import 'investment_form_sheet.dart';
 
@@ -336,6 +339,48 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
     );
   }
 
+  /// For a SIP: what was paid, its XIRR, and the next (stepped) instalment.
+  List<String> _sipLines(InvestmentModel inv, double invested, double value) {
+    final start = DateTime.tryParse(inv.startDate ?? '');
+    final monthly = inv.monthlyAmount ?? 0;
+    if (start == null || monthly <= 0) return const [];
+    final prefix = 'inv_${inv.id}_';
+    final txs = ref.watch(transactionListProvider).valueOrNull ?? const [];
+    final paid = <CashFlow>[
+      for (final t in txs)
+        if (t.id.startsWith(prefix)) (date: t.date, amount: t.amount),
+    ];
+    final now = DateTime.now();
+    final s = sipSummary(
+      paid: paid,
+      invested: invested,
+      value: value,
+      start: start,
+      today: now,
+    );
+    final lines = <String>[];
+    final rate = s.xirr;
+    lines.add(
+      [
+        if (s.instalments > 0)
+          'Paid ${_formatCurrency(paid.fold(0.0, (a, f) => a + f.amount))} '
+              'in ${s.instalments} instalment${s.instalments == 1 ? '' : 's'}',
+        if (rate != null) 'XIRR ${(rate * 100).toStringAsFixed(1)}% a year',
+      ].join(' · '),
+    );
+    var k = inv.instalmentIndexOn(now) ?? 0;
+    if (!monthsAfter(start, k).isAfter(now)) k++;
+    final next = monthsAfter(start, k);
+    final amount = inv.instalmentFor(k);
+    final step = inv.stepUpPercent ?? 0;
+    lines.add(
+      'Next ${_formatCurrency(amount)} on '
+      '${DateFormat('dd MMM').format(next)}'
+      '${step > 0 ? ' · steps up $step% every year' : ''}',
+    );
+    return lines.where((l) => l.isNotEmpty).toList();
+  }
+
   Widget _card(InvestmentModel inv) {
     final colors = context.colors;
     final kind = inv.kind;
@@ -355,6 +400,7 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
           '· avg ${_formatCurrency(inv.purchasePrice)} '
           '· now ${_formatCurrency(inv.currentPrice)}',
         );
+        if (kind.monthlyDeposit) details.addAll(_sipLines(inv, v.invested, v.current));
       case ValueMethod.chit:
         final total = inv.tenureMonths ?? 0;
         if (total > 0) progress = v.monthsDone / total;

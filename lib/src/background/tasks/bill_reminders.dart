@@ -8,6 +8,7 @@ import '../../features/accounts/data/accounts_repository.dart';
 import '../../features/debt/domain/loan_progress.dart';
 import '../../features/investments/data/investments_repository.dart';
 import '../../features/investments/domain/investment_kinds.dart';
+import '../../features/investments/domain/investment_value.dart';
 import '../../features/insights/application/daily_budget_controller.dart';
 import '../../features/insights/data/daily_budget_repository.dart';
 import '../../features/transactions/domain/transaction.dart';
@@ -236,6 +237,31 @@ class BillReminderScheduler {
       final investments = await _ref
           .read(investmentsRepositoryProvider)
           .getInvestments();
+      // SIPs, RDs and other monthly payments into investments: a reminder
+      // on the debit day, with this month's (stepped-up) amount.
+      for (final inv in investments) {
+        final start = DateTime.tryParse(inv.startDate ?? '');
+        if (!inv.kind.monthlyDeposit ||
+            (inv.monthlyAmount ?? 0) <= 0 ||
+            start == null) {
+          continue;
+        }
+        var k = inv.instalmentIndexOn(now) ?? 0;
+        var due = monthsAfter(start, k);
+        if (due.isBefore(DateTime(now.year, now.month, now.day))) {
+          k++;
+          due = monthsAfter(start, k);
+        }
+        final tenure = inv.tenureMonths ?? 0;
+        if (tenure > 0 && k >= tenure) continue;
+        sips.add((
+          id: 'inv_${inv.id}',
+          name: inv.name,
+          amount: inv.instalmentFor(k),
+          nextDue: due,
+          frequency: 'monthly',
+        ));
+      }
       final maturities = <Maturity>[
         for (final inv in investments)
           if (inv.kind.group == InvestmentGroup.deposit)

@@ -65,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -184,6 +184,10 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 15 && from < 23) {
         await m.addColumn(investments, investments.schemeCode);
       }
+      // From below 15 the v15 rebuild already created this column.
+      if (from >= 15 && from < 24) {
+        await m.addColumn(investments, investments.stepUpPercent);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
@@ -299,6 +303,7 @@ class AppDatabase extends _$AppDatabase {
           investments.prizeAmount,
           investments.dividends,
           investments.schemeCode,
+          investments.stepUpPercent,
         ],
       ),
     );

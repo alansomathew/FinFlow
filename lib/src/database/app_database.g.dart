@@ -3234,6 +3234,17 @@ class $InvestmentsTable extends Investments
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stepUpPercentMeta = const VerificationMeta(
+    'stepUpPercent',
+  );
+  @override
+  late final GeneratedColumn<double> stepUpPercent = GeneratedColumn<double>(
+    'step_up_percent',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3291,6 +3302,7 @@ class $InvestmentsTable extends Investments
     prizeAmount,
     dividends,
     schemeCode,
+    stepUpPercent,
     createdAt,
     updatedAt,
     deletedAt,
@@ -3408,6 +3420,15 @@ class $InvestmentsTable extends Investments
       context.handle(
         _schemeCodeMeta,
         schemeCode.isAcceptableOrUnknown(data['scheme_code']!, _schemeCodeMeta),
+      );
+    }
+    if (data.containsKey('step_up_percent')) {
+      context.handle(
+        _stepUpPercentMeta,
+        stepUpPercent.isAcceptableOrUnknown(
+          data['step_up_percent']!,
+          _stepUpPercentMeta,
+        ),
       );
     }
     if (data.containsKey('created_at')) {
@@ -3531,6 +3552,10 @@ class $InvestmentsTable extends Investments
         DriftSqlType.string,
         data['${effectivePrefix}scheme_code'],
       ),
+      stepUpPercent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}step_up_percent'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3608,6 +3633,9 @@ class Investment extends DataClass implements Insertable<Investment> {
   /// v23: AMFI scheme code of a mutual fund; when set, the current price
   /// follows the daily NAV. Cleared to price it by hand.
   final String? schemeCode;
+
+  /// v24: SIP step-up, % added to the instalment every 12 instalments.
+  final double? stepUpPercent;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -3632,6 +3660,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     this.prizeAmount,
     this.dividends,
     this.schemeCode,
+    this.stepUpPercent,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -3701,6 +3730,9 @@ class Investment extends DataClass implements Insertable<Investment> {
     if (!nullToAbsent || schemeCode != null) {
       map['scheme_code'] = Variable<String>(schemeCode);
     }
+    if (!nullToAbsent || stepUpPercent != null) {
+      map['step_up_percent'] = Variable<double>(stepUpPercent);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -3753,6 +3785,9 @@ class Investment extends DataClass implements Insertable<Investment> {
       schemeCode: schemeCode == null && nullToAbsent
           ? const Value.absent()
           : Value(schemeCode),
+      stepUpPercent: stepUpPercent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stepUpPercent),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -3787,6 +3822,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       prizeAmount: serializer.fromJson<double?>(json['prizeAmount']),
       dividends: serializer.fromJson<double?>(json['dividends']),
       schemeCode: serializer.fromJson<String?>(json['schemeCode']),
+      stepUpPercent: serializer.fromJson<double?>(json['stepUpPercent']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -3816,6 +3852,7 @@ class Investment extends DataClass implements Insertable<Investment> {
       'prizeAmount': serializer.toJson<double?>(prizeAmount),
       'dividends': serializer.toJson<double?>(dividends),
       'schemeCode': serializer.toJson<String?>(schemeCode),
+      'stepUpPercent': serializer.toJson<double?>(stepUpPercent),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -3843,6 +3880,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     Value<double?> prizeAmount = const Value.absent(),
     Value<double?> dividends = const Value.absent(),
     Value<String?> schemeCode = const Value.absent(),
+    Value<double?> stepUpPercent = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -3871,6 +3909,9 @@ class Investment extends DataClass implements Insertable<Investment> {
     prizeAmount: prizeAmount.present ? prizeAmount.value : this.prizeAmount,
     dividends: dividends.present ? dividends.value : this.dividends,
     schemeCode: schemeCode.present ? schemeCode.value : this.schemeCode,
+    stepUpPercent: stepUpPercent.present
+        ? stepUpPercent.value
+        : this.stepUpPercent,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -3919,6 +3960,9 @@ class Investment extends DataClass implements Insertable<Investment> {
       schemeCode: data.schemeCode.present
           ? data.schemeCode.value
           : this.schemeCode,
+      stepUpPercent: data.stepUpPercent.present
+          ? data.stepUpPercent.value
+          : this.stepUpPercent,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -3948,6 +3992,7 @@ class Investment extends DataClass implements Insertable<Investment> {
           ..write('prizeAmount: $prizeAmount, ')
           ..write('dividends: $dividends, ')
           ..write('schemeCode: $schemeCode, ')
+          ..write('stepUpPercent: $stepUpPercent, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt')
@@ -3977,6 +4022,7 @@ class Investment extends DataClass implements Insertable<Investment> {
     prizeAmount,
     dividends,
     schemeCode,
+    stepUpPercent,
     createdAt,
     updatedAt,
     deletedAt,
@@ -4005,6 +4051,7 @@ class Investment extends DataClass implements Insertable<Investment> {
           other.prizeAmount == this.prizeAmount &&
           other.dividends == this.dividends &&
           other.schemeCode == this.schemeCode &&
+          other.stepUpPercent == this.stepUpPercent &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt);
@@ -4031,6 +4078,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
   final Value<double?> prizeAmount;
   final Value<double?> dividends;
   final Value<String?> schemeCode;
+  final Value<double?> stepUpPercent;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -4056,6 +4104,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.prizeAmount = const Value.absent(),
     this.dividends = const Value.absent(),
     this.schemeCode = const Value.absent(),
+    this.stepUpPercent = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -4082,6 +4131,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     this.prizeAmount = const Value.absent(),
     this.dividends = const Value.absent(),
     this.schemeCode = const Value.absent(),
+    this.stepUpPercent = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -4114,6 +4164,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Expression<int>? prizeAmount,
     Expression<int>? dividends,
     Expression<String>? schemeCode,
+    Expression<double>? stepUpPercent,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -4140,6 +4191,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       if (prizeAmount != null) 'prize_amount': prizeAmount,
       if (dividends != null) 'dividends': dividends,
       if (schemeCode != null) 'scheme_code': schemeCode,
+      if (stepUpPercent != null) 'step_up_percent': stepUpPercent,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -4168,6 +4220,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     Value<double?>? prizeAmount,
     Value<double?>? dividends,
     Value<String?>? schemeCode,
+    Value<double?>? stepUpPercent,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -4194,6 +4247,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
       prizeAmount: prizeAmount ?? this.prizeAmount,
       dividends: dividends ?? this.dividends,
       schemeCode: schemeCode ?? this.schemeCode,
+      stepUpPercent: stepUpPercent ?? this.stepUpPercent,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -4278,6 +4332,9 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
     if (schemeCode.present) {
       map['scheme_code'] = Variable<String>(schemeCode.value);
     }
+    if (stepUpPercent.present) {
+      map['step_up_percent'] = Variable<double>(stepUpPercent.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4316,6 +4373,7 @@ class InvestmentsCompanion extends UpdateCompanion<Investment> {
           ..write('prizeAmount: $prizeAmount, ')
           ..write('dividends: $dividends, ')
           ..write('schemeCode: $schemeCode, ')
+          ..write('stepUpPercent: $stepUpPercent, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -12493,6 +12551,7 @@ typedef $$InvestmentsTableCreateCompanionBuilder =
       Value<double?> prizeAmount,
       Value<double?> dividends,
       Value<String?> schemeCode,
+      Value<double?> stepUpPercent,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -12520,6 +12579,7 @@ typedef $$InvestmentsTableUpdateCompanionBuilder =
       Value<double?> prizeAmount,
       Value<double?> dividends,
       Value<String?> schemeCode,
+      Value<double?> stepUpPercent,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
@@ -12639,6 +12699,11 @@ class $$InvestmentsTableFilterComposer
 
   ColumnFilters<String> get schemeCode => $composableBuilder(
     column: $table.schemeCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get stepUpPercent => $composableBuilder(
+    column: $table.stepUpPercent,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12767,6 +12832,11 @@ class $$InvestmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get stepUpPercent => $composableBuilder(
+    column: $table.stepUpPercent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -12878,6 +12948,11 @@ class $$InvestmentsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get stepUpPercent => $composableBuilder(
+    column: $table.stepUpPercent,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -12939,6 +13014,7 @@ class $$InvestmentsTableTableManager
                 Value<double?> prizeAmount = const Value.absent(),
                 Value<double?> dividends = const Value.absent(),
                 Value<String?> schemeCode = const Value.absent(),
+                Value<double?> stepUpPercent = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -12964,6 +13040,7 @@ class $$InvestmentsTableTableManager
                 prizeAmount: prizeAmount,
                 dividends: dividends,
                 schemeCode: schemeCode,
+                stepUpPercent: stepUpPercent,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -12991,6 +13068,7 @@ class $$InvestmentsTableTableManager
                 Value<double?> prizeAmount = const Value.absent(),
                 Value<double?> dividends = const Value.absent(),
                 Value<String?> schemeCode = const Value.absent(),
+                Value<double?> stepUpPercent = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -13016,6 +13094,7 @@ class $$InvestmentsTableTableManager
                 prizeAmount: prizeAmount,
                 dividends: dividends,
                 schemeCode: schemeCode,
+                stepUpPercent: stepUpPercent,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,

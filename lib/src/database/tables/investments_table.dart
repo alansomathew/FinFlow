@@ -39,6 +39,9 @@ class Investments extends Table {
   /// follows the daily NAV. Cleared to price it by hand.
   TextColumn get schemeCode => text().nullable()();
 
+  /// v24: SIP step-up, % added to the instalment every 12 instalments.
+  RealColumn get stepUpPercent => real().nullable()();
+
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();
   DateTimeColumn get updatedAt =>

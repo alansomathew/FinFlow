@@ -1,3 +1,5 @@
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart' show kProfileMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,10 +74,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _section('AI tips'),
             _switch(
               icon: Icons.auto_awesome,
-              title: 'Tips from FinFlow AI (Gemini)',
+              title: 'Money coach (FinFlow AI, Gemini)',
               subtitle:
-                  'Sends only rounded monthly totals, your age band, family '
-                  'size and goal. Never transactions, names, accounts or SMS.',
+                  'Analyses rounded amounts, categories, merchants, loans, '
+                  'investments, goals and your age band. Never your name, '
+                  'account numbers, notes or SMS.',
               value: ref.watch(aiTipsEnabledProvider),
               onChanged: (on) =>
                   ref.read(aiTipsEnabledProvider.notifier).set(on),
@@ -129,6 +132,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
+            // Profile builds only: checks Crashlytics end to end.
+            if (kProfileMode)
+              _tile(
+                icon: Icons.bug_report_outlined,
+                title: 'Send test crash',
+                subtitle: 'Closes the app; the report shows in Crashlytics',
+                onTap: () => FirebaseCrashlytics.instance.crash(),
+              ),
             if (user != null)
               _tile(
                 icon: isGuest ? Icons.person_outline : Icons.cloud_done_rounded,

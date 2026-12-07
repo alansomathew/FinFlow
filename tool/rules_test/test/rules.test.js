@@ -215,6 +215,14 @@ describe('investments', () => {
     await assertFails(setDoc(ref(), { ...base, scheme_code: 'x'.repeat(40) }));
   });
 
+  test('a SIP with a yearly step-up', async () => {
+    await assertSucceeds(setDoc(ref(), {
+      ...base, type: 'SIP', kind: 'sip', monthly_amount: 5000,
+      step_up_percent: 10, scheme_code: '120503',
+    }));
+    await assertFails(setDoc(ref(), { ...base, kind: 'sip', step_up_percent: 500 }));
+  });
+
   test('older market holdings without the new fields still save', async () => {
     await assertSucceeds(setDoc(ref(), { ...base, type: 'Stock', units_quantity: 10 }));
   });

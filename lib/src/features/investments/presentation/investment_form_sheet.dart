@@ -47,6 +47,7 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
   late final TextEditingController _prizedMonth;
   late final TextEditingController _prizeAmount;
   late final TextEditingController _dividends;
+  late final TextEditingController _stepUp;
 
   late DateTime _start;
   String? _accountId;
@@ -93,6 +94,9 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
     );
     _prizeAmount = TextEditingController(text: num(e?.prizeAmount));
     _dividends = TextEditingController(text: num(e?.dividends));
+    _stepUp = TextEditingController(
+      text: e?.stepUpPercent == null ? '' : '${e!.stepUpPercent}',
+    );
     _prized = e?.prizedMonth != null;
     _start =
         DateTime.tryParse(e?.startDate ?? e?.datePurchased ?? '') ??
@@ -117,6 +121,7 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
     _prizedMonth,
     _prizeAmount,
     _dividends,
+    _stepUp,
   ];
 
   void _refresh() {
@@ -193,6 +198,7 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
       prizedMonth: isChit && _prized ? _i(_prizedMonth) : null,
       prizeAmount: isChit && _prized ? _d(_prizeAmount) : null,
       dividends: isChit ? _d(_dividends) : null,
+      stepUpPercent: kind.id == 'sip' ? _d(_stepUp) : null,
       schemeCode: isMarket && _canLink ? _schemeCode : null,
     );
   }
@@ -385,6 +391,15 @@ class _InvestmentFormSheetState extends ConsumerState<InvestmentFormSheet> {
                         ? 'Monthly instalment'
                         : 'Monthly amount',
                     required: method != ValueMethod.market,
+                  ),
+                if (kind.id == 'sip')
+                  _numberField(
+                    _stepUp,
+                    'Yearly step-up (%)',
+                    required: false,
+                    helper:
+                        'Raises the SIP every 12 instalments, e.g. 10 makes '
+                        '₹5,000 become ₹5,500 in the second year.',
                   ),
                 if (_usesRate)
                   _numberField(

@@ -88,7 +88,8 @@ final commitmentsProvider = Provider.autoDispose<List<Commitment>>((ref) {
         detail: payments == null
             ? kind.label
             : '${kind.label} · ${k + 1} of $payments',
-        amount: amount,
+        // With any yearly step-up.
+        amount: inv.instalmentFor(k),
         isSavings: true,
         due: due,
         status: ids.contains(txId)
