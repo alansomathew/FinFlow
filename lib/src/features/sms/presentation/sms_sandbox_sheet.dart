@@ -108,6 +108,7 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
     final isIncome = parsed.type == 'credit';
     // The user's own categories too: make sure they're loaded first.
     await ref.read(customCategoryListProvider.notifier).refresh();
+    if (!mounted) return null;
     final options = TransactionCategory.all
         .where(
           (c) =>

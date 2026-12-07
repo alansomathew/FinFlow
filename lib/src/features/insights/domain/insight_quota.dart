@@ -27,10 +27,9 @@ class InsightQuota {
 
   int limit(bool pro) => pro ? proPerDay : freePerWeek;
 
-  int used(bool pro) =>
-      _prefs.getString(_keyPeriod) == _period(pro)
-          ? (_prefs.getInt(_keyCount) ?? 0)
-          : 0;
+  int used(bool pro) => _prefs.getString(_keyPeriod) == _period(pro)
+      ? (_prefs.getInt(_keyCount) ?? 0)
+      : 0;
 
   int remaining(bool pro) => (limit(pro) - used(pro)).clamp(0, limit(pro));
 
