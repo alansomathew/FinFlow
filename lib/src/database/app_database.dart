@@ -430,6 +430,20 @@ class AppDatabase extends _$AppDatabase {
         await any(monthlyIncome, '1 = 1');
   }
 
+  /// Data minimisation: the text of SMS already added or skipped is
+  /// cleared 30 days after the message arrived. The row stays, so the
+  /// message is never staged again. Returns how many were cleared.
+  Future<int> forgetOldSmsText(DateTime now) {
+    final cutoff = now.subtract(const Duration(days: 30));
+    return (update(smsInbox)..where(
+          (s) =>
+              (s.isParsed.equals(true) | s.isSkipped.equals(true)) &
+              s.date.isSmallerThanValue(cutoff) &
+              s.messageBody.equals('').not(),
+        ))
+        .write(const SmsInboxCompanion(messageBody: Value('')));
+  }
+
   /// Wipes every table, e.g. after a verified guest->cloud migration or a
   /// guest "start fresh" choice. Deletes children before parents so the
   /// accounts foreign key (ON DELETE RESTRICT) doesn't reject the parent

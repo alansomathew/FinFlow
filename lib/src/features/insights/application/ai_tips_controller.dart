@@ -87,22 +87,31 @@ final geminiTipsSourceProvider = Provider<GeminiTipsSource>(
   (ref) => GeminiTipsSource(),
 );
 
-/// The AI coach setting (on by default); off sends nothing to Gemini.
+/// The AI coach setting. Off until the person agrees to it (DPDP: consent
+/// must be a clear affirmative action), and never for anyone under 18
+/// (Gemini API terms). Turning it on records when consent was given.
 class AiTipsEnabledNotifier extends StateNotifier<bool> {
-  AiTipsEnabledNotifier() : super(true) {
+  AiTipsEnabledNotifier() : super(false) {
     SharedPreferences.getInstance().then((p) {
-      if (mounted) state = p.getBool(key) ?? true;
+      if (mounted) state = p.getBool(key) ?? false;
     });
   }
 
   static const key = 'ai_tips_enabled';
+  static const consentKey = 'ai_coach_consent_at';
 
   Future<void> set(bool on) async {
     state = on;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(key, on);
+    if (on) {
+      await prefs.setString(consentKey, DateTime.now().toIso8601String());
+    }
   }
 }
+
+/// The AI coach is for adults only.
+bool isAdultForAi(int? age) => age == null || age >= 18;
 
 final aiTipsEnabledProvider =
     StateNotifierProvider<AiTipsEnabledNotifier, bool>(
@@ -165,6 +174,8 @@ class AiTipsController extends StateNotifier<AiTipsState> {
   final Ref _ref;
   late final Future<void> _restored;
   static const _cacheKey = 'ai_coach_cache';
+  static const _adultsOnly =
+      'The AI money coach is only for people aged 18 and over.';
 
   /// Fingerprints already tried automatically this run (so a failure isn't
   /// retried on every rebuild).
@@ -209,6 +220,10 @@ class AiTipsController extends StateNotifier<AiTipsState> {
       state = state.copyWith(tooLittleData: true);
       return;
     }
+    if (!isAdultForAi(snapshot.age)) {
+      state = state.copyWith(message: _adultsOnly);
+      return;
+    }
     if (state.tooLittleData) state = state.copyWith(tooLittleData: false);
     final prompt = buildInsightPrompt(snapshot);
     final fp = promptFingerprint(prompt);
@@ -244,6 +259,14 @@ class AiTipsController extends StateNotifier<AiTipsState> {
       await quota.giveBack(pro);
       state = state.copyWith(
         tooLittleData: true,
+        remaining: quota.remaining(pro),
+      );
+      return;
+    }
+    if (!isAdultForAi(snapshot.age)) {
+      await quota.giveBack(pro);
+      state = state.copyWith(
+        message: _adultsOnly,
         remaining: quota.remaining(pro),
       );
       return;

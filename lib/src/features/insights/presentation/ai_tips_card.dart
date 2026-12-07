@@ -12,6 +12,7 @@ import '../../profile/data/profile_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../application/ai_tips_controller.dart';
 import '../domain/insight_prompt.dart';
+import 'ai_coach_consent_sheet.dart';
 import 'money_coach_screen.dart';
 
 /// Home's money coach. Analyses spending, merchants, loans, investments,
@@ -170,6 +171,15 @@ class _AiTipsCardState extends ConsumerState<AiTipsCard> {
                   ),
                 ),
               ],
+              if (!enabled)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => askToEnableAiCoach(context, ref),
+                    icon: const Icon(Icons.auto_awesome, size: 16),
+                    label: const Text('Get personal advice from the AI coach'),
+                  ),
+                ),
             ],
             if (state.message != null && enabled) ...[
               AppSizes.h4,

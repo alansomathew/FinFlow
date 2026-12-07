@@ -119,6 +119,11 @@ flutter:
 
   assets:
     - assets/logo/
+    # Legal pages: the same files GitHub Pages publishes (legal/).
+    - legal/privacy.md
+    - legal/terms.md
+    - legal/data.md
+    - legal/delete-account.md
 
   # To add assets to your application, add an assets section, like this:
   # assets:

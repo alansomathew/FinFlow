@@ -9,6 +9,8 @@ import '../../../database/database_provider.dart';
 import '../../../database/demo_data_seeder.dart';
 import '../../../database/migration_service.dart';
 import '../../../sync/cloud_sync.dart';
+import '../../legal/domain/legal_document.dart';
+import '../../legal/presentation/legal_screen.dart';
 import '../data/auth_repository.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -310,6 +312,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (mounted) context.go('/home');
   }
 
+  Widget _legalLink(String label, LegalDoc doc, AppColorExtension colors) {
+    return InkWell(
+      onTap: () => openLegal(context, doc),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: colors.primary,
+            fontSize: 11,
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -587,11 +606,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
 
                   const Spacer(),
-                  Center(
-                    child: Text(
-                      'By continuing, you agree to our Terms & Privacy Policy',
-                      style: TextStyle(color: colors.textMuted, fontSize: 11),
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'By continuing, you agree to our ',
+                        style: TextStyle(color: colors.textMuted, fontSize: 11),
+                      ),
+                      _legalLink('Terms of Use', LegalDoc.terms, colors),
+                      Text(
+                        ' and ',
+                        style: TextStyle(color: colors.textMuted, fontSize: 11),
+                      ),
+                      _legalLink('Privacy Policy', LegalDoc.privacy, colors),
+                    ],
                   ),
                   AppSizes.h16,
                 ],

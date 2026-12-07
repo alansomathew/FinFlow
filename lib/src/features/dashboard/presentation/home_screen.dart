@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
+import '../../../database/database_provider.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../accounts/presentation/accounts_list_screen.dart';
 import '../../accounts/data/accounts_repository.dart';
@@ -157,6 +158,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   /// fallen due, and reloads the screens when anything was posted.
   Future<void> _postDue() async {
     try {
+      // Reviewed SMS text is kept on the phone for 30 days at most.
+      unawaited(
+        ref.read(appDatabaseProvider).forgetOldSmsText(DateTime.now()),
+      );
       final posted = await ref.read(scheduledPostingProvider).postDue();
       if (posted == 0 || !mounted) return;
       await Future.wait([

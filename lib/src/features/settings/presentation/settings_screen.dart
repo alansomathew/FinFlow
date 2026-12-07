@@ -23,7 +23,10 @@ import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
 import '../../insights/application/ai_tips_controller.dart';
 import '../../insights/application/daily_reminders.dart';
+import '../../insights/presentation/ai_coach_consent_sheet.dart';
 import '../../investments/data/investments_repository.dart';
+import '../../legal/domain/legal_document.dart';
+import '../../legal/presentation/legal_screen.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../profile/data/profile_repository.dart';
@@ -80,8 +83,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   'investments, goals and your age band. Never your name, '
                   'account numbers, notes or SMS.',
               value: ref.watch(aiTipsEnabledProvider),
-              onChanged: (on) =>
-                  ref.read(aiTipsEnabledProvider.notifier).set(on),
+              onChanged: (on) => on
+                  ? askToEnableAiCoach(context, ref)
+                  : ref.read(aiTipsEnabledProvider.notifier).set(false),
             ),
 
             _section('Money'),
@@ -109,6 +113,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: user == null ? null : () => _confirmClearAllData(user),
             ),
             if (showProToggle) _proToggle(l10n, colors),
+
+            _section('Legal and privacy'),
+            for (final doc in [
+              LegalDoc.privacy,
+              LegalDoc.terms,
+              LegalDoc.data,
+            ])
+              _tile(
+                icon: switch (doc) {
+                  LegalDoc.privacy => Icons.privacy_tip_outlined,
+                  LegalDoc.terms => Icons.gavel_rounded,
+                  _ => Icons.storage_rounded,
+                },
+                title: doc.title,
+                onTap: () => openLegal(context, doc),
+              ),
 
             _section('Account'),
             _tile(
