@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_ai/firebase_ai.dart';
@@ -25,27 +26,59 @@ import '../domain/insight_prompt.dart';
 import '../domain/insight_quota.dart';
 import '../presentation/health_score_card.dart';
 
-/// Gemini model for the money coach: fast and cheap, no billing needed on
-/// the Gemini Developer API. Change here when Google retires it.
-const insightModel = 'gemini-3.5-flash-lite';
+/// Gemini models for the money coach, newest first. All work on the
+/// Gemini Developer API without billing. When one isn't available (retired,
+/// not enabled for the project, over its quota) the next is tried. Update
+/// this list when Google releases new models; step 7.2 moves it to Remote
+/// Config so it changes without an app update.
+const insightModels = [
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+];
 
 /// Asks Gemini (through Firebase AI Logic, checked by App Check) for the
 /// analysis of a prompt. Returns the raw reply (JSON).
 class GeminiTipsSource {
+  GeminiTipsSource({this.models = insightModels});
+
+  final List<String> models;
+
+  /// The model that answered last (shown nowhere; useful in logs).
+  String? lastModel;
+
   Future<String?> generate(String prompt) async {
-    final model = FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance)
+    Object? lastError;
+    for (final name in models) {
+      try {
+        final reply = await _ask(name, prompt);
+        lastModel = name;
+        return reply;
+      } on TimeoutException {
+        rethrow; // a slow network: another model won't help
+      } catch (e) {
+        lastError = e;
+        debugPrint('AI coach: $name unavailable ($e); trying the next model');
+      }
+    }
+    throw lastError ?? StateError('No Gemini model configured');
+  }
+
+  Future<String?> _ask(String model, String prompt) async {
+    final gemini = FirebaseAI.googleAI(appCheck: FirebaseAppCheck.instance)
         .generativeModel(
-          model: insightModel,
+          model: model,
           systemInstruction: Content.system(insightSystemInstruction),
           generationConfig: GenerationConfig(
-            maxOutputTokens: 2048,
+            // Newer models think before answering; thinking counts here.
+            maxOutputTokens: 8192,
             temperature: 0.5,
             responseMimeType: 'application/json',
           ),
         );
-    final response = await model
+    final response = await gemini
         .generateContent([Content.text(prompt)])
-        .timeout(const Duration(seconds: 40));
+        .timeout(const Duration(seconds: 60));
     return response.text;
   }
 }
@@ -333,23 +366,28 @@ class AiTipsController extends StateNotifier<AiTipsState> {
         if (b.monthYear == month) b.category: b.limitAmount,
     };
     final categoryNames = {...thisMonthByCat.keys, ...earlierByCat.keys};
-    final categories = [
-      for (final name in categoryNames)
-        CategoryLine(
-          name: name,
-          thisMonth: thisMonthByCat[name] ?? 0,
-          monthlyAverage: (earlierByCat[name] ?? 0) / monthsOfHistory,
-          budget: budgetFor[name],
-        ),
-    ]..sort(
-        (a, b) => (b.thisMonth + b.monthlyAverage).compareTo(
-          a.thisMonth + a.monthlyAverage,
-        ),
-      );
+    final categories =
+        [
+          for (final name in categoryNames)
+            CategoryLine(
+              name: name,
+              thisMonth: thisMonthByCat[name] ?? 0,
+              monthlyAverage: (earlierByCat[name] ?? 0) / monthsOfHistory,
+              budget: budgetFor[name],
+            ),
+        ]..sort(
+          (a, b) => (b.thisMonth + b.monthlyAverage).compareTo(
+            a.thisMonth + a.monthlyAverage,
+          ),
+        );
 
     // Merchants and payees of the last 90 days.
     final since = now.subtract(const Duration(days: 90));
-    final byMerchant = <String, ({String name, Map<String, int> cats, int count, double total})>{};
+    final byMerchant =
+        <
+          String,
+          ({String name, Map<String, int> cats, int count, double total})
+        >{};
     for (final t in txs) {
       if (t.date.isBefore(since) ||
           !(t.bucket == BudgetBucket.needs || t.bucket == BudgetBucket.wants)) {
@@ -372,10 +410,11 @@ class AiTipsController extends StateNotifier<AiTipsState> {
       for (final m in byMerchant.values)
         MerchantLine(
           name: m.name,
-          category: (m.cats.entries.toList()
-                ..sort((a, b) => b.value.compareTo(a.value)))
-              .first
-              .key,
+          category:
+              (m.cats.entries.toList()
+                    ..sort((a, b) => b.value.compareTo(a.value)))
+                  .first
+                  .key,
           count: m.count,
           total: m.total,
         ),
@@ -432,8 +471,7 @@ class AiTipsController extends StateNotifier<AiTipsState> {
       categories: categories.take(10).toList(),
       overBudget: [
         for (final b in budgets)
-          if (b.monthYear == month && b.spentAmount > b.limitAmount)
-            b.category,
+          if (b.monthYear == month && b.spentAmount > b.limitAmount) b.category,
       ],
       merchants: merchants.take(10).toList(),
       loans: loanLines,

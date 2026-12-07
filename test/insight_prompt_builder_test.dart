@@ -37,7 +37,12 @@ MoneySnapshot _snapshot({
   ],
   overBudget: const ['Dining Out'],
   merchants: const [
-    MerchantLine(name: 'Swiggy', category: 'Dining Out', count: 14, total: 8240),
+    MerchantLine(
+      name: 'Swiggy',
+      category: 'Dining Out',
+      count: 14,
+      total: 8240,
+    ),
   ],
   loans: loans,
   investments: const [

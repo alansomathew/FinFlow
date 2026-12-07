@@ -403,7 +403,10 @@ String cleanMerchant(String raw) {
   var s = raw
       .replaceAll(RegExp(r'\S+@\S+'), ' ')
       .replaceAll(RegExp(r'\d{4,}'), ' ')
-      .replaceAll(RegExp(r'\b(?:a/?c|acct|ref|upi|txn)\b[:.\s]*', caseSensitive: false), ' ')
+      .replaceAll(
+        RegExp(r'\b(?:a/?c|acct|ref|upi|txn)\b[:.\s]*', caseSensitive: false),
+        ' ',
+      )
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   if (s.length > 30) s = s.substring(0, 30).trim();
@@ -483,7 +486,9 @@ String buildInsightPrompt(MoneySnapshot s, [MoneyFacts? facts]) {
   }
 
   if (s.categories.isNotEmpty) {
-    b.writeln('\nSpending by category (this month; average of earlier months):');
+    b.writeln(
+      '\nSpending by category (this month; average of earlier months):',
+    );
     for (final c in s.categories) {
       b.writeln(
         '- ${c.name}: ${_r(c.thisMonth)}'
@@ -541,7 +546,9 @@ String buildInsightPrompt(MoneySnapshot s, [MoneyFacts? facts]) {
 
   b.writeln('\nWorked out by FinFlow:');
   if (f.averageSpent != null) {
-    b.writeln('- Usual spending on needs and wants: ${_r(f.averageSpent!)} a month.');
+    b.writeln(
+      '- Usual spending on needs and wants: ${_r(f.averageSpent!)} a month.',
+    );
   }
   if (f.savingsRate != null) {
     b.writeln('- Share of income not spent: ${_pct(f.savingsRate!)}.');

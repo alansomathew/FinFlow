@@ -64,9 +64,9 @@ class _AiTipsCardState extends ConsumerState<AiTipsCard> {
     });
   }
 
-  void _openFull() => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => const MoneyCoachScreen()),
-  );
+  void _openFull() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => const MoneyCoachScreen()));
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +90,9 @@ class _AiTipsCardState extends ConsumerState<AiTipsCard> {
             Row(
               children: [
                 Icon(
-                  advice != null ? Icons.auto_awesome : Icons.psychology_rounded,
+                  advice != null
+                      ? Icons.auto_awesome
+                      : Icons.psychology_rounded,
                   color: AppColors.primaryLight,
                   size: 22,
                 ),
@@ -162,7 +164,10 @@ class _AiTipsCardState extends ConsumerState<AiTipsCard> {
                 const Text(
                   'Add your salary, a few expenses, loans or goals and the '
                   'coach will analyse them for you.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ],

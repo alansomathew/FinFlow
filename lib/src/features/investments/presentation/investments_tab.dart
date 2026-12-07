@@ -400,7 +400,9 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
           '· avg ${_formatCurrency(inv.purchasePrice)} '
           '· now ${_formatCurrency(inv.currentPrice)}',
         );
-        if (kind.monthlyDeposit) details.addAll(_sipLines(inv, v.invested, v.current));
+        if (kind.monthlyDeposit) {
+          details.addAll(_sipLines(inv, v.invested, v.current));
+        }
       case ValueMethod.chit:
         final total = inv.tenureMonths ?? 0;
         if (total > 0) progress = v.monthsDone / total;
