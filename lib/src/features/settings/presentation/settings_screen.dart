@@ -115,11 +115,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             if (showProToggle) _proToggle(l10n, colors),
 
             _section('Legal and privacy'),
-            for (final doc in [
-              LegalDoc.privacy,
-              LegalDoc.terms,
-              LegalDoc.data,
-            ])
+            for (final doc in [LegalDoc.privacy, LegalDoc.terms, LegalDoc.data])
               _tile(
                 icon: switch (doc) {
                   LegalDoc.privacy => Icons.privacy_tip_outlined,

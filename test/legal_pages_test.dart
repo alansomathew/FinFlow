@@ -7,7 +7,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('parseLegalMarkdown', () {
-    const source = '---\n'
+    const source =
+        '---\n'
         'title: Test\n'
         '---\n'
         '\n'

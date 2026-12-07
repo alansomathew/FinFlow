@@ -159,9 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Future<void> _postDue() async {
     try {
       // Reviewed SMS text is kept on the phone for 30 days at most.
-      unawaited(
-        ref.read(appDatabaseProvider).forgetOldSmsText(DateTime.now()),
-      );
+      unawaited(ref.read(appDatabaseProvider).forgetOldSmsText(DateTime.now()));
       final posted = await ref.read(scheduledPostingProvider).postDue();
       if (posted == 0 || !mounted) return;
       await Future.wait([

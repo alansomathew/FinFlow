@@ -16,7 +16,9 @@ Future<bool> askToEnableAiCoach(BuildContext context, WidgetRef ref) async {
   if (!isAdultForAi(age)) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('The AI money coach is only for people aged 18 and over.'),
+        content: Text(
+          'The AI money coach is only for people aged 18 and over.',
+        ),
       ),
     );
     return false;
@@ -38,7 +40,11 @@ class _ConsentSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final body = TextStyle(color: colors.textPrimary, fontSize: 13, height: 1.4);
+    final body = TextStyle(
+      color: colors.textPrimary,
+      fontSize: 13,
+      height: 1.4,
+    );
     Widget point(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(

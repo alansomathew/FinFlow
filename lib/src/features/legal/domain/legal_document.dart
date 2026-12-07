@@ -123,7 +123,10 @@ List<LegalBlock> parseLegalMarkdown(String source) {
         parseInline(line.substring(4)),
       );
     } else if (line.startsWith('## ')) {
-      block = LegalBlock(LegalBlockKind.heading, parseInline(line.substring(3)));
+      block = LegalBlock(
+        LegalBlockKind.heading,
+        parseInline(line.substring(3)),
+      );
     } else if (line.startsWith('# ')) {
       block = LegalBlock(LegalBlockKind.title, parseInline(line.substring(2)));
     } else if (_bullet.hasMatch(line)) {
