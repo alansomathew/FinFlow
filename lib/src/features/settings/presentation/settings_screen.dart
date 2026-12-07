@@ -19,6 +19,7 @@ import '../../budget/data/budget_repository.dart';
 import '../../budget/data/custom_categories_repository.dart';
 import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
+import '../../insights/application/ai_tips_controller.dart';
 import '../../insights/application/daily_reminders.dart';
 import '../../investments/data/investments_repository.dart';
 import '../../transactions/data/transaction_repository.dart';
@@ -67,6 +68,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
             _section('Notifications'),
             ..._notificationTiles(colors),
+
+            _section('AI tips'),
+            _switch(
+              icon: Icons.auto_awesome,
+              title: 'Tips from FinFlow AI (Gemini)',
+              subtitle:
+                  'Sends only rounded monthly totals, your age band, family '
+                  'size and goal. Never transactions, names, accounts or SMS.',
+              value: ref.watch(aiTipsEnabledProvider),
+              onChanged: (on) =>
+                  ref.read(aiTipsEnabledProvider.notifier).set(on),
+            ),
 
             _section('Money'),
             _tile(

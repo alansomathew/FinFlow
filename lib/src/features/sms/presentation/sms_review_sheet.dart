@@ -14,6 +14,7 @@ import '../../transactions/presentation/transfer_accounts_dialog.dart';
 import '../data/sms_device_service.dart';
 import '../data/sms_repository.dart';
 import '../domain/sms_duplicate_detector.dart';
+import '../../budget/data/custom_categories_repository.dart';
 
 /// Confidence threshold above which a parse is shown in green rather than
 /// amber -- purely a visual signal now. Every parsed SMS still requires an
@@ -155,11 +156,15 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
     AccountModel? bestGuessAccount,
   ) async {
     final isIncome = parsed.type == 'credit';
-    final options = TransactionCategory.presets
+    // The user's own categories too: make sure they're loaded first.
+    await ref.read(customCategoryListProvider.notifier).refresh();
+    final options = TransactionCategory.all
         .where(
-          (c) => isIncome
-              ? c.bucket == BudgetBucket.income
-              : c.bucket != BudgetBucket.income,
+          (c) =>
+              c.bucket != BudgetBucket.transfer &&
+              (isIncome
+                  ? c.bucket == BudgetBucket.income
+                  : c.bucket != BudgetBucket.income),
         )
         .toList();
     TransactionCategory selectedCategory = options.contains(defaultCategory)

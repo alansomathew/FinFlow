@@ -71,7 +71,7 @@ class SalarySplitCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Salary split this month',
+                    'Needs, wants and savings',
                     style: TextStyle(
                       color: colors.textPrimary,
                       fontWeight: FontWeight.bold,
@@ -88,9 +88,10 @@ class SalarySplitCard extends ConsumerWidget {
               ],
             ),
             Text(
-              p.incomeSource == IncomeSource.planner
-                  ? 'From your salary planner'
-                  : 'Typical income of the last three months',
+              '${p.incomeSource == IncomeSource.planner ? 'Your salary' : 'Your typical income'}'
+              ' shared out 50/30/20 (adjusted for bills and SIPs), and what '
+              'you have used of each so far. Your daily limit comes from '
+              'needs and wants.',
               style: TextStyle(color: colors.textSecondary, fontSize: 11),
             ),
             AppSizes.h12,

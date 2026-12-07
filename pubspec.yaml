@@ -55,6 +55,8 @@ dependencies:
   firebase_core: ^3.6.0
   # Same Firebase release as firebase_core 3.15.x (step 5.4).
   firebase_app_check: ^0.3.2+10
+  # Gemini through Firebase AI Logic (step 6.3), same release as core 3.15.
+  firebase_ai: ^2.3.0
   firebase_crashlytics: ^4.3.10
   firebase_performance: ^0.10.1+10
   firebase_auth: ^5.3.1

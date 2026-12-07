@@ -15,6 +15,7 @@ import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
 import '../../goals/presentation/goals_list_screen.dart';
 import '../../insights/domain/simple_tips.dart';
+import '../../insights/presentation/ai_tips_card.dart';
 import '../../insights/presentation/daily_budget_chip.dart';
 import '../../insights/presentation/health_score_card.dart';
 import '../../investments/data/investments_repository.dart';
@@ -425,37 +426,8 @@ class DashboardTab extends ConsumerWidget {
                     formatMoney: _formatINR,
                   );
 
-                  return Container(
-                    padding: const EdgeInsets.all(AppSizes.md),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-                      border: Border.all(
-                        color: AppColors.primary.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.psychology_rounded,
-                          color: AppColors.primaryLight,
-                          size: 28,
-                        ),
-                        AppSizes.w12,
-                        Expanded(
-                          child: Text(
-                            tip,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 13,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
+                  // The built-in tip, plus AI tips on request.
+                  return AiTipsCard(templateTip: tip);
                 },
                 loading: () => Container(),
                 error: (_, _) => Container(),

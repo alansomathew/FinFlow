@@ -4,9 +4,11 @@ import 'package:intl/intl.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../../utils/month_key.dart';
+import '../../insights/application/daily_budget_controller.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/budget_repository.dart';
 import 'commitments_card.dart';
+import 'move_money_sheet.dart';
 import 'new_category_sheet.dart';
 import 'salary_budget_planner_sheet.dart';
 import 'salary_split_card.dart';
@@ -34,236 +36,6 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
     if (ratio >= 1.0) return colors.error;
     if (ratio >= 0.8) return colors.warning;
     return colors.success;
-  }
-
-  // Envelope Transfer Dialog
-  void _showTransferDialog(BuildContext context, List<BudgetModel> budgets) {
-    if (budgets.length < 2) return;
-    final colors = context.colors;
-
-    BudgetModel source = budgets.first;
-    BudgetModel destination = budgets[1];
-    final amountController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setStateDialog) {
-            final crossBucket =
-                TransactionCategory.getByName(source.category).bucket !=
-                TransactionCategory.getByName(destination.category).bucket;
-
-            return AlertDialog(
-              backgroundColor: colors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-              ),
-              title: const Text(
-                'Envelope Transfer',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Move money from one budget envelope to another.',
-                    style: TextStyle(color: colors.textSecondary, fontSize: 12),
-                  ),
-                  AppSizes.h12,
-
-                  // Source Dropdown
-                  DropdownButtonFormField<BudgetModel>(
-                    initialValue: source,
-                    dropdownColor: colors.surface,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      labelText: 'From (Source Envelope)',
-                      labelStyle: TextStyle(color: colors.textSecondary),
-                    ),
-                    items: budgets.map((b) {
-                      return DropdownMenuItem<BudgetModel>(
-                        value: b,
-                        child: Text(
-                          '${b.category} (Limit: ₹${b.limitAmount.toStringAsFixed(0)})',
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setStateDialog(() {
-                          source = val;
-                          if (destination.category == source.category) {
-                            destination = budgets.firstWhere(
-                              (b) => b.category != source.category,
-                              orElse: () => destination,
-                            );
-                          }
-                        });
-                      }
-                    },
-                  ),
-                  AppSizes.h12,
-
-                  // Destination Dropdown
-                  DropdownButtonFormField<BudgetModel>(
-                    key: ValueKey(destination),
-                    initialValue: destination,
-                    dropdownColor: colors.surface,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      labelText: 'To (Destination Envelope)',
-                      labelStyle: TextStyle(color: colors.textSecondary),
-                    ),
-                    items: budgets
-                        .where((b) => b.category != source.category)
-                        .map((b) {
-                          return DropdownMenuItem<BudgetModel>(
-                            value: b,
-                            child: Text(b.category),
-                          );
-                        })
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setStateDialog(() {
-                          destination = val;
-                        });
-                      }
-                    },
-                  ),
-                  AppSizes.h12,
-
-                  // Amount
-                  TextField(
-                    controller: amountController,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      labelText: 'Transfer Amount',
-                      labelStyle: TextStyle(color: colors.textSecondary),
-                      fillColor: colors.cardBg,
-                      filled: true,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppSizes.radiusSm),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-
-                  if (crossBucket) ...[
-                    AppSizes.h12,
-                    Container(
-                      padding: const EdgeInsets.all(AppSizes.sm),
-                      decoration: BoxDecoration(
-                        color: colors.warning.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(AppSizes.radiusSm),
-                        border: Border.all(
-                          color: colors.warning.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.warning_amber_rounded,
-                            color: colors.warning,
-                            size: 18,
-                          ),
-                          AppSizes.w8,
-                          Expanded(
-                            child: Text(
-                              'Cross-bucket transfer: moving money from '
-                              '${TransactionCategory.getByName(source.category).bucket.displayName} '
-                              'into ${TransactionCategory.getByName(destination.category).bucket.displayName} '
-                              'shifts your 50/30/20 split.',
-                              style: TextStyle(
-                                color: colors.warning,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(color: colors.textSecondary),
-                  ),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    final transferAmount =
-                        double.tryParse(amountController.text) ?? 0.0;
-                    if (transferAmount <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Enter a valid amount')),
-                      );
-                      return;
-                    }
-                    if (source.limitAmount < transferAmount) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Insufficient funds in source envelope',
-                          ),
-                        ),
-                      );
-                      return;
-                    }
-
-                    // Process envelopes limit modification
-                    final notifier = ref.read(budgetListProvider.notifier);
-                    await notifier.setLimit(
-                      source.category,
-                      source.limitAmount - transferAmount,
-                      source.monthYear,
-                      rolloverEnabled: source.rolloverEnabled,
-                      carriedIn: source.carriedIn,
-                    );
-                    await notifier.setLimit(
-                      destination.category,
-                      destination.limitAmount + transferAmount,
-                      destination.monthYear,
-                      rolloverEnabled: destination.rolloverEnabled,
-                      carriedIn: destination.carriedIn,
-                    );
-
-                    if (context.mounted) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Transferred ${_formatCurrency(transferAmount)} from ${source.category} to ${destination.category}',
-                          ),
-                          backgroundColor: colors.success,
-                        ),
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.primary,
-                  ),
-                  child: const Text(
-                    'Transfer',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   void _showSalaryPlannerSheet(BuildContext context) {
@@ -480,9 +252,9 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
             TextButton(
               onPressed: () async {
                 Navigator.pop(context);
-                await ref
-                    .read(budgetListProvider.notifier)
-                    .remove(budget.category, budget.monthYear);
+                // Asks where its unspent money goes, so it never just
+                // disappears from the budget.
+                await confirmRemoveBudget(this.context, ref, budget);
               },
               child: Text('Delete', style: TextStyle(color: colors.error)),
             ),
@@ -699,78 +471,6 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
       backgroundColor: colors.background,
       body: budgetsAsync.when(
         data: (budgets) {
-          if (budgets.isEmpty) {
-            // Empty state leads with the salary planner (enter income, get
-            // a suggested 50/30/20 split to allocate against) rather than
-            // the bare per-category dialog -- a much better starting point
-            // than picking categories one at a time with no sense yet of
-            // how much should go to each.
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSizes.lg),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SalarySplitCard(),
-                    const CommitmentsCard(),
-                    Icon(
-                      Icons.calculate_outlined,
-                      color: colors.textSecondary,
-                      size: 40,
-                    ),
-                    AppSizes.h12,
-                    Text(
-                      income == null
-                          ? 'No budgets defined yet.'
-                          : 'Monthly income ${_formatCurrency(income)} saved.',
-                      style: TextStyle(color: colors.textSecondary),
-                    ),
-                    AppSizes.h4,
-                    Text(
-                      income == null
-                          ? 'Enter your monthly salary to get a suggested '
-                                '50/30/20 split, then allocate it across '
-                                'categories.'
-                          : 'Next, open the planner and give each Needs, '
-                                'Wants and Savings category a limit. Your '
-                                'income alone is not a budget yet.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.textMuted, fontSize: 12),
-                    ),
-                    AppSizes.h16,
-                    ElevatedButton.icon(
-                      onPressed: () => _showSalaryPlannerSheet(context),
-                      icon: const Icon(
-                        Icons.calculate_outlined,
-                        color: Colors.white,
-                      ),
-                      label: Text(
-                        income == null
-                            ? 'Plan with My Salary'
-                            : 'Split My Income',
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.primary,
-                      ),
-                    ),
-                    AppSizes.h8,
-                    TextButton(
-                      onPressed: () => _showAddBudgetDialog(context, budgets),
-                      child: Text(
-                        'Or add a single category budget',
-                        style: TextStyle(
-                          color: colors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
           double limitOf(BudgetBucket bucket) => budgets
               .where(
                 (b) =>
@@ -812,41 +512,8 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
                 // RD / SIP / chit instalments and EMIs, paid or still due.
                 const CommitmentsCard(),
 
-                // Envelope limits by group.
-                Card(
-                  color: colors.cardBg,
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSizes.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Envelopes by group',
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        AppSizes.h12,
-                        for (final bucket in buckets) ...[
-                          _buildBucketAllocationRow(
-                            totalLimit > 0
-                                ? '${bucket.displayName} · '
-                                      '${(limitOf(bucket) / totalLimit * 100).round()}% of budget'
-                                : bucket.displayName,
-                            spentOf(bucket),
-                            limitOf(bucket),
-                            bucket.color,
-                            isTarget: bucket == BudgetBucket.savings,
-                          ),
-                          if (bucket != buckets.last) AppSizes.h12,
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
+                // No category budgets yet: they're optional.
+                if (budgets.isEmpty) _noBudgetsHint(budgets),
 
                 // Category envelopes, grouped under Needs / Wants / Savings.
                 for (final bucket in buckets)
@@ -880,8 +547,147 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
   }
 
   /// Month at a glance: spent of budget, what's left and per day.
-  Widget _summaryCard(double limit, double spent, double? income) {
+  /// Shown when no category has a budget yet: they're optional, the
+  /// daily limit already works from the salary.
+  Widget _noBudgetsHint(List<BudgetModel> budgets) {
     final colors = context.colors;
+    return Card(
+      color: colors.cardBg,
+      margin: const EdgeInsets.only(top: AppSizes.sm),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSizes.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'No category budgets yet',
+              style: TextStyle(
+                color: colors.textPrimary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            AppSizes.h4,
+            Text(
+              'You don\'t need one for every category. Your daily limit '
+              'already comes from your salary\'s needs and wants. Add '
+              'budgets only for the categories you want to keep an eye on, '
+              'like Dining Out or Shopping.',
+              style: TextStyle(color: colors.textSecondary, fontSize: 12),
+            ),
+            AppSizes.h12,
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () => _showAddBudgetDialog(context, budgets),
+                  child: const Text('Add a category budget'),
+                ),
+                TextButton(
+                  onPressed: () => _showSalaryPlannerSheet(context),
+                  child: const Text('Plan with my salary'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Income not yet given to a category, with Assign; or how far the
+  /// categories go past the income; or a nudge to set the income.
+  Widget _unallocatedRow(double limit, double? income) {
+    final colors = context.colors;
+    final free = income == null ? null : income - limit;
+    final over = free != null && free < 0;
+    final (
+      String text,
+      Color tint,
+      String action,
+      VoidCallback onTap,
+    ) = switch (free) {
+      null => (
+        'Set your monthly income to see what\'s left to assign',
+        colors.textSecondary,
+        'Set income',
+        () => _showSalaryPlannerSheet(context),
+      ),
+      _ when over => (
+        'Categories are ${_formatCurrency(-free)} over your income',
+        colors.error,
+        'Fix',
+        () {
+          // Give back from the category with the most left unspent.
+          final budgets = [...?ref.read(budgetListProvider).valueOrNull]
+            ..sort(
+              (a, b) => (b.limitAmount - b.spentAmount).compareTo(
+                a.limitAmount - a.spentAmount,
+              ),
+            );
+          showMoveMoney(
+            context,
+            from: budgets.isEmpty ? unallocated : budgets.first.category,
+            to: unallocated,
+          );
+        },
+      ),
+      _ => (
+        free == 0
+            ? 'All of your income is assigned'
+            : '${_formatCurrency(free)} unallocated',
+        free == 0 ? colors.success : colors.textPrimary,
+        'Assign',
+        () => showMoveMoney(context),
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            over ? Icons.warning_amber_rounded : Icons.savings_outlined,
+            size: 18,
+            color: tint,
+          ),
+          AppSizes.w8,
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: tint,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          if (free != 0) TextButton(onPressed: onTap, child: Text(action)),
+        ],
+      ),
+    );
+  }
+
+  /// The month at a glance, always shown. With a salary (or a typical
+  /// income) it's measured against that: everything spent and saved this
+  /// month, and what's left. The daily limit comes from the salary's needs
+  /// and wants, not from how many categories have budgets. Without an
+  /// income it falls back to the category budgets.
+  Widget _summaryCard(
+    double envelopeLimit,
+    double envelopeSpent,
+    double? income,
+  ) {
+    final colors = context.colors;
+    final split = ref.watch(salarySplitProvider).valueOrNull;
+    final daily = ref.watch(dailyBudgetStatusProvider).valueOrNull?.budget;
+    final fromSalary = split != null;
+    final limit = fromSalary ? split.plan.income : envelopeLimit;
+    final spent = fromSalary
+        ? split.needs + split.wants + split.savings
+        : envelopeSpent;
     final left = limit - spent;
     final ratio = limit > 0 ? spent / limit : 0.0;
     final days = _daysLeft();
@@ -948,7 +754,11 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
           AppSizes.h12,
           Row(
             children: [
-              stat('Budget', _formatCurrency(limit), colors.textPrimary),
+              stat(
+                fromSalary ? 'Income' : 'Budget',
+                _formatCurrency(limit),
+                colors.textPrimary,
+              ),
               stat('Spent', _formatCurrency(spent), colors.textPrimary),
               stat(
                 'Left',
@@ -972,16 +782,22 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
           AppSizes.h8,
           Text(
             [
-              if (!over && perDay > 0)
+              if (daily != null)
+                'You can spend ${_formatCurrency(daily.todayLimit)} today '
+                    'on needs and wants'
+              else if (!over && perDay > 0)
                 'About ${_formatCurrency(perDay)} a day to stay on budget',
-              if (over) 'You have spent more than this month\'s budget',
-              if (income != null)
-                limit <= income
-                    ? '${_formatCurrency(income - limit)} of income not allocated'
-                    : 'Budget is ${_formatCurrency(limit - income)} over income',
+              if (over)
+                fromSalary
+                    ? 'You have spent more than this month\'s income'
+                    : 'You have spent more than this month\'s budget',
+              if (fromSalary && split.savings > 0)
+                '${_formatCurrency(split.savings)} of it saved',
             ].join(' · '),
             style: TextStyle(color: colors.textSecondary, fontSize: 11),
           ),
+          AppSizes.h12,
+          _unallocatedRow(envelopeLimit, income ?? split?.plan.income),
         ],
       ),
     );
@@ -1032,8 +848,8 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
         AppSizes.w8,
         action(
           Icons.compare_arrows_rounded,
-          'Transfer',
-          () => _showTransferDialog(context, budgets),
+          'Move money',
+          () => showMoveMoney(context),
         ),
         AppSizes.w8,
         action(
@@ -1199,51 +1015,6 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildBucketAllocationRow(
-    String title,
-    double spent,
-    double limit,
-    Color color, {
-    bool isTarget = false,
-  }) {
-    final colors = context.colors;
-    final ratio = limit > 0 ? (spent / limit) : 0.0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              title,
-              style: TextStyle(color: colors.textSecondary, fontSize: 11),
-            ),
-            Text(
-              '${_formatCurrency(spent)} / ${_formatCurrency(limit)}',
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-        AppSizes.h4,
-        ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(
-            value: ratio.clamp(0.0, 1.0),
-            backgroundColor: colors.border,
-            valueColor: AlwaysStoppedAnimation<Color>(
-              ratio > 1 && !isTarget ? colors.error : color,
-            ),
-            minHeight: 6,
-          ),
-        ),
-      ],
     );
   }
 }

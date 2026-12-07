@@ -8,6 +8,7 @@ import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/budget_repository.dart';
 import '../data/custom_categories_repository.dart';
+import 'move_money_sheet.dart';
 import 'new_category_sheet.dart';
 
 final _money = NumberFormat.currency(
@@ -205,7 +206,10 @@ class _CategoryTile extends ConsumerWidget {
     if (result == null) return;
     final notifier = ref.read(budgetListProvider.notifier);
     if (result < 0) {
-      if (b != null) await notifier.remove(b.category, b.monthYear);
+      // Where its unspent money goes is asked, not lost.
+      if (b != null && context.mounted) {
+        await confirmRemoveBudget(context, ref, b);
+      }
       return;
     }
     if (result == 0) return;
