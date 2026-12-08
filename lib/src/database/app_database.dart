@@ -65,7 +65,7 @@ class AppDatabase extends _$AppDatabase {
   static AppDatabase get instance => _instance ??= AppDatabase();
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -184,6 +184,10 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 15 && from < 23) {
         await m.addColumn(investments, investments.schemeCode);
       }
+      // From below 15 the v15 rebuild already created this column.
+      if (from >= 15 && from < 24) {
+        await m.addColumn(investments, investments.stepUpPercent);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
@@ -299,6 +303,7 @@ class AppDatabase extends _$AppDatabase {
           investments.prizeAmount,
           investments.dividends,
           investments.schemeCode,
+          investments.stepUpPercent,
         ],
       ),
     );
@@ -423,6 +428,20 @@ class AppDatabase extends _$AppDatabase {
         await any(investments) ||
         await any(customCategories) ||
         await any(monthlyIncome, '1 = 1');
+  }
+
+  /// Data minimisation: the text of SMS already added or skipped is
+  /// cleared 30 days after the message arrived. The row stays, so the
+  /// message is never staged again. Returns how many were cleared.
+  Future<int> forgetOldSmsText(DateTime now) {
+    final cutoff = now.subtract(const Duration(days: 30));
+    return (update(smsInbox)..where(
+          (s) =>
+              (s.isParsed.equals(true) | s.isSkipped.equals(true)) &
+              s.date.isSmallerThanValue(cutoff) &
+              s.messageBody.equals('').not(),
+        ))
+        .write(const SmsInboxCompanion(messageBody: Value('')));
   }
 
   /// Wipes every table, e.g. after a verified guest->cloud migration or a

@@ -208,7 +208,8 @@ class MonthlyPlanRepository {
         if (monthStart.isBefore(first)) continue;
         if (payments > 0 && !monthStart.isBefore(end)) continue;
       }
-      total += amount;
+      // This month's instalment, with any yearly step-up.
+      total += inv.instalmentFor(inv.instalmentIndexOn(monthStart) ?? 0);
     }
     return total;
   }

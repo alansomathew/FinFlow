@@ -10,6 +10,8 @@ import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../domain/investment_kinds.dart';
 import '../domain/investment_value.dart';
+import '../domain/sip.dart';
+import 'amfi_nav_source.dart';
 
 class InvestmentModel {
   final String id;
@@ -43,6 +45,9 @@ class InvestmentModel {
   /// AMFI scheme code: the price follows the daily NAV while set.
   final String? schemeCode;
 
+  /// SIP step-up: % added to the instalment every 12 instalments.
+  final double? stepUpPercent;
+
   InvestmentModel({
     required this.id,
     required this.type,
@@ -63,7 +68,21 @@ class InvestmentModel {
     this.prizeAmount,
     this.dividends,
     this.schemeCode,
+    this.stepUpPercent,
   });
+
+  /// Instalment [k] (0 = the first), with any yearly step-up.
+  double instalmentFor(int k) =>
+      steppedInstalment(monthlyAmount ?? 0, stepUpPercent, k);
+
+  /// The instalment of the month containing [day], counted from the start
+  /// month; null before the start.
+  int? instalmentIndexOn(DateTime day) {
+    final start = DateTime.tryParse(startDate ?? '');
+    if (start == null) return null;
+    final k = (day.year - start.year) * 12 + day.month - start.month;
+    return k < 0 ? null : k;
+  }
 
   /// The same holding priced at [nav] (from AMFI).
   InvestmentModel withPrice(double nav) =>
@@ -112,6 +131,7 @@ class InvestmentModel {
       'prize_amount': prizeAmount,
       'dividends': dividends,
       'scheme_code': schemeCode,
+      'step_up_percent': stepUpPercent,
     };
   }
 
@@ -138,6 +158,7 @@ class InvestmentModel {
       prizeAmount: _num(map['prize_amount']),
       dividends: _num(map['dividends']),
       schemeCode: map['scheme_code'] as String?,
+      stepUpPercent: _num(map['step_up_percent']),
     );
   }
 
@@ -162,6 +183,7 @@ class InvestmentModel {
       prizeAmount: row.prizeAmount,
       dividends: row.dividends,
       schemeCode: row.schemeCode,
+      stepUpPercent: row.stepUpPercent,
     );
   }
 
@@ -186,6 +208,7 @@ class InvestmentModel {
       prizeAmount: Value(prizeAmount),
       dividends: Value(dividends),
       schemeCode: Value(schemeCode),
+      stepUpPercent: Value(stepUpPercent),
       // Saving an item always makes it live again.
       deletedAt: const Value(null),
       updatedAt: Value(DateTime.now()),
@@ -237,7 +260,7 @@ class InvestmentsRepository {
     for (final row in rows) {
       final inv = InvestmentModel.fromRow(row);
       final kind = inv.kind;
-      final amount = inv.monthlyAmount ?? 0;
+      final amount = inv.monthlyAmount ?? 0; // the first instalment
       final account = inv.debitAccountId;
       final start = DateTime.tryParse(inv.startDate ?? '');
       if (!kind.monthlyDeposit ||
@@ -259,10 +282,11 @@ class InvestmentsRepository {
         if (due.isBefore(added)) continue;
         final id = 'inv_${inv.id}_${dayKeyOf(due)}';
         if (await txRepo.exists(id)) continue;
+        final instalment = inv.instalmentFor(k);
         await txRepo.addTransaction(
           TransactionModel(
             id: id,
-            amount: amount,
+            amount: instalment,
             category: kind.postingCategory,
             bucket: BudgetBucket.savings,
             accountId: account,
@@ -275,9 +299,36 @@ class InvestmentsRepository {
           ),
         );
         posted++;
+        // A fund linked to its AMFI scheme buys units at the latest NAV.
+        await _buyUnits(inv.id, instalment);
       }
     }
     return posted;
+  }
+
+  /// Adds the units [amount] buys at the scheme's latest NAV to a linked
+  /// fund, keeping the average buy price right. Not linked, or no NAV
+  /// yet: the holding is left as it is (priced by hand).
+  Future<void> _buyUnits(String id, double amount) async {
+    final row = await (_db.select(
+      _db.investments,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return;
+    final inv = InvestmentModel.fromRow(row);
+    final code = inv.schemeCode;
+    if (code == null || code.isEmpty) return;
+    final nav = await _ref.read(fundNavRepositoryProvider).navFor(code);
+    if (nav == null || nav.nav <= 0) return;
+    final units = inv.unitsQuantity + amount / nav.nav;
+    final avg = (inv.unitsQuantity * inv.purchasePrice + amount) / units;
+    await addInvestment(
+      InvestmentModel.fromMap({
+        ...inv.toMap(),
+        'units_quantity': double.parse(units.toStringAsFixed(4)),
+        'purchase_price': avg,
+        'current_price': nav.nav,
+      }),
+    );
   }
 
   Future<void> deleteInvestment(String id) async {

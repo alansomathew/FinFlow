@@ -231,7 +231,9 @@ service cloud.firestore {
                        'chit_value', 'prized_month', 'prize_amount',
                        'dividends',
                        // AMFI scheme code of a mutual fund (daily NAV).
-                       'scheme_code'])
+                       'scheme_code',
+                       // SIP step-up: % more every 12 instalments.
+                       'step_up_percent'])
           && requireOnCreate(['id', 'name'])
           && idMatches(docId)
           && optStr('type', 60)
@@ -251,7 +253,8 @@ service cloud.firestore {
           && optNumOrNull('prized_month', 1, 1200)
           && optNumOrNull('prize_amount', 0, 1000000000000)
           && optNumOrNull('dividends', 0, 1000000000000)
-          && optStrOrNull('scheme_code', 12);
+          && optStrOrNull('scheme_code', 12)
+          && optNumOrNull('step_up_percent', 0, 100);
     }
 
     // ---------- paths ----------

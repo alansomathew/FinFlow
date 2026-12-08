@@ -1,3 +1,5 @@
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart' show kProfileMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,8 +21,12 @@ import '../../budget/data/budget_repository.dart';
 import '../../budget/data/custom_categories_repository.dart';
 import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
+import '../../insights/application/ai_tips_controller.dart';
 import '../../insights/application/daily_reminders.dart';
+import '../../insights/presentation/ai_coach_consent_sheet.dart';
 import '../../investments/data/investments_repository.dart';
+import '../../legal/domain/legal_document.dart';
+import '../../legal/presentation/legal_screen.dart';
 import '../../transactions/data/transaction_repository.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../profile/data/profile_repository.dart';
@@ -68,6 +74,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _section('Notifications'),
             ..._notificationTiles(colors),
 
+            _section('AI tips'),
+            _switch(
+              icon: Icons.auto_awesome,
+              title: 'Money coach (FinFlow AI, Gemini)',
+              subtitle:
+                  'Analyses rounded amounts, categories, merchants, loans, '
+                  'investments, goals and your age band. Never your name, '
+                  'account numbers, notes or SMS.',
+              value: ref.watch(aiTipsEnabledProvider),
+              onChanged: (on) => on
+                  ? askToEnableAiCoach(context, ref)
+                  : ref.read(aiTipsEnabledProvider.notifier).set(false),
+            ),
+
             _section('Money'),
             _tile(
               icon: Icons.currency_rupee_rounded,
@@ -94,6 +114,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             if (showProToggle) _proToggle(l10n, colors),
 
+            _section('Legal and privacy'),
+            for (final doc in [LegalDoc.privacy, LegalDoc.terms, LegalDoc.data])
+              _tile(
+                icon: switch (doc) {
+                  LegalDoc.privacy => Icons.privacy_tip_outlined,
+                  LegalDoc.terms => Icons.gavel_rounded,
+                  _ => Icons.storage_rounded,
+                },
+                title: doc.title,
+                onTap: () => openLegal(context, doc),
+              ),
+
             _section('Account'),
             _tile(
               icon: Icons.badge_outlined,
@@ -116,6 +148,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ),
+            // Profile builds only: checks Crashlytics end to end.
+            if (kProfileMode)
+              _tile(
+                icon: Icons.bug_report_outlined,
+                title: 'Send test crash',
+                subtitle: 'Closes the app; the report shows in Crashlytics',
+                onTap: () => FirebaseCrashlytics.instance.crash(),
+              ),
             if (user != null)
               _tile(
                 icon: isGuest ? Icons.person_outline : Icons.cloud_done_rounded,

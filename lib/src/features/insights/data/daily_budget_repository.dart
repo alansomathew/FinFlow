@@ -81,19 +81,16 @@ class DailyBudgetRepository {
       monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
     );
 
-    // Without Wants / variable-Needs envelopes, the month's plan says how
-    // much is for everyday spending (income after fixed costs and savings).
-    final hasFlexibleEnvelope = envelopes.any(
-      (b) =>
-          b.limitAmount > 0 &&
-          TransactionCategory.getByName(b.category).isFlexibleSpending,
-    );
-    if (!hasFlexibleEnvelope) {
-      final plan = await _ref
-          .read(monthlyPlanRepositoryProvider)
-          .savedPlan(month);
-      if (plan != null && plan.flexible > 0) return plan.flexible;
-    }
+    // With an income (the salary planner's, or the typical one of the last
+    // three months), everyday spending money comes from the salary: its
+    // flexible Needs plus Wants, after fixed bills and savings. Category
+    // budgets don't change it: budgeting just one category mustn't shrink
+    // the daily limit to that category's amount.
+    // Built live, so new EMIs or SIPs are taken into account at once.
+    final plan = await _ref
+        .read(monthlyPlanRepositoryProvider)
+        .buildPlan(month);
+    if (plan != null && plan.flexible > 0) return plan.flexible;
 
     return StabilityEngine.flexibleBudget(
       envelopes: [

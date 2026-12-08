@@ -11,6 +11,7 @@ import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/sms_repository.dart';
 import '../domain/sms_duplicate_detector.dart';
+import '../../budget/data/custom_categories_repository.dart';
 
 class SmsSandboxSheet extends ConsumerStatefulWidget {
   const SmsSandboxSheet({super.key});
@@ -105,11 +106,16 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
     AccountModel? bestGuessAccount,
   ) async {
     final isIncome = parsed.type == 'credit';
-    final options = TransactionCategory.presets
+    // The user's own categories too: make sure they're loaded first.
+    await ref.read(customCategoryListProvider.notifier).refresh();
+    if (!mounted) return null;
+    final options = TransactionCategory.all
         .where(
-          (c) => isIncome
-              ? c.bucket == BudgetBucket.income
-              : c.bucket != BudgetBucket.income,
+          (c) =>
+              c.bucket != BudgetBucket.transfer &&
+              (isIncome
+                  ? c.bucket == BudgetBucket.income
+                  : c.bucket != BudgetBucket.income),
         )
         .toList();
     TransactionCategory selectedCategory = options.contains(defaultCategory)
