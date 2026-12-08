@@ -8,6 +8,7 @@ import '../../accounts/data/accounts_repository.dart';
 import '../data/debt_repository.dart';
 import '../domain/amortization_engine.dart';
 import '../domain/loan_progress.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 /// Add/edit form for a single loan. Pass [existing] to edit it in place;
 /// omit it to add a new one. New loans are subject to the free-tier cap
@@ -194,11 +195,7 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
       if (!allowed) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Free tier allows up to $kFreeLoanLimit loans. Upgrade to Pro for unlimited.',
-              ),
-            ),
+            proSnackBar(context, 'Free tier allows up to $kFreeLoanLimit loans. Upgrade to Pro for unlimited.'),
           );
         }
         return;

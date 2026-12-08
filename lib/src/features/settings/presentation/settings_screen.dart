@@ -36,6 +36,7 @@ import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/profile_setup_screen.dart';
 import '../data/account_deletion.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 /// All app settings in one place: appearance, notifications, money,
 /// data and account. Opened from the profile menu.
@@ -147,6 +148,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: user == null ? null : () => _confirmClearAllData(user),
             ),
             if (showProToggle) _proToggle(l10n, colors),
+
+            _section('FinFlow Pro'),
+            _tile(
+              icon: Icons.workspace_premium_rounded,
+              title: (ref.watch(isProProvider).valueOrNull ?? false)
+                  ? 'FinFlow Pro is active'
+                  : 'Get FinFlow Pro',
+              subtitle: (ref.watch(isProProvider).valueOrNull ?? false)
+                  ? 'Manage or cancel in the Play Store'
+                  : 'Unlimited accounts, investments, analytics and more',
+              onTap: () => openPro(context),
+            ),
 
             _section('Legal and privacy'),
             for (final doc in [

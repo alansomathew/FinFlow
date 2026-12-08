@@ -11,6 +11,7 @@ import '../domain/investment_value.dart';
 import '../domain/sip.dart';
 import 'close_investment_sheet.dart';
 import 'investment_form_sheet.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 class InvestmentsTab extends ConsumerStatefulWidget {
   const InvestmentsTab({super.key});
@@ -607,6 +608,12 @@ class _InvestmentsUpsell extends StatelessWidget {
                   height: 1.4,
                 ),
                 textAlign: TextAlign.center,
+              ),
+              AppSizes.h16,
+              FilledButton.icon(
+                onPressed: () => openPro(context),
+                icon: const Icon(Icons.workspace_premium_rounded),
+                label: const Text('See FinFlow Pro'),
               ),
             ],
           ),

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../data/accounts_repository.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 const _accountTypes = [
   ('bank', 'Bank', Icons.account_balance_rounded),
@@ -114,11 +115,7 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
       if (!allowed) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Free tier allows up to $kFreeAccountLimit accounts. Upgrade to Pro for unlimited.',
-              ),
-            ),
+            proSnackBar(context, 'Free tier allows up to $kFreeAccountLimit accounts. Upgrade to Pro for unlimited.'),
           );
         }
         return;
