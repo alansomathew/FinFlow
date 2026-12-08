@@ -23,6 +23,7 @@ import '../../investments/presentation/investments_screen.dart';
 import '../../transactions/presentation/transaction_detail_screen.dart';
 import '../../debt/presentation/debt_planner_sheet.dart';
 import 'home_screen.dart';
+import '../../../utils/month_key.dart';
 
 class DashboardTab extends ConsumerWidget {
   const DashboardTab({super.key});
@@ -82,7 +83,7 @@ class DashboardTab extends ConsumerWidget {
                   var income = 0.0;
                   var expenses = 0.0;
                   for (final t in transactionsAsync.valueOrNull ?? const []) {
-                    if (t.date.year != now.year || t.date.month != now.month) {
+                    if (budgetMonthOf(t.date) != budgetMonthOf(now)) {
                       continue;
                     }
                     switch (t.bucket) {
@@ -646,6 +647,7 @@ class DashboardTab extends ConsumerWidget {
                           onTap: () => showModalBottomSheet(
                             context: context,
                             isScrollControlled: true,
+                            useSafeArea: true,
                             backgroundColor: Colors.transparent,
                             builder: (_) => const DebtPlannerSheet(),
                           ),

@@ -77,7 +77,7 @@ class DemoDataSeeder {
       // which is why monthYear must be the *actual* current month (not a
       // fixed date) and the seeded transaction amounts below were chosen to
       // sum to the same figures this used to hardcode as spentAmount.
-      final currentMonth = monthKeyOf(DateTime.now());
+      final currentMonth = budgetMonthOf(DateTime.now());
       final categoriesToSeed = [
         ('Rent', 18000.0),
         ('Groceries', 8000.0),

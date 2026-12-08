@@ -9,6 +9,7 @@ import '../../firebase_options.dart';
 import '../database/app_database.dart';
 import '../features/auth/data/auth_repository.dart';
 import 'background_runner.dart';
+import '../services/budget_period_service.dart';
 import '../services/firebase_services.dart';
 
 const _periodicName = 'finflow-periodic';
@@ -33,6 +34,8 @@ void callbackDispatcher() {
     } catch (e) {
       debugPrint('Background: Firebase not initialised: $e');
     }
+    // The budget month the user chose (Settings → Money).
+    await loadBudgetStartDay();
     try {
       final trigger = inputData?['trigger'] as String? ?? 'periodic';
       final user = await _currentUser();

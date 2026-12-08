@@ -28,8 +28,7 @@ class HealthScoreRepository {
 
   /// The inputs for [month], read from the phone database.
   Future<HealthInputs> inputsFor(String month) async {
-    final start = _start(month);
-    final end = DateTime(start.year, start.month + 1);
+    final (:start, :end) = budgetMonthRange(month);
     final budgets = _ref.read(budgetRepositoryProvider);
 
     final income = await _sum(start, end, [BudgetBucket.income]);
@@ -39,7 +38,7 @@ class HealthScoreRepository {
     ]);
 
     final envelopes = await budgets.getBudgets(
-      monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
+      monthYear: month == budgetMonthOf(DateTime.now()) ? null : month,
     );
 
     final accounts = await _ref.read(accountsRepositoryProvider).getAccounts();

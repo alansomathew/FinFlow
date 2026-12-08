@@ -30,6 +30,7 @@ Future<TransactionCategory?> showNewCategorySheet(
   return showModalBottomSheet<TransactionCategory>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
@@ -105,7 +106,7 @@ class _NewCategorySheetState extends ConsumerState<_NewCategorySheet> {
     if (!widget.income && budget != null && budget > 0) {
       await ref
           .read(budgetListProvider.notifier)
-          .setLimit(name, budget, monthKeyOf(DateTime.now()));
+          .setLimit(name, budget, budgetMonthOf(DateTime.now()));
     }
     navigator.pop(custom.toTransactionCategory());
   }

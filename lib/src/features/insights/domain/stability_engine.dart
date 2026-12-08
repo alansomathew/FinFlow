@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../../../utils/month_key.dart';
 import '../../transactions/domain/transaction.dart';
 
 /// One budget envelope as the daily limit sees it: a category and its
@@ -117,12 +118,13 @@ class StabilityEngine {
       spentBeforeToday: spentBeforeToday,
       spentToday: spentToday,
       daysInMonth: daysInMonth(today),
-      dayOfMonth: today.day,
+      dayOfMonth: budgetDayOf(today),
     );
   }
 
-  static int daysInMonth(DateTime date) =>
-      DateTime(date.year, date.month + 1, 0).day;
+  /// Days in the budget month [date] is in (a calendar month unless the
+  /// budget starts on another day; see Settings).
+  static int daysInMonth(DateTime date) => budgetMonthLength(date);
 
   /// Whether [tx] counts towards the daily limit: a Needs or Wants
   /// transaction whose category isn't a fixed commitment. Income, savings

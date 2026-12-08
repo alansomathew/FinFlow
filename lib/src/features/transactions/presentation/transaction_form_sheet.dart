@@ -260,7 +260,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   /// update() return, so the figures already include this transaction.
   SnackBar? _budgetWarning(TransactionCategory category, double amount) {
     if (_type != _TxType.expense) return null;
-    if (monthKeyOf(_selectedDate) != monthKeyOf(DateTime.now())) return null;
+    if (budgetMonthOf(_selectedDate) != budgetMonthOf(DateTime.now())) {
+      return null;
+    }
     final budgets = ref.read(budgetListProvider).valueOrNull ?? [];
     final budget = budgets
         .where((b) => b.category == category.name)
@@ -304,6 +306,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AccountFormSheet(),
     );

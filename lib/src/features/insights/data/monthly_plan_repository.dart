@@ -63,8 +63,8 @@ class MonthlyPlanRepository {
       income = medianIncome([
         for (var k = 1; k <= 3; k++)
           await _incomeIn(
-            DateTime(start.year, start.month - k),
-            DateTime(start.year, start.month - k + 1),
+            budgetMonthRange(shiftMonthKey(month, -k)).start,
+            budgetMonthRange(shiftMonthKey(month, -k)).end,
           ),
       ]);
       source = IncomeSource.median;
@@ -73,15 +73,14 @@ class MonthlyPlanRepository {
     final scheduled = await emisFor(start) + await _recurring(savings: false);
 
     final envelopes = await budgets.getBudgets(
-      monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
+      monthYear: month == budgetMonthOf(DateTime.now()) ? null : month,
     );
     final fixedEnvelopes = envelopes
         .where((b) => TransactionCategory.getByName(b.category).isFixed)
         .fold(0.0, (sum, b) => sum + b.limitAmount);
 
-    final lastMonth = DateTime(start.year, start.month - 1);
     final fixedSpentLastMonth =
-        (await budgets.spentByCategory(monthKeyOf(lastMonth))).entries
+        (await budgets.spentByCategory(shiftMonthKey(month, -1))).entries
             .where((e) => TransactionCategory.getByName(e.key).isFixed)
             .fold(0.0, (sum, e) => sum + e.value);
 
@@ -157,8 +156,7 @@ class MonthlyPlanRepository {
   Future<({double needs, double wants, double savings})> actualsFor(
     String month,
   ) async {
-    final start = _start(month);
-    final end = DateTime(start.year, start.month + 1);
+    final (:start, :end) = budgetMonthRange(month);
     final t = _db.transactions;
     final total = t.amount.sum();
     final rows =

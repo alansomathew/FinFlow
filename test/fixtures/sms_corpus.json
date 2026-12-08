@@ -1,0 +1,975 @@
+[
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Sent Rs.250.00\nFrom HDFC Bank A/C *4821\nTo SWIGGY\nOn 05/12/26\nRef 433912345678\nNot You?\nCall 18002586161/SMS BLOCK UPI to 7308080808",
+  "expect": {
+   "type": "debit",
+   "amount": 250,
+   "account": "4821",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Spent Rs.1,499 On HDFC Bank Card 5631 At AMAZON PAY INDIA On 2026-12-05:10:22:11.Not You? To Block+Reissue Call 18002323232/SMS BLOCK CC 5631 to 7308080808",
+  "expect": {
+   "type": "debit",
+   "amount": 1499,
+   "account": "5631",
+   "payee": "AMAZON PAY INDIA"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "AD-HDFCBK",
+  "body": "Update! INR 45,000.00 deposited in HDFC Bank A/c XX4821 on 01-DEC-26 for NEFT Cr-ACME TECHNOLOGIES-SALARY DEC 2026.Avl bal INR 52,310.50. Cheque deposits in A/C are subject to clearing",
+  "expect": {
+   "type": "credit",
+   "amount": 45000,
+   "account": "4821",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Credit Alert!\nRs.500.00 credited to HDFC Bank A/c XX4821 on 05-12-26 from VPA ramesh.k@okaxis (UPI 433912345679)",
+  "expect": {
+   "type": "credit",
+   "amount": 500,
+   "account": "4821",
+   "payee": "RAMESH K"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Alert: Rs 1,850.00 debited from HDFC A/c xx8712 to SWIGGY. Ref 61502939.",
+  "expect": {
+   "type": "debit",
+   "amount": 1850,
+   "account": "8712",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "HDFC Bank Cardmember, Online Payment of Rs.14198 vide Ref# VE17L3ZUQ was credited to your card ending 5631 On 30/NOV/2026_value Date 30/NOV/2026",
+  "expect": {
+   "type": "credit",
+   "amount": 14198,
+   "account": "5631",
+   "payee": "Card bill payment",
+   "cardPayment": true
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Rs.2000.00 withdrawn from HDFC Bank A/c **4821 at ATM ANDHERI EAST on 03-12-26. Avl bal Rs.10,450.00",
+  "expect": {
+   "type": "debit",
+   "amount": 2000,
+   "account": "4821",
+   "payee": "ATM withdrawal"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Sent Rs.120.00\nFrom HDFC Bank A/C *4821\nTo ZEPTO MARKETPLACE PRIVATE LIMITED\nOn 06/12/26\nRef 434012345111\nNot You?\nCall 18002586161",
+  "expect": {
+   "type": "debit",
+   "amount": 120,
+   "account": "4821",
+   "payee": "ZEPTO MARKETPLACE PRIVATE LIMITED"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Spent Rs.649 On HDFC Bank Card 5631 At NETFLIX COM On 2026-12-02:00:05:41.Not You? To Block+Reissue Call 18002323232",
+  "expect": {
+   "type": "debit",
+   "amount": 649,
+   "account": "5631",
+   "payee": "NETFLIX COM"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "OTP is 482913 for txn of INR 1,499.00 at AMAZON PAY INDIA on HDFC Bank card ending 5631. Valid till 10:32. Do not share OTP for security reasons",
+  "expect": null,
+  "note": "otp"
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Your HDFC Bank Credit Card XX5631 statement is generated. Total amt due Rs 18,230.00, Min amt due Rs 920.00, due date 22-12-2026.",
+  "expect": null,
+  "note": "statement"
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIB",
+  "body": "ICICI Bank Acct XX123 debited for Rs 1,250.00 on 05-Dec-26; SWIGGY credited. UPI:433912345680. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.",
+  "expect": {
+   "type": "debit",
+   "amount": 1250,
+   "account": "123",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIT",
+  "body": "INR 2,340.00 spent using ICICI Bank Card XX6006 on 05-Dec-26 on BHARAT FUEL CEN. Avl Limit: INR 1,12,450.00. If not you, call 1800 2662/SMS BLOCK 6006 to 9215676766",
+  "expect": {
+   "type": "debit",
+   "amount": 2340,
+   "account": "6006",
+   "payee": "BHARAT FUEL CEN"
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIB",
+  "body": "Dear Customer, Acct XX123 is credited with Rs 50,000.00 on 01-Dec-26 from ACME TECHNOLOGIES. UPI:433912345681-ICICI Bank.",
+  "expect": {
+   "type": "credit",
+   "amount": 50000,
+   "account": "123",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIT",
+  "body": "Payment of INR 15,000.00 has been received on your ICICI Bank Credit Card Account XX6006 on 03-Dec-26 through BBPS. Thank you.",
+  "expect": {
+   "type": "credit",
+   "amount": 15000,
+   "account": "6006",
+   "payee": "Card bill payment",
+   "cardPayment": true
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIT",
+  "body": "Payment of Rs 3,555.66 has been received on your ICICI Bank Credit Card XX6006 through Bharat Bill Payment System on 17-NOV-26.",
+  "expect": {
+   "type": "credit",
+   "amount": 3555.66,
+   "account": "6006",
+   "payee": "Card bill payment",
+   "cardPayment": true
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIT",
+  "body": "INR 1,101.00 spent using ICICI Bank Card XX6006 on 22-Nov-26 on BHARAT FUEL CEN. Avl Limit: INR 77,819.00. If not you, call 1800 2662/SMS BLOCK 6006 to 9215676766.",
+  "expect": {
+   "type": "debit",
+   "amount": 1101,
+   "account": "6006",
+   "payee": "BHARAT FUEL CEN"
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIB",
+  "body": "ICICI Bank Acct XX123 debited for Rs 299.00 on 06-Dec-26; JIO PREPAID credited. UPI:434012345682. Call 18002662 for dispute.",
+  "expect": {
+   "type": "debit",
+   "amount": 299,
+   "account": "123",
+   "payee": "JIO PREPAID"
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIT",
+  "body": "Refund of Rs 499.00 credited to your ICICI Bank Card XX6006 from AMAZON. Ref 998877665544.",
+  "expect": {
+   "type": "credit",
+   "amount": 499,
+   "account": "6006",
+   "payee": "AMAZON"
+  }
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIB",
+  "body": "ICICI Bank: Rs 2,000.00 will be debited from your Acct XX123 on 10-Dec-26 towards your SIP. Ensure sufficient balance.",
+  "expect": null,
+  "note": "future debit"
+ },
+ {
+  "bank": "ICICI",
+  "sender": "VM-ICICIB",
+  "body": "Dear Customer, your ICICI Bank Acct XX123 has a pre-approved Personal Loan offer of up to Rs 5,00,000. Apply now.",
+  "expect": null,
+  "note": "offer"
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIUPI",
+  "body": "Dear UPI user A/C X1234 debited by 250.0 on date 05Dec26 trf to SWIGGY Refno 433912345682. If not u? call 1800111109. -SBI",
+  "expect": {
+   "type": "debit",
+   "amount": 250,
+   "account": "1234",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIUPI",
+  "body": "Dear SBI UPI User, ur A/cX1234 credited by Rs500 on 05Dec26 by (Ref no 433912345683)",
+  "expect": {
+   "type": "credit",
+   "amount": 500,
+   "account": "1234"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIINB",
+  "body": "Your A/C XXXXX1234 Debited INR 2,000.00 on 05/12/26 -Transferred to Mr. RAMESH KUMAR. Avl Balance INR 12,345.67-SBI",
+  "expect": {
+   "type": "debit",
+   "amount": 2000,
+   "account": "1234",
+   "payee": "RAMESH KUMAR"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIINB",
+  "body": "Your a/c no. XXXXXXXX1234 is credited by Rs.45,000.00 on 01-12-26 by a/c linked to mobile 9XXXXXX123-RAMESH (IMPS Ref no 433912345684).",
+  "expect": {
+   "type": "credit",
+   "amount": 45000,
+   "account": "1234"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIUPI",
+  "body": "Dear UPI user A/C X1234 debited by 1200.0 on date 06Dec26 trf to BHARAT PETROLEUM Refno 434012345685. If not u? call 1800111109. -SBI",
+  "expect": {
+   "type": "debit",
+   "amount": 1200,
+   "account": "1234",
+   "payee": "BHARAT PETROLEUM"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-ATMSBI",
+  "body": "Dear Customer, transaction number 4419 for Rs.3000 by SBI Debit Card X5544 done at ATM S1AW000123 on 06Dec26 is withdrawn. Avl Bal Rs 9,000.",
+  "expect": {
+   "type": "debit",
+   "amount": 3000,
+   "account": "5544",
+   "payee": "ATM withdrawal"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIUPI",
+  "body": "Dear UPI user A/C X1234 debited by 500.0 on date 01Dec26 trf to SWIGGY Refno 612345678901.",
+  "expect": {
+   "type": "debit",
+   "amount": 500,
+   "account": "1234",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIINB",
+  "body": "Dear Customer, Available Balance in your A/c XXXXX1234 is Rs 12,345.67 as on 05-12-26. -SBI",
+  "expect": null,
+  "note": "balance"
+ },
+ {
+  "bank": "SBI Card",
+  "sender": "VM-SBICRD",
+  "body": "Rs.1,299.00 spent on your SBI Credit Card ending 4321 at FLIPKART on 05/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute",
+  "expect": {
+   "type": "debit",
+   "amount": 1299,
+   "account": "4321",
+   "payee": "FLIPKART"
+  }
+ },
+ {
+  "bank": "SBI Card",
+  "sender": "VM-SBICRD",
+  "body": "We have received payment of Rs.8,500.00 on 04/12/26 towards your SBI Credit Card ending 4321. Thank you.",
+  "expect": {
+   "type": "credit",
+   "amount": 8500,
+   "account": "4321",
+   "payee": "Card bill payment",
+   "cardPayment": true
+  }
+ },
+ {
+  "bank": "SBI Card",
+  "sender": "VM-SBICRD",
+  "body": "Rs.450.00 spent on your SBI Credit Card ending 4321 at UBER INDIA on 06/12/26. Trxn. not done by you? Report at https://sbicard.com/Dispute",
+  "expect": {
+   "type": "debit",
+   "amount": 450,
+   "account": "4321",
+   "payee": "UBER INDIA"
+  }
+ },
+ {
+  "bank": "Axis",
+  "sender": "VM-AXISBK",
+  "body": "INR 850.00 debited\nA/c no. XX5678\n05-12-26, 14:22:10\nUPI/P2M/433912345685/ZOMATO\nNot you? SMS BLOCKUPI Cust ID to 919951860002\nAxis Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 850,
+   "account": "5678",
+   "payee": "ZOMATO"
+  }
+ },
+ {
+  "bank": "Axis",
+  "sender": "VM-AXISBK",
+  "body": "Spent\nCard no. XX8899\nINR 3,200.00\n05-12-26 18:40:11\nRELIANCE TRENDS\nAvl Lmt INR 85,000.00\nSMS BLOCK 8899 to 919951860002\nAxis Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 3200,
+   "account": "8899",
+   "payee": "RELIANCE TRENDS"
+  }
+ },
+ {
+  "bank": "Axis",
+  "sender": "VM-AXISBK",
+  "body": "INR 45,000.00 credited\nA/c no. XX5678\n01-12-26, 09:00:01 IST\nNEFT/ACME TECHNOLOGIES/SALARY\nAxis Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 45000,
+   "account": "5678",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "Axis",
+  "sender": "VM-AXISBK",
+  "body": "INR 1,000.00 credited\nA/c no. XX5678\n06-12-26, 11:12:45 IST\nUPI/P2A/434012345686/RAMESH KU\nAxis Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 1000,
+   "account": "5678",
+   "payee": "RAMESH KU"
+  }
+ },
+ {
+  "bank": "Axis",
+  "sender": "VM-AXISBK",
+  "body": "INR 349.00 debited\nA/c no. XX5678\n06-12-26, 20:01:13\nUPI/P2M/434012345687/BLINKIT\nNot you? SMS BLOCKUPI Cust ID to 919951860002\nAxis Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 349,
+   "account": "5678",
+   "payee": "BLINKIT"
+  }
+ },
+ {
+  "bank": "Axis",
+  "sender": "VM-AXISBK",
+  "body": "Payment of INR 12,000.00 received towards Axis Bank Credit Card no. XX8899 on 03-12-26. Thank you.",
+  "expect": {
+   "type": "credit",
+   "amount": 12000,
+   "account": "8899",
+   "payee": "Card bill payment",
+   "cardPayment": true
+  }
+ },
+ {
+  "bank": "Kotak",
+  "sender": "VM-KOTAKB",
+  "body": "Sent Rs.400.00 from Kotak Bank AC X9012 to swiggy@icici on 05-12-26.UPI Ref 433912345686. Not you, https://kotak.com/KBANKT/Fraud",
+  "expect": {
+   "type": "debit",
+   "amount": 400,
+   "account": "9012",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "Kotak",
+  "sender": "VM-KOTAKB",
+  "body": "Received Rs.1000.00 in your Kotak Bank AC X9012 from ramesh@okhdfcbank on 05-12-26.UPI Ref:433912345687.",
+  "expect": {
+   "type": "credit",
+   "amount": 1000,
+   "account": "9012",
+   "payee": "RAMESH"
+  }
+ },
+ {
+  "bank": "Kotak",
+  "sender": "VM-KOTAKB",
+  "body": "Rs.5000.00 is debited from your Kotak Bank a/c XX9012 on 05-Dec-26 for ATM withdrawal at ATM S1BW000456. Avl bal Rs.15000.00",
+  "expect": {
+   "type": "debit",
+   "amount": 5000,
+   "account": "9012",
+   "payee": "ATM withdrawal"
+  }
+ },
+ {
+  "bank": "Kotak",
+  "sender": "VM-KOTAKB",
+  "body": "Sent Rs.799.00 from Kotak Bank AC X9012 to myntra.payu@hdfcbank on 06-12-26.UPI Ref 434012345688. Not you, https://kotak.com/KBANKT/Fraud",
+  "expect": {
+   "type": "debit",
+   "amount": 799,
+   "account": "9012",
+   "payee": "MYNTRA PAYU"
+  }
+ },
+ {
+  "bank": "Kotak",
+  "sender": "VM-KOTAKB",
+  "body": "Payment request of Rs.500.00 from ramesh@okhdfcbank. Approve on Kotak app to pay. Ignore if not initiated by you.",
+  "expect": null,
+  "note": "collect request"
+ },
+ {
+  "bank": "PNB",
+  "sender": "VM-PNBSMS",
+  "body": "Your A/c XX3456 debited INR 1,200.00 on 05-12-26 by UPI ref 433912345688 to BIGBASKET. Avl Bal INR 8,456.00 - PNB",
+  "expect": {
+   "type": "debit",
+   "amount": 1200,
+   "account": "3456",
+   "payee": "BIGBASKET"
+  }
+ },
+ {
+  "bank": "PNB",
+  "sender": "VM-PNBSMS",
+  "body": "Your A/c XX3456 credited INR 30,000.00 on 01-12-26 by NEFT-ACME TECHNOLOGIES-SALARY. Avl Bal INR 38,456.00 - PNB",
+  "expect": {
+   "type": "credit",
+   "amount": 30000,
+   "account": "3456",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "PNB",
+  "sender": "VM-PNBSMS",
+  "body": "Your A/c XX3456 debited INR 150.00 on 06-12-26 by UPI ref 434012345689 to RAPIDO. Avl Bal INR 8,306.00 - PNB",
+  "expect": {
+   "type": "debit",
+   "amount": 150,
+   "account": "3456",
+   "payee": "RAPIDO"
+  }
+ },
+ {
+  "bank": "BoB",
+  "sender": "VM-BOBTXN",
+  "body": "Rs.750.00 Dr. from A/C XXXXXX7890 and Cr. to swiggy@ybl. Ref:433912345689. AvlBal:Rs12,000.00(2026:12:05 13:45:10) - Bank of Baroda",
+  "expect": {
+   "type": "debit",
+   "amount": 750,
+   "account": "7890",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "BoB",
+  "sender": "VM-BOBTXN",
+  "body": "Rs.2500.00 Credited to A/c XXXXXX7890 thru UPI/433912345690 by ramesh@oksbi. Total Bal:Rs.14500.00CR. Avlbl Amt:Rs.14500.00(05-12-2026 15:01:22) - Bank of Baroda",
+  "expect": {
+   "type": "credit",
+   "amount": 2500,
+   "account": "7890",
+   "payee": "RAMESH"
+  }
+ },
+ {
+  "bank": "BoB",
+  "sender": "VM-BOBTXN",
+  "body": "Rs.99.00 Dr. from A/C XXXXXX7890 and Cr. to spotify@hdfcbank. Ref:434012345690. AvlBal:Rs11,901.00(2026:12:06 08:00:02) - Bank of Baroda",
+  "expect": {
+   "type": "debit",
+   "amount": 99,
+   "account": "7890",
+   "payee": "SPOTIFY"
+  }
+ },
+ {
+  "bank": "Canara",
+  "sender": "VM-CANBNK",
+  "body": "An amount of INR 600.00 has been DEBITED to your account XXX234 on 05/12/2026 towards UPI/433912345690/SWIGGY. Total Avail.bal INR 9,876.00. - Canara Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 600,
+   "account": "234",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "Canara",
+  "sender": "VM-CANBNK",
+  "body": "An amount of INR 20,000.00 has been CREDITED to your account XXX234 on 01/12/2026 towards NEFT/ACME TECHNOLOGIES/SALARY. Total Avail.bal INR 29,876.00. - Canara Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 20000,
+   "account": "234",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "Canara",
+  "sender": "VM-CANBNK",
+  "body": "An amount of INR 1,050.00 has been DEBITED to your account XXX234 on 06/12/2026 towards UPI/434012345691/DMART. Total Avail.bal INR 8,826.00. - Canara Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 1050,
+   "account": "234",
+   "payee": "DMART"
+  }
+ },
+ {
+  "bank": "Union",
+  "sender": "VM-UNIONB",
+  "body": "A/c *4567 Debited for Rs:300.00 on 05-12-2026 14:00:00 by Mob Bk ref no 433912345691 Avl Bal Rs:5,432.10.Never Share OTP/PIN/CVV-Union Bank of India",
+  "expect": {
+   "type": "debit",
+   "amount": 300,
+   "account": "4567"
+  }
+ },
+ {
+  "bank": "Union",
+  "sender": "VM-UNIONB",
+  "body": "A/c *4567 Credited for Rs:5,000.00 on 03-12-2026 10:15:00 by Mob Bk ref no 433912345692 Avl Bal Rs:10,432.10.Never Share OTP/PIN/CVV-Union Bank of India",
+  "expect": {
+   "type": "credit",
+   "amount": 5000,
+   "account": "4567"
+  }
+ },
+ {
+  "bank": "BOI",
+  "sender": "VM-BOIIND",
+  "body": "Rs.450.00 debited A/cXX6789 and credited to zomato@hdfcbank via UPI Ref No 433912345693 on 05Dec26. Call 18001031906 if not done by you. -BOI",
+  "expect": {
+   "type": "debit",
+   "amount": 450,
+   "account": "6789",
+   "payee": "ZOMATO"
+  }
+ },
+ {
+  "bank": "BOI",
+  "sender": "VM-BOIIND",
+  "body": "Rs.3000.00 credited to A/cXX6789 from suresh@okicici via UPI Ref No 433912345694 on 05Dec26. -BOI",
+  "expect": {
+   "type": "credit",
+   "amount": 3000,
+   "account": "6789",
+   "payee": "SURESH"
+  }
+ },
+ {
+  "bank": "Indian Bank",
+  "sender": "VM-INDBNK",
+  "body": "Your A/c XXXX5432 is debited by Rs.800.00 on 05-12-2026 towards UPI to IRCTC. Ref no 433912345695. Avl bal Rs.4,200.00 - Indian Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 800,
+   "account": "5432",
+   "payee": "IRCTC"
+  }
+ },
+ {
+  "bank": "Indian Bank",
+  "sender": "VM-INDBNK",
+  "body": "Your A/c XXXX5432 is credited by Rs.12,000.00 on 01-12-2026 by NEFT from ACME TECHNOLOGIES. Avl bal Rs.16,200.00 - Indian Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 12000,
+   "account": "5432",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "IOB",
+  "sender": "VM-IOBCHN",
+  "body": "Your a/c no. XXXXX2468 is debited for Rs.250.00 on 05-12-26 and a/c linked to VPA swiggy@icici credited (UPI Ref no 433912345696). -IOB",
+  "expect": {
+   "type": "debit",
+   "amount": 250,
+   "account": "2468",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "Central",
+  "sender": "VM-CBOIND",
+  "body": "Your A/c XX1357 is debited for Rs.199 on 05-12-26 through UPI to NETFLIX Ref 433912345697. Avl Bal Rs.3,801.00 - Central Bank of India",
+  "expect": {
+   "type": "debit",
+   "amount": 199,
+   "account": "1357",
+   "payee": "NETFLIX"
+  }
+ },
+ {
+  "bank": "IDFC",
+  "sender": "VM-IDFCFB",
+  "body": "Your A/C XXXXXXX4321 has been debited with INR 1,500.00 on 05/12/2026 14:22 towards UPI/433912345692/ZEPTO. Avl Bal INR 20,000.00 - IDFC FIRST Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 1500,
+   "account": "4321",
+   "payee": "ZEPTO"
+  }
+ },
+ {
+  "bank": "IDFC",
+  "sender": "VM-IDFCFB",
+  "body": "Your A/C XXXXXXX4321 has been credited with INR 60,000.00 on 01/12/2026 09:10 towards NEFT/ACME TECHNOLOGIES/SALARY. Avl Bal INR 80,000.00 - IDFC FIRST Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 60000,
+   "account": "4321",
+   "payee": "ACME TECHNOLOGIES"
+  }
+ },
+ {
+  "bank": "IDFC",
+  "sender": "VM-IDFCFB",
+  "body": "INR 2,899.00 spent on your IDFC FIRST Bank Credit Card ending XX9911 at CROMA on 06/12/2026. Avl limit INR 97,101.00",
+  "expect": {
+   "type": "debit",
+   "amount": 2899,
+   "account": "9911",
+   "payee": "CROMA"
+  }
+ },
+ {
+  "bank": "IndusInd",
+  "sender": "VM-INDUSB",
+  "body": "Your A/C 1234XXXX5678 is debited for INR 999.00 towards NETFLIX on 05/12/2026. Avl Bal: INR 7,001.00 - IndusInd Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 999,
+   "account": "5678",
+   "payee": "NETFLIX"
+  }
+ },
+ {
+  "bank": "IndusInd",
+  "sender": "VM-INDUSB",
+  "body": "INR 2,100.00 spent on IndusInd Bank Credit Card XX2233 at SHELL INDIA on 06-12-2026. Avl Lmt INR 47,900.00",
+  "expect": {
+   "type": "debit",
+   "amount": 2100,
+   "account": "2233",
+   "payee": "SHELL INDIA"
+  }
+ },
+ {
+  "bank": "YES",
+  "sender": "VM-YESBNK",
+  "body": "INR 550.00 debited from A/c XX7766 on 05-DEC-2026 towards UPI/433912345693/BLINKIT. Avl Bal: INR 3,000.00 - YES BANK",
+  "expect": {
+   "type": "debit",
+   "amount": 550,
+   "account": "7766",
+   "payee": "BLINKIT"
+  }
+ },
+ {
+  "bank": "YES",
+  "sender": "VM-YESBNK",
+  "body": "INR 4,000.00 credited to A/c XX7766 on 05-DEC-2026 towards UPI/433912345698/MOHAN DAS. Avl Bal: INR 7,000.00 - YES BANK",
+  "expect": {
+   "type": "credit",
+   "amount": 4000,
+   "account": "7766",
+   "payee": "MOHAN DAS"
+  }
+ },
+ {
+  "bank": "Federal",
+  "sender": "VM-FEDBNK",
+  "body": "Rs 200.00 debited from your A/c XX8877 to VPA swiggy@axisbank on 05-12-2026 14:02:33. UPI Ref 433912345694. Not you? Call 18004251199 -Federal Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 200,
+   "account": "8877",
+   "payee": "SWIGGY"
+  }
+ },
+ {
+  "bank": "Federal",
+  "sender": "VM-FEDBNK",
+  "body": "Rs 1,500.00 credited to your A/c XX8877 from VPA anita@okhdfcbank on 05-12-2026 16:30:00. UPI Ref 433912345699 -Federal Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 1500,
+   "account": "8877",
+   "payee": "ANITA"
+  }
+ },
+ {
+  "bank": "AU",
+  "sender": "VM-AUBANK",
+  "body": "Debit INR 700.00 A/c XX1122 UPI/433912345694/ZOMATO 05-12-2026 Bal INR 2,300.00 - AU Small Finance Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 700,
+   "account": "1122",
+   "payee": "ZOMATO"
+  }
+ },
+ {
+  "bank": "AU",
+  "sender": "VM-AUBANK",
+  "body": "Credit INR 900.00 A/c XX1122 UPI/434012345700/PRAKASH 06-12-2026 Bal INR 3,200.00 - AU Small Finance Bank",
+  "expect": {
+   "type": "credit",
+   "amount": 900,
+   "account": "1122",
+   "payee": "PRAKASH"
+  }
+ },
+ {
+  "bank": "Paytm",
+  "sender": "VM-PAYTMB",
+  "body": "Rs.150 sent to Ramesh Kumar from Paytm Payments Bank a/c 91XX1234. UPI Ref: 433912345695",
+  "expect": {
+   "type": "debit",
+   "amount": 150,
+   "account": "1234",
+   "payee": "RAMESH KUMAR"
+  }
+ },
+ {
+  "bank": "Paytm",
+  "sender": "VM-PAYTMB",
+  "body": "Rs.350 received from Suresh in your Paytm Payments Bank a/c 91XX1234. UPI Ref: 434012345701",
+  "expect": {
+   "type": "credit",
+   "amount": 350,
+   "account": "1234",
+   "payee": "SURESH"
+  }
+ },
+ {
+  "bank": "Airtel",
+  "sender": "VM-AIRBNK",
+  "body": "Rs 220.00 debited from your Airtel Payments Bank a/c XX4040 to BHARTI AIRTEL on 05-12-2026. Txn ID 433912345696",
+  "expect": {
+   "type": "debit",
+   "amount": 220,
+   "account": "4040",
+   "payee": "BHARTI AIRTEL"
+  }
+ },
+ {
+  "bank": "OneCard",
+  "sender": "VM-ONECRD",
+  "body": "You've spent Rs.2,500.00 on OneCard XX4455 at MYNTRA on 05 Dec. Available limit Rs.47,500.00",
+  "expect": {
+   "type": "debit",
+   "amount": 2500,
+   "account": "4455",
+   "payee": "MYNTRA"
+  }
+ },
+ {
+  "bank": "Amex",
+  "sender": "VM-AMEXIN",
+  "body": "Alert: You've spent INR 4,320.00 on your AMEX card ** 31007 at TAJ HOTELS on 5 December 2026 at 08:41 PM IST.",
+  "expect": {
+   "type": "debit",
+   "amount": 4320,
+   "account": "1007",
+   "payee": "TAJ HOTELS"
+  }
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-HDFCBK",
+  "body": "Your UPI transaction of Rs 500.00 to SWIGGY has failed. Any amount debited will be refunded in 3 working days.",
+  "expect": null,
+  "note": "failed"
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-ICICIB",
+  "body": "Reminder: Your loan EMI of Rs 12,500 is due on 05-Jan-27. Please keep sufficient balance in Acct XX123.",
+  "expect": null,
+  "note": "reminder"
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-AXISBK",
+  "body": "Use OTP 482915 to complete your transaction of INR 2,000.00 on Axis Bank Card XX8899. Do not share.",
+  "expect": null,
+  "note": "otp"
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-SBIUPI",
+  "body": "Meeting scheduled at 4 PM tomorrow. Please join.",
+  "expect": null,
+  "note": "non financial"
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-KOTAKB",
+  "body": "E-mandate registered for Rs.999.00 monthly towards NETFLIX on Kotak Bank AC X9012.",
+  "expect": null,
+  "note": "mandate"
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-HDFCBK",
+  "body": "Get cashback up to Rs 500 on your next UPI payment with HDFC Bank. T&C apply.",
+  "expect": null,
+  "note": "promo"
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-PNBSMS",
+  "body": "Dear customer, Rs.10,000.00 loan of up to Rs 2,00,000 available for you. Apply in PNB One.",
+  "expect": null,
+  "note": "promo"
+ },
+ {
+  "bank": "Other",
+  "sender": "VM-XXBANK",
+  "body": "Your A/c no. XX0987 is debited for Rs. 2,450.00 on 07-12-2026 and credited to a/c no. XX4512 (UPI Ref no 434112345001)",
+  "expect": {
+   "type": "debit",
+   "amount": 2450,
+   "account": "0987"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Txn of INR 560.00 done using HDFC Bank Card xx5631 at DOMINOS PIZZA on 07-12-26",
+  "expect": {
+   "type": "debit",
+   "amount": 560,
+   "account": "5631",
+   "payee": "DOMINOS PIZZA"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Rs.1,200 paid to Uber India via UPI from A/c XX4821. UPI Ref 434112345002 - HDFC Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 1200,
+   "account": "4821",
+   "payee": "UBER INDIA"
+  }
+ },
+ {
+  "bank": "Other",
+  "sender": "VM-XXBANK",
+  "body": "Dear Customer, INR 15,000.00 has been debited from your account XXXX1234 towards EMI for Loan A/c XX9876 on 05-12-2026.",
+  "expect": {
+   "type": "debit",
+   "amount": 15000,
+   "account": "1234"
+  }
+ },
+ {
+  "bank": "SBI",
+  "sender": "VM-SBIINB",
+  "body": "Your SB A/c XXXXX8765 is credited with INR 1,234.00 on 07/12/2026 as interest. -SBI",
+  "expect": {
+   "type": "credit",
+   "amount": 1234,
+   "account": "8765"
+  }
+ },
+ {
+  "bank": "Kotak",
+  "sender": "VM-KOTAKB",
+  "body": "INR 7,500.00 transferred from A/c XX2211 to A/c XX3344 via IMPS. IMPS Ref 434112345003. -Kotak Bank",
+  "expect": {
+   "type": "debit",
+   "amount": 7500,
+   "account": "2211"
+  }
+ },
+ {
+  "bank": "Other",
+  "sender": "VM-XXBANK",
+  "body": "Thank you for using your Debit Card XX9090 for Rs.899.00 at BOOKMYSHOW on 07-12-2026",
+  "expect": {
+   "type": "debit",
+   "amount": 899,
+   "account": "9090",
+   "payee": "BOOKMYSHOW"
+  }
+ },
+ {
+  "bank": "Other",
+  "sender": "VM-XXBANK",
+  "body": "Your Credit Card XX4455 has been charged INR 199.00 for YOUTUBE PREMIUM on 07-Dec-26",
+  "expect": {
+   "type": "debit",
+   "amount": 199,
+   "account": "4455",
+   "payee": "YOUTUBE PREMIUM"
+  }
+ },
+ {
+  "bank": "HDFC",
+  "sender": "VM-HDFCBK",
+  "body": "Cash deposit of Rs.10,000.00 in A/c XX4821 on 07-12-26 at branch ANDHERI. Avl bal Rs.20,450.00",
+  "expect": {
+   "type": "credit",
+   "amount": 10000,
+   "account": "4821"
+  }
+ },
+ {
+  "bank": "Other",
+  "sender": "VM-XXBANK",
+  "body": "Rs 5,000 credited to your account XX1122 for the cancelled order. Refund Ref 434112345004",
+  "expect": {
+   "type": "credit",
+   "amount": 5000,
+   "account": "1122"
+  }
+ },
+ {
+  "bank": "Any",
+  "sender": "VM-XXBANK",
+  "body": "Your OTP for login is 553311. Valid for 3 minutes.",
+  "expect": null,
+  "note": "otp"
+ }
+]

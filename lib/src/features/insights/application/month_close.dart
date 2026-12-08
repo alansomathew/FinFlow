@@ -28,7 +28,7 @@ List<String> monthsToClose({
   required String? lastClosed,
   required DateTime now,
 }) {
-  final previous = _shift(monthKeyOf(now), -1);
+  final previous = _shift(budgetMonthOf(now), -1);
   if (lastClosed == null) return [previous];
   final months = <String>[];
   var m = _shift(lastClosed, 1);
@@ -103,10 +103,10 @@ class MonthClose {
         }
       }
 
-      final thisMonth = monthKeyOf(now);
+      final thisMonth = budgetMonthOf(now);
       // Carries limits (and rollover money) into the new month when the
       // real current month is open; a no-op if already done.
-      if (thisMonth == monthKeyOf(DateTime.now())) {
+      if (thisMonth == budgetMonthOf(DateTime.now())) {
         await _ref.read(budgetRepositoryProvider).getBudgets();
       }
       final plan = await _ref

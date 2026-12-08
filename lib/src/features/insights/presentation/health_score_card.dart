@@ -34,7 +34,7 @@ final healthScoreStatusProvider = FutureProvider.autoDispose<HealthScoreStatus>(
     ref.watch(budgetListProvider);
     ref.watch(accountListProvider);
     final repo = ref.read(healthScoreRepositoryProvider);
-    final month = monthKeyOf(ref.read(clockProvider)());
+    final month = budgetMonthOf(ref.read(clockProvider)());
     final current = await repo.saveScore(month);
     return HealthScoreStatus(current, await repo.trend(month));
   },

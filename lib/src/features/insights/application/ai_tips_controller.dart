@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../services/pro_tier_service.dart';
+import '../../../services/remote_settings.dart';
 import '../../../utils/month_key.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../budget/data/budget_repository.dart';
@@ -28,9 +29,9 @@ import '../presentation/health_score_card.dart';
 
 /// Gemini models for the money coach, newest first. All work on the
 /// Gemini Developer API without billing. When one isn't available (retired,
-/// not enabled for the project, over its quota) the next is tried. Update
-/// this list when Google releases new models; step 7.2 moves it to Remote
-/// Config so it changes without an app update.
+/// not enabled for the project, over its quota) the next is tried. The
+/// Remote Config parameter `ai_models` overrides this list without an app
+/// update (see RemoteSettings); this is the fallback.
 const insightModels = [
   'gemini-4-hydrogen',
   'gemini-3.8-flash',
@@ -40,9 +41,15 @@ const insightModels = [
 /// Asks Gemini (through Firebase AI Logic, checked by App Check) for the
 /// analysis of a prompt. Returns the raw reply (JSON).
 class GeminiTipsSource {
-  GeminiTipsSource({this.models = insightModels});
+  GeminiTipsSource({this.modelOverride});
 
-  final List<String> models;
+  /// Models to use instead of the configured ones (tests).
+  final List<String>? modelOverride;
+
+  /// Newest first: from Remote Config (`ai_models`) when set there,
+  /// otherwise [insightModels].
+  List<String> get models =>
+      modelOverride ?? RemoteSettings.aiModels ?? insightModels;
 
   /// The model that answered last (shown nowhere; useful in logs).
   String? lastModel;
@@ -312,7 +319,7 @@ class AiTipsController extends StateNotifier<AiTipsState> {
   /// The person's money as the coach sees it, from the phone's own data.
   Future<MoneySnapshot> _snapshot() async {
     final now = _now();
-    final month = monthKeyOf(now);
+    final month = budgetMonthOf(now);
     SalarySplit? split;
     try {
       split = await _ref.read(salarySplitProvider.future);
@@ -331,17 +338,15 @@ class AiTipsController extends StateNotifier<AiTipsState> {
     final accounts = _ref.read(accountListProvider).valueOrNull ?? const [];
 
     // This month and the three before it, by bucket and category.
-    final earlier = [
-      for (var i = 1; i <= 3; i++) DateTime(now.year, now.month - i),
-    ];
-    final earlierKeys = {for (final m in earlier) monthKeyOf(m)};
+    final earlier = [for (var i = 1; i <= 3; i++) shiftMonthKey(month, -i)];
+    final earlierKeys = earlier.toSet();
     final totals = <String, List<double>>{}; // income, needs, wants, savings
     final thisMonthByCat = <String, double>{};
     final earlierByCat = <String, double>{};
     var needs = 0.0, wants = 0.0, savings = 0.0;
     for (final t in txs) {
       if (t.isTransfer) continue;
-      final key = monthKeyOf(t.date);
+      final key = budgetMonthOf(t.date);
       final row = totals.putIfAbsent(key, () => [0, 0, 0, 0]);
       switch (t.bucket) {
         case BudgetBucket.income:
@@ -373,9 +378,10 @@ class AiTipsController extends StateNotifier<AiTipsState> {
     }
     final history = <MonthTotals>[
       for (final m in earlier)
-        if (totals[monthKeyOf(m)] case final row?)
+        if (totals[m] case final row?)
           MonthTotals(
-            label: DateFormat('MMM yyyy').format(m),
+            label: DateFormat('MMM yyyy').format(budgetMonthRange(m).end
+                .subtract(const Duration(days: 1))),
             income: row[0],
             needs: row[1],
             wants: row[2],

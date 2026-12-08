@@ -17,6 +17,7 @@ import '../../transactions/domain/transaction.dart';
 import '../../budget/data/budget_repository.dart';
 import '../data/net_worth_repository.dart';
 import '../domain/net_worth_calculator.dart';
+import '../../../utils/month_key.dart';
 
 const _rangePresets = ['This Month', 'Last 3 Months', 'This Year', 'All Time'];
 
@@ -53,7 +54,10 @@ class _AnalyticsTabState extends ConsumerState<AnalyticsTab> {
         return DateTimeRange(start: DateTime(2000), end: now);
       case 'This Month':
       default:
-        return DateTimeRange(start: DateTime(now.year, now.month, 1), end: now);
+        return DateTimeRange(
+          start: budgetMonthRange(budgetMonthOf(now)).start,
+          end: now,
+        );
     }
   }
 

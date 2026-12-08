@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/app_database.dart';
 import '../../../database/database_provider.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
+import 'budget_repository.dart';
 
 class CustomCategoryModel {
   final String id;
@@ -110,6 +112,115 @@ class CustomCategoriesRepository {
         .into(_db.customCategories)
         .insertOnConflictUpdate(category.toCompanion());
   }
+
+  /// Renames [category] everywhere it is used: its transactions, budgets
+  /// and recurring payments follow the new name. Returns how many
+  /// transactions moved.
+  Future<int> rename(CustomCategoryModel category, String newName) async {
+    final name = newName.trim();
+    await saveCustomCategory(
+      CustomCategoryModel(
+        id: category.id,
+        name: name,
+        icon: category.icon,
+        colorHex: category.colorHex,
+        bucket: category.bucket,
+      ),
+    );
+    final moved = await _moveTransactions(category.name, name, null);
+    await _moveBudgets(category.name, name);
+    await _moveRecurring(category.name, name, null);
+    return moved;
+  }
+
+  /// Deletes [category]. Its transactions and recurring payments move to
+  /// [moveTo] (taking that category's Needs/Wants/Savings group); its
+  /// budgets are removed. Returns how many transactions moved.
+  Future<int> delete(
+    CustomCategoryModel category,
+    TransactionCategory moveTo,
+  ) async {
+    final moved = await _moveTransactions(
+      category.name,
+      moveTo.name,
+      moveTo.bucket,
+    );
+    await _moveRecurring(category.name, moveTo.name, moveTo.bucket);
+    final budgets = _ref.read(budgetRepositoryProvider);
+    for (final b in await _budgetRows(category.name)) {
+      await budgets.deleteBudget(b.category, b.monthYear);
+    }
+    final now = DateTime.now();
+    await (_db.update(
+      _db.customCategories,
+    )..where((t) => t.id.equals(category.id))).write(
+      CustomCategoriesCompanion(deletedAt: Value(now), updatedAt: Value(now)),
+    );
+    _cloud?.markDeleted('customCategories', category.id);
+    return moved;
+  }
+
+  Future<int> _moveTransactions(
+    String from,
+    String to,
+    BudgetBucket? bucket,
+  ) async {
+    final rows = await (_db.select(
+      _db.transactions,
+    )..where((t) => t.category.equals(from) & t.deletedAt.isNull())).get();
+    final repo = _ref.read(transactionRepositoryProvider);
+    for (final row in rows) {
+      final old = TransactionModel.fromRow(row);
+      final newBucket = old.isTransfer ? null : bucket;
+      await repo.updateTransaction(
+        old,
+        TransactionModel.fromMap({
+          ...old.toMap(),
+          'category': to,
+          'bucket': ?newBucket?.name,
+        }),
+      );
+    }
+    return rows.length;
+  }
+
+  Future<List<Budget>> _budgetRows(String category) => (_db.select(
+    _db.budgets,
+  )..where((t) => t.category.equals(category) & t.deletedAt.isNull())).get();
+
+  Future<void> _moveBudgets(String from, String to) async {
+    final budgets = _ref.read(budgetRepositoryProvider);
+    for (final row in await _budgetRows(from)) {
+      final b = BudgetModel.fromRow(row);
+      await budgets.saveBudget(
+        BudgetModel(
+          category: to,
+          monthYear: b.monthYear,
+          limitAmount: b.limitAmount,
+          spentAmount: 0,
+          rolloverEnabled: b.rolloverEnabled,
+          carriedIn: b.carriedIn,
+        ),
+      );
+      await budgets.deleteBudget(from, b.monthYear);
+    }
+  }
+
+  Future<void> _moveRecurring(
+    String from,
+    String to,
+    BudgetBucket? bucket,
+  ) async {
+    await (_db.update(
+      _db.recurringRules,
+    )..where((t) => t.category.equals(from))).write(
+      RecurringRulesCompanion(
+        category: Value(to),
+        bucket: bucket == null ? const Value.absent() : Value(bucket.name),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 }
 
 final customCategoriesRepositoryProvider = Provider<CustomCategoriesRepository>(
@@ -143,6 +254,21 @@ class CustomCategoryListNotifier
   Future<void> add(CustomCategoryModel category) async {
     await _repo.saveCustomCategory(category);
     await refresh();
+  }
+
+  Future<int> rename(CustomCategoryModel category, String newName) async {
+    final moved = await _repo.rename(category, newName);
+    await refresh();
+    return moved;
+  }
+
+  Future<int> delete(
+    CustomCategoryModel category,
+    TransactionCategory moveTo,
+  ) async {
+    final moved = await _repo.delete(category, moveTo);
+    await refresh();
+    return moved;
   }
 }
 

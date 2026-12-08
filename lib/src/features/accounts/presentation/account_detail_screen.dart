@@ -46,6 +46,7 @@ class AccountDetailScreen extends ConsumerWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => AccountFormSheet(existing: current),
     );
@@ -312,6 +313,7 @@ class AccountDetailScreen extends ConsumerWidget {
                     onPressed: () => showModalBottomSheet(
                       context: context,
                       isScrollControlled: true,
+                      useSafeArea: true,
                       backgroundColor: Colors.transparent,
                       builder: (context) =>
                           LoanFormSheet(presetCardAccount: current),

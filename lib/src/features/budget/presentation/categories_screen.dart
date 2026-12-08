@@ -31,12 +31,12 @@ class CategoriesScreen extends ConsumerWidget {
     final budgets = ref.watch(budgetListProvider).valueOrNull ?? [];
     final txs = ref.watch(transactionListProvider).valueOrNull ?? [];
     final now = DateTime.now();
-    final month = monthKeyOf(now);
+    final month = budgetMonthOf(now);
 
     // This month's total per category (transfers left out).
     final totals = <String, double>{};
     for (final t in txs) {
-      if (t.isTransfer || monthKeyOf(t.date) != month) continue;
+      if (t.isTransfer || budgetMonthOf(t.date) != month) continue;
       totals[t.category] = (totals[t.category] ?? 0) + t.amount;
     }
     final budgetOf = {for (final b in budgets) b.category: b};
@@ -223,6 +223,165 @@ class _CategoryTile extends ConsumerWidget {
     );
   }
 
+  CustomCategoryModel? _custom(WidgetRef ref) {
+    final list = ref.read(customCategoryListProvider).valueOrNull ?? const [];
+    for (final c in list) {
+      if (c.name.toLowerCase() == category.name.toLowerCase()) return c;
+    }
+    return null;
+  }
+
+  Future<void> _refreshLists(WidgetRef ref) => Future.wait([
+    ref.read(transactionListProvider.notifier).refresh(),
+    ref.read(budgetListProvider.notifier).refresh(),
+  ]);
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final custom = _custom(ref);
+    if (custom == null) return;
+    final controller = TextEditingController(text: custom.name);
+    final taken = {
+      for (final c in TransactionCategory.all) c.name.toLowerCase(),
+      TransactionCategory.transfer.name.toLowerCase(),
+      TransactionCategory.cardPayment.name.toLowerCase(),
+    }..remove(custom.name.toLowerCase());
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialog) {
+        String? error;
+        return StatefulBuilder(
+          builder: (dialog, setState) => AlertDialog(
+            title: const Text('Rename category'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 30,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: 'Name',
+                errorText: error,
+                helperText: 'Its transactions and budgets keep it',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final name = controller.text.trim();
+                  if (name.isEmpty) {
+                    setState(() => error = 'Enter a name');
+                  } else if (taken.contains(name.toLowerCase())) {
+                    setState(() => error = 'A category has that name');
+                  } else {
+                    Navigator.pop(dialog, name);
+                  }
+                },
+                child: const Text('Rename'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    controller.dispose();
+    if (newName == null || newName == custom.name) return;
+    await ref.read(customCategoryListProvider.notifier).rename(custom, newName);
+    await _refreshLists(ref);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Renamed to $newName')),
+      );
+    }
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final custom = _custom(ref);
+    if (custom == null) return;
+    // Its transactions need a new home: same group first.
+    final options = [
+      ...TransactionCategory.all.where(
+        (c) =>
+            c.name != custom.name &&
+            c.bucket == custom.bucket,
+      ),
+      ...TransactionCategory.all.where(
+        (c) =>
+            c.name != custom.name &&
+            c.bucket != custom.bucket &&
+            (c.bucket == BudgetBucket.income) ==
+                (custom.bucket == BudgetBucket.income),
+      ),
+    ];
+    if (options.isEmpty) return;
+    var moveTo = options.first;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialog, setState) => AlertDialog(
+          title: Text('Delete "${custom.name}"?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Its budgets are removed. Move its transactions and '
+                'recurring payments to:',
+              ),
+              AppSizes.h12,
+              DropdownButtonFormField<String>(
+                initialValue: moveTo.name,
+                isExpanded: true,
+                items: [
+                  for (final c in options)
+                    DropdownMenuItem(
+                      value: c.name,
+                      child: Text('${c.icon}  ${c.name}'),
+                    ),
+                ],
+                onChanged: (v) => setState(
+                  () => moveTo = options.firstWhere((c) => c.name == v),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(
+                'Delete',
+                style: TextStyle(color: dialog.colors.error),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final moved = await ref
+        .read(customCategoryListProvider.notifier)
+        .delete(custom, moveTo);
+    await _refreshLists(ref);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            moved == 0
+                ? 'Deleted "${custom.name}"'
+                : 'Deleted "${custom.name}"; $moved transaction'
+                      '${moved == 1 ? '' : 's'} moved to ${moveTo.name}',
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
@@ -344,6 +503,18 @@ class _CategoryTile extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (isCustom)
+                    PopupMenuButton<String>(
+                      tooltip: 'Rename or delete',
+                      icon: Icon(Icons.more_vert, color: colors.textMuted),
+                      onSelected: (action) => action == 'rename'
+                          ? _rename(context, ref)
+                          : _delete(context, ref),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'rename', child: Text('Rename')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                    ),
                 ],
               ),
               if (b != null) ...[

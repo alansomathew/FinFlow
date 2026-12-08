@@ -15,6 +15,15 @@ class SmsRepository {
 
   AppDatabase get _db => _ref.read(appDatabaseProvider);
 
+  /// Every staged SMS whose text is still kept, newest first (for the
+  /// anonymised sample export).
+  Future<List<SmsInboxData>> allWithText() {
+    final query = _db.select(_db.smsInbox)
+      ..where((t) => t.deletedAt.isNull() & t.messageBody.equals('').not())
+      ..orderBy([(t) => OrderingTerm.desc(t.date)]);
+    return query.get();
+  }
+
   Future<List<SmsInboxData>> getPendingInbox() async {
     final query = _db.select(_db.smsInbox)
       ..where(

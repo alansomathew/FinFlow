@@ -90,19 +90,19 @@ class EnvelopeAlerts {
       if (!settings.alertsOn) return 0;
       if (isQuietHour(now, hours: settings.quietHours)) return 0;
 
-      final month = monthKeyOf(now);
+      final month = budgetMonthOf(now);
       final budgets = await _ref
           .read(budgetRepositoryProvider)
           // The real current month carries limits forward on the 1st.
           .getBudgets(
-            monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
+            monthYear: month == budgetMonthOf(DateTime.now()) ? null : month,
           );
 
       final prefs = await SharedPreferences.getInstance();
       final key = '$_keyPrefix$month';
       final sentBefore = (prefs.getStringList(key) ?? const []).toSet();
       final sentNow = <String>{};
-      final daysLeft = StabilityEngine.daysInMonth(now) - now.day + 1;
+      final daysLeft = StabilityEngine.daysInMonth(now) - budgetDayOf(now) + 1;
       final notifications = _ref.read(notificationServiceProvider);
 
       var count = 0;

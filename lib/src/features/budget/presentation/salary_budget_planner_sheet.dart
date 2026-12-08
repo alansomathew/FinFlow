@@ -76,7 +76,7 @@ class _SalaryBudgetPlannerSheetState
   @override
   void initState() {
     super.initState();
-    _monthYear = monthKeyOf(DateTime.now());
+    _monthYear = budgetMonthOf(DateTime.now());
     _loadSavedIncome();
   }
 

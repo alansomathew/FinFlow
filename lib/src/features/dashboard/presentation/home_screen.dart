@@ -215,6 +215,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const SmsReviewSheet(),
     );
@@ -225,6 +226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const TransactionFormSheet(),
     );
@@ -463,6 +465,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
+                          useSafeArea: true,
                           backgroundColor: Colors.transparent,
                           builder: (context) => const SmsReviewSheet(),
                         );
@@ -486,6 +489,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
+                          useSafeArea: true,
                           backgroundColor: Colors.transparent,
                           builder: (context) => const SmsSandboxSheet(),
                         );
@@ -512,6 +516,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,
+                          useSafeArea: true,
                           backgroundColor: Colors.transparent,
                           builder: (context) => const DebtPlannerSheet(),
                         );

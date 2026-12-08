@@ -12,9 +12,9 @@ String buildSimpleTip({
   required DateTime now,
   required String Function(double amount) formatMoney,
 }) {
-  final thisMonth = monthKeyOf(now);
+  final thisMonth = budgetMonthOf(now);
   final monthTxs = transactions
-      .where((t) => monthKeyOf(t.date) == thisMonth)
+      .where((t) => budgetMonthOf(t.date) == thisMonth)
       .toList();
   final spending = monthTxs.where((t) => t.isSpending).toList();
 

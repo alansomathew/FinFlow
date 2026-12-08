@@ -31,7 +31,7 @@ final salarySplitProvider = FutureProvider.autoDispose<SalarySplit?>((
   ref.watch(budgetListProvider);
   ref.watch(investmentListProvider);
   final repo = ref.read(monthlyPlanRepositoryProvider);
-  final month = monthKeyOf(DateTime.now());
+  final month = budgetMonthOf(DateTime.now());
   ref.watch(monthlyIncomeProvider(month));
   final plan = await repo.buildPlan(month);
   if (plan == null) return null;

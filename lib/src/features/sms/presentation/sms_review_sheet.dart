@@ -90,7 +90,7 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
         .getTransactions();
     final accounts = await ref.read(accountsRepositoryProvider).getAccounts();
     for (final sms in queue) {
-      final parsed = SmsParser.parse(sms.messageBody);
+      final parsed = SmsParser.parse(sms.messageBody, sender: sms.sender);
       if (parsed == null) continue;
       matches[sms.id] = SmsDuplicateDetector.check(
         parsed: parsed,
@@ -278,7 +278,7 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
   }
 
   Future<void> _addItem(SmsInboxData sms) async {
-    final parsed = SmsParser.parse(sms.messageBody);
+    final parsed = SmsParser.parse(sms.messageBody, sender: sms.sender);
     if (parsed == null) {
       await ref.read(smsRepositoryProvider).markSkipped(sms.id);
       await _refresh();
@@ -595,7 +595,7 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
             itemCount: _queue.length,
             itemBuilder: (context, index) {
               final sms = _queue[index];
-              final parsed = SmsParser.parse(sms.messageBody);
+              final parsed = SmsParser.parse(sms.messageBody, sender: sms.sender);
               return Card(
                 color: colors.cardBg,
                 margin: const EdgeInsets.only(bottom: 8),
