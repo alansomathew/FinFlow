@@ -41,14 +41,15 @@ const insightModels = [
 /// Asks Gemini (through Firebase AI Logic, checked by App Check) for the
 /// analysis of a prompt. Returns the raw reply (JSON).
 class GeminiTipsSource {
-  GeminiTipsSource({List<String>? models}) : _models = models;
+  GeminiTipsSource({this.modelOverride});
 
-  final List<String>? _models;
+  /// Models to use instead of the configured ones (tests).
+  final List<String>? modelOverride;
 
   /// Newest first: from Remote Config (`ai_models`) when set there,
   /// otherwise [insightModels].
   List<String> get models =>
-      _models ?? RemoteSettings.aiModels ?? insightModels;
+      modelOverride ?? RemoteSettings.aiModels ?? insightModels;
 
   /// The model that answered last (shown nowhere; useful in logs).
   String? lastModel;

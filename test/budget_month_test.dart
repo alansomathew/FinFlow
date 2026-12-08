@@ -1,9 +1,7 @@
-import 'package:finflow/src/database/app_database.dart';
 import 'package:finflow/src/features/budget/data/budget_repository.dart';
 import 'package:finflow/src/features/transactions/data/transaction_repository.dart';
 import 'package:finflow/src/features/transactions/domain/transaction.dart';
 import 'package:finflow/src/utils/month_key.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'repository_test_helpers.dart';
@@ -63,12 +61,12 @@ void main() {
       await db.close();
     });
     await insertTestAccount(db, id: 'acc1', balance: 100000);
-    Future<void> add(String id, DateTime date) => container
+    Future<void> add(String id, double amount, DateTime date) => container
         .read(transactionRepositoryProvider)
         .addTransaction(
           TransactionModel(
             id: id,
-            amount: 100,
+            amount: amount,
             category: 'Groceries',
             bucket: BudgetBucket.needs,
             accountId: 'acc1',
@@ -76,16 +74,24 @@ void main() {
             payee: 'Store',
           ),
         );
-    await add('before', DateTime(2026, 11, 24));
-    await add('first', DateTime(2026, 11, 25));
-    await add('last', DateTime(2026, 12, 24, 22));
-    await add('after', DateTime(2026, 12, 25));
+    await add('before', 10, DateTime(2026, 11, 24));
+    await add('first', 20, DateTime(2026, 11, 25));
+    await add('last', 40, DateTime(2026, 12, 24, 22));
+    await add('after', 80, DateTime(2026, 12, 25));
 
-    budgetStartDay = 25;
     final budgets = container.read(budgetRepositoryProvider);
-    expect((await budgets.spentByCategory('2026-12'))['Groceries'], 200);
+    Future<double?> spent(String month) async =>
+        (await budgets.spentByCategory(month))['Groceries'];
 
+    // 25 Nov – 24 Dec is the December budget.
+    budgetStartDay = 25;
+    expect(await spent('2026-11'), 10);
+    expect(await spent('2026-12'), 60);
+    expect(await spent('2027-01'), 80);
+
+    // Calendar months.
     budgetStartDay = 1;
-    expect((await budgets.spentByCategory('2026-12'))['Groceries'], 300);
+    expect(await spent('2026-11'), 30);
+    expect(await spent('2026-12'), 120);
   });
 }
