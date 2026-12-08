@@ -59,7 +59,7 @@ class DailyBudgetRepository {
   /// monthly income).
   Future<DailyBudget?> budgetFor([DateTime? day]) async {
     final d = day ?? _now();
-    final monthStart = DateTime(d.year, d.month);
+    final monthStart = budgetMonthRange(budgetMonthOf(d)).start;
     final dayStart = _startOfDay(d);
 
     final flexible = await _flexibleBudget(monthStart);
@@ -73,12 +73,12 @@ class DailyBudgetRepository {
   }
 
   Future<double?> _flexibleBudget(DateTime monthStart) async {
-    final month = monthKeyOf(monthStart);
+    final month = budgetMonthOf(monthStart);
     final budgets = _ref.read(budgetRepositoryProvider);
     // Asking for the real current month without a month key also carries
     // last month's limits forward on the 1st, as the budget screen does.
     final envelopes = await budgets.getBudgets(
-      monthYear: month == monthKeyOf(DateTime.now()) ? null : month,
+      monthYear: month == budgetMonthOf(DateTime.now()) ? null : month,
     );
 
     // With an income (the salary planner's, or the typical one of the last
@@ -99,7 +99,7 @@ class DailyBudgetRepository {
       monthlyIncome: await budgets.getMonthlyIncome(month),
       fixedSpentThisMonth: await _spent(
         monthStart,
-        DateTime(monthStart.year, monthStart.month + 1),
+        budgetMonthRange(month).end,
         fixed: true,
       ),
     );

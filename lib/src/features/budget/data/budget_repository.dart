@@ -143,7 +143,7 @@ class BudgetRepository {
   /// requested for history) so viewing history never mutates data.
   Future<List<BudgetModel>> getBudgets({String? monthYear}) async {
     final isCurrentMonth = monthYear == null;
-    final targetMonth = monthYear ?? monthKeyOf(DateTime.now());
+    final targetMonth = monthYear ?? budgetMonthOf(DateTime.now());
 
     var limits = await _getLimits(targetMonth);
     if (limits.isEmpty && isCurrentMonth) {
@@ -163,9 +163,7 @@ class BudgetRepository {
   /// or transfers), deleted rows excluded. Amounts are integer paise in
   /// the database, so the sums are exact.
   Future<Map<String, double>> spentByCategory(String monthYear) async {
-    final parts = monthYear.split('-');
-    final start = DateTime(int.parse(parts[0]), int.parse(parts[1]));
-    final end = DateTime(start.year, start.month + 1);
+    final (:start, :end) = budgetMonthRange(monthYear);
 
     final t = _db.transactions;
     final total = t.amount.sum();

@@ -54,6 +54,7 @@ Future<void> showMoveMoney(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
@@ -79,7 +80,7 @@ class _MoveMoneySheetState extends ConsumerState<_MoveMoneySheet> {
   String? _to;
   final _amount = TextEditingController();
   bool _saving = false;
-  final _month = monthKeyOf(DateTime.now());
+  final _month = budgetMonthOf(DateTime.now());
 
   @override
   void initState() {

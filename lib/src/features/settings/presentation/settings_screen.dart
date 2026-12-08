@@ -11,14 +11,17 @@ import '../../../database/clear_data_service.dart';
 import '../../../database/database_provider.dart';
 import '../../../services/app_lock_service.dart';
 import '../../../services/app_settings_service.dart';
+import '../../../services/budget_period_service.dart';
 import '../../../services/export_service.dart';
 import '../../../services/notification_settings.dart';
 import '../../../services/pro_tier_service.dart';
 import '../../../sync/cloud_writer.dart';
+import '../../../utils/month_key.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../budget/data/budget_repository.dart';
 import '../../budget/data/custom_categories_repository.dart';
+import '../../budget/presentation/categories_screen.dart';
 import '../../debt/data/debt_repository.dart';
 import '../../goals/data/goals_repository.dart';
 import '../../insights/application/ai_tips_controller.dart';
@@ -28,6 +31,7 @@ import '../../investments/data/investments_repository.dart';
 import '../../legal/domain/legal_document.dart';
 import '../../legal/presentation/legal_screen.dart';
 import '../../transactions/data/transaction_repository.dart';
+import '../../transactions/presentation/recurring_payments_screen.dart';
 import '../../onboarding/presentation/onboarding_screen.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../profile/presentation/profile_setup_screen.dart';
@@ -89,6 +93,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
 
             _section('Money'),
+            _tile(
+              icon: Icons.event_repeat_rounded,
+              title: 'Budget month starts on',
+              subtitle: ref.watch(budgetStartDayProvider) == 1
+                  ? 'The 1st (calendar months). Paid on another day? '
+                        'Start your budget month on payday.'
+                  : 'The ${_ordinal(ref.watch(budgetStartDayProvider))} of '
+                        'each month · now '
+                        '${budgetMonthSpan(budgetMonthOf(DateTime.now()))}',
+              onTap: _pickBudgetStartDay,
+            ),
+            _tile(
+              icon: Icons.repeat_rounded,
+              title: 'Recurring payments',
+              subtitle: 'See, change or stop rent, subscriptions and other '
+                  'repeats',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const RecurringPaymentsScreen(),
+                ),
+              ),
+            ),
+            _tile(
+              icon: Icons.category_outlined,
+              title: 'Categories',
+              subtitle: 'Budgets and spending; rename or delete your own',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CategoriesScreen()),
+              ),
+            ),
             _tile(
               icon: Icons.currency_rupee_rounded,
               title: 'Currency',
@@ -190,6 +224,64 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   // ---------- building blocks ----------
+
+  static String _ordinal(int n) {
+    if (n >= 11 && n <= 13) return '${n}th';
+    return switch (n % 10) {
+      1 => '${n}st',
+      2 => '${n}nd',
+      3 => '${n}rd',
+      _ => '${n}th',
+    };
+  }
+
+  /// Budget month start day: budgets, the salary plan, the daily limit and
+  /// the health score all follow it.
+  Future<void> _pickBudgetStartDay() async {
+    final current = ref.read(budgetStartDayProvider);
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: const Text('Budget month starts on'),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(
+              'Pick the day your salary usually arrives. With the 25th, '
+              '25 Nov to 24 Dec is your December budget.',
+              style: TextStyle(color: context.colors.textSecondary),
+            ),
+          ),
+          SizedBox(
+            height: 320,
+            width: 280,
+            child: ListView(
+              children: [
+                for (var d = 1; d <= 28; d++)
+                  ListTile(
+                    title: Text(
+                      d == 1 ? '1st (calendar months)' : _ordinal(d),
+                    ),
+                    trailing: d == current
+                        ? Icon(Icons.check_rounded, color: context.colors.primary)
+                        : null,
+                    onTap: () => Navigator.of(dialog).pop(d),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || picked == current) return;
+    await ref.read(budgetStartDayProvider.notifier).set(picked);
+    // Every list reloads, so budgets, plans and limits use the new months.
+    await Future.wait([
+      ref.read(transactionListProvider.notifier).refresh(),
+      ref.read(budgetListProvider.notifier).refresh(),
+      ref.read(accountListProvider.notifier).refresh(),
+    ]);
+  }
 
   Widget _section(String title) {
     final colors = context.colors;

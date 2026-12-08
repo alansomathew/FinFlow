@@ -50,6 +50,7 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
     final saved = await showModalBottomSheet<InvestmentModel>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const InvestmentFormSheet(),
     );
@@ -60,6 +61,7 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
     final saved = await showModalBottomSheet<InvestmentModel>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => InvestmentFormSheet(existing: investment),
     );
@@ -79,6 +81,7 @@ class _InvestmentsTabState extends ConsumerState<InvestmentsTab>
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(

@@ -47,6 +47,7 @@ class _GoalsListScreenState extends ConsumerState<GoalsListScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const GoalFormSheet(),
     );
@@ -56,6 +57,7 @@ class _GoalsListScreenState extends ConsumerState<GoalsListScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => GoalFormSheet(existing: goal),
     );

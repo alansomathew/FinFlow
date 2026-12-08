@@ -204,6 +204,7 @@ class CommitmentsCard extends ConsumerWidget {
                 onTap: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
+                  useSafeArea: true,
                   backgroundColor: colors.surface,
                   shape: const RoundedRectangleBorder(
                     borderRadius: BorderRadius.vertical(

@@ -131,7 +131,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool? _smsOn;
 
   bool _busy = false;
-  final _month = monthKeyOf(DateTime.now());
+  final _month = budgetMonthOf(DateTime.now());
 
   static const _suggested = {
     BudgetBucket.needs: ['Rent', 'Groceries', 'Utilities', 'Transport'],

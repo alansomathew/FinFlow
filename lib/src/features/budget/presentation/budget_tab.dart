@@ -43,6 +43,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => const SalaryBudgetPlannerSheet(),
     );
   }
@@ -306,6 +307,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
       // splashes, which paint on the nearest Material ancestor.
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) {
         final colors = context.colors;
         return Material(
@@ -386,6 +388,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
       // Transparent here, not colors.surface -- see _showHistorySheet.
       backgroundColor: Colors.transparent,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) {
         final colors = context.colors;
         return Material(
@@ -463,7 +466,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
   Widget build(BuildContext context) {
     final budgetsAsync = ref.watch(budgetListProvider);
     final income = ref
-        .watch(monthlyIncomeProvider(monthKeyOf(DateTime.now())))
+        .watch(monthlyIncomeProvider(budgetMonthOf(DateTime.now())))
         .valueOrNull;
     final colors = context.colors;
 
@@ -539,11 +542,19 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
     );
   }
 
+  /// 'December 2026', or with a custom start day 'December 2026 ·
+  /// 25 Nov – 24 Dec'.
+  String _budgetMonthTitle() {
+    final key = budgetMonthOf(DateTime.now());
+    final parts = key.split('-').map(int.parse).toList();
+    final name = DateFormat('MMMM yyyy').format(DateTime(parts[0], parts[1]));
+    final span = budgetMonthSpan(key);
+    return span == null ? name : '$name · $span';
+  }
+
   /// Days left in the current month, today included.
   int _daysLeft() {
-    final now = DateTime.now();
-    final last = DateTime(now.year, now.month + 1, 0).day;
-    return last - now.day + 1;
+    return daysLeftInMonth(DateTime.now());
   }
 
   /// Month at a glance: spent of budget, what's left and per day.
@@ -737,7 +748,7 @@ class _BudgetTabState extends ConsumerState<BudgetTab> {
             children: [
               Expanded(
                 child: Text(
-                  DateFormat('MMMM yyyy').format(DateTime.now()),
+                  _budgetMonthTitle(),
                   style: TextStyle(
                     color: colors.textPrimary,
                     fontSize: 16,

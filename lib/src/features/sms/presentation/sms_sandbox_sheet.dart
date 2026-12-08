@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
@@ -11,6 +15,7 @@ import '../../transactions/data/transaction_repository.dart';
 import '../../transactions/domain/transaction.dart';
 import '../data/sms_repository.dart';
 import '../domain/sms_duplicate_detector.dart';
+import '../domain/sms_sample_export.dart';
 import '../../budget/data/custom_categories_repository.dart';
 
 class SmsSandboxSheet extends ConsumerStatefulWidget {
@@ -309,6 +314,55 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
     _loadQueue();
   }
 
+  /// Shares the bank SMS on this phone, anonymised, as test samples for
+  /// FinFlow's SMS parser (step 7.1). Asks first and shows what is masked.
+  Future<void> _exportSamples() async {
+    final rows = await ref.read(smsRepositoryProvider).allWithText();
+    if (!mounted) return;
+    if (rows.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No bank SMS on this phone yet.')),
+      );
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Share SMS samples?'),
+        content: Text(
+          'Creates a file with ${rows.length} bank SMS to help FinFlow read '
+          'your bank\'s messages. Reference and phone numbers, UPI IDs of '
+          'people and names after Mr/Mrs/Ms are masked; amounts, dates, '
+          'merchants and the last 4 digits of accounts stay. Open the file '
+          'and check it before you send it to anyone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Create file'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final json = buildSampleJson([
+      for (final r in rows) (sender: r.sender, body: r.messageBody),
+    ]);
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/finflow_sms_samples.json');
+    await file.writeAsString(json);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path)],
+        text: 'FinFlow SMS samples (anonymised)',
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -338,13 +392,24 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
                 ),
               ),
               AppSizes.h12,
-              Text(
-                'SMS Parsing Simulator',
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'SMS Parsing Simulator',
+                      style: TextStyle(
+                        color: colors.textPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _exportSamples,
+                    icon: const Icon(Icons.ios_share_rounded, size: 16),
+                    label: const Text('Share samples'),
+                  ),
+                ],
               ),
               AppSizes.h16,
 

@@ -58,9 +58,35 @@ class RecurringRepository {
         );
   }
 
+  /// Stops a rule: nothing more is posted. Payments already posted stay.
   Future<void> deactivate(String id) async {
     await (_db.update(_db.recurringRules)..where((t) => t.id.equals(id))).write(
-      const RecurringRulesCompanion(isActive: Value(false)),
+      RecurringRulesCompanion(
+        isActive: const Value(false),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// Changes a rule from its next payment on. Payments already posted are
+  /// not touched.
+  Future<void> updateRule(
+    String id, {
+    required double amount,
+    required String payee,
+    required String frequency,
+    required DateTime nextDueDate,
+    String? accountId,
+  }) async {
+    await (_db.update(_db.recurringRules)..where((t) => t.id.equals(id))).write(
+      RecurringRulesCompanion(
+        amount: Value(amount),
+        payee: Value(payee),
+        frequency: Value(frequency),
+        nextDueDate: Value(nextDueDate),
+        accountId: accountId == null ? const Value.absent() : Value(accountId),
+        updatedAt: Value(DateTime.now()),
+      ),
     );
   }
 
@@ -136,3 +162,10 @@ class RecurringRepository {
 final recurringRepositoryProvider = Provider<RecurringRepository>((ref) {
   return RecurringRepository(ref);
 });
+
+/// Active recurring rules, soonest first. Invalidate after a change.
+final recurringRuleListProvider =
+    FutureProvider.autoDispose<List<RecurringRule>>((ref) async {
+      final rules = await ref.read(recurringRepositoryProvider).getActiveRules();
+      return rules..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
+    });

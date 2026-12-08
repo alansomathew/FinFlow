@@ -391,6 +391,12 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 
 - 2026-12-01 1.3b fix: the v14 upgrade step called the shared backfill, which now reads `to_account_id`; from v13 that column does not exist until the v15 rebuild, so every upgrade from v13 or older would have failed on first launch. Caught by `money_migration_test`. The v14 step now calls `backfillOpeningBalances(includeTransfers: false)`. Lesson: a migration step must not call code that reads the *current* schema; it should use SQL written for the schema at that version.
 
+- 2026-12-07 extras: legal pages (Privacy Policy, Terms, Data Policy, account deletion) in `legal/`, bundled in the app and published by GitHub Pages; AI coach is opt-in with recorded consent and never for under-18s; reviewed SMS text cleared after 30 days.
+- 2026-12-07 5.1 completion: budget month start day (1–28) in Settings → Money. A period is named after the month it ends in (start 25: 25 Nov – 24 Dec is '2026-12'), so existing month keys, budgets and salary entries keep working when the day changes. `budgetStartDay` is a global read by `budgetMonthOf`/`budgetMonthRange`; loaded in main and the background job. Budgets, salary plan, daily limit, health score, envelope alerts, month close, tips and the AI coach follow it; analytics charts and commitments stay on calendar months.
+- 2026-12-07: recurring payments screen (see, change, stop) and rename/delete for custom categories (transactions, budgets and repeats follow; delete moves transactions to a chosen category). Tall bottom sheets use `useSafeArea` so they stop below the status bar.
+
+- 2026-12-08 P7: the corpus's first 94 messages are format samples written from known bank alert formats, not real SMS; accuracy on them is an upper bound until real samples replace them. Remote patterns are accepted only when every regex compiles and the version is not lower than the bundled one; an empty value rolls back.
+
 ## Decision log
 
 | Decision | Chosen option | Why |
@@ -420,7 +426,7 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 - P6: confirm Firebase AI Logic's Gemini Developer API runs on the Spark plan and its free quota, at 6.3 pickup
 - P6: stock-price provider (roadmap open decision #1) — open; P6 ships MF NAV only unless decided
 - P6: Gemini model tier and monthly cap — answered at 6.3 pickup against real cost
-- P7: source of real SMS samples for the corpus (your own phone + volunteers?) — **Q7**
+- P7: source of real SMS samples — answered 2026-12-08: the app's "Share samples" export (anonymised) from the developer's phone and volunteers; corpus starts with format samples written from known bank formats
 - P9: fog, researched at pickup
 
 ## Always / Never
@@ -440,9 +446,9 @@ Multi-currency (FR-12), joint wallet (FR-13), receipt OCR, Excel export, CAS imp
 | P2 Notifications & daily budget | Done |
 | P3 Monthly plan & Health Score | Done |
 | P4 On-device background engine | Done |
-| P5 Security, settings, onboarding | In progress — 5.1 settings, 5.2 app lock done; 5.3 encryption code written but switched off (Flutter 3.44 + AGP 9 doesn't package the SQLite3MultipleCiphers library into the APK; app falls back to plain SQLite, cipher tests skip) — re-enable after a Flutter fix; 5.4 App Check/Crashlytics/Performance code written (console registration + enforcement pending); 5.5 onboarding (profile step + 5-step set-up guide) written — P5 code complete |
-| P6 Investments live data & AI tips | In progress — 6.1 AMFI NAV code written (schema v23, fund search, daily refresh); 6.2, 6.3 next |
-| P7 SMS coverage | Not started |
+| P5 Security, settings, onboarding | Code done except 5.3 — 5.3 encryption switched off (Flutter 3.44 + AGP 9 doesn't package SQLite3MultipleCiphers; launch blocker, retry on a Flutter fix); 5.4 console: Play Integrity + debug token + Firestore enforcement + Crashlytics test crash pending; 5.1 budget month start day added 2026-12-07 |
+| P6 Investments live data & AI tips | Code done — 6.1 AMFI NAV (v23), 6.2 SIP tracker with step-up, NAV-based units and XIRR (v24), 6.3 AI money coach (automatic analysis, opt-in consent, adults only, newest Gemini model first). Pending: AI Logic console set-up, Blaze billing before launch |
+| P7 SMS coverage | Code done — 7.1 parser rewrite (OTP/reminder/offer/failed rejection, balance-aware amounts, 8 merchant formats, 23-bank pattern table), corpus of 94 format samples from 23 banks/cards/UPI apps (type/amount 100%, account 100%, payee 100% in a JS port run; Dart run pending), anonymised sample export in the SMS simulator; 7.2 `sms_patterns` + `ai_models` via Remote Config with 12 h cache, bundled fallback and rollback. Pending: replace format samples with ≥200 real anonymised SMS (Q7) |
 | P8 Monetisation & release | Not started |
 | P9 Pro extras | Fog / post-launch |
 | P10 Blaze + Cloud Functions | Post-launch |
