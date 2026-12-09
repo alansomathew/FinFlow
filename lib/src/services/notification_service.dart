@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -126,7 +127,9 @@ class LocalNotificationService implements NotificationService {
   Future<NotificationTarget?> _init() async {
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/launcher_icon'),
+        // One-colour status bar icon (res/drawable/ic_stat_finflow.xml);
+        // the full-colour launcher icon shows as a white square there.
+        android: AndroidInitializationSettings('@drawable/ic_stat_finflow'),
       ),
       onDidReceiveNotificationResponse: (response) {
         final target = NotificationTarget.fromPayload(response.payload);
@@ -225,6 +228,9 @@ class LocalNotificationService implements NotificationService {
         channel.id,
         channel.name,
         channelDescription: channel.description,
+        icon: 'ic_stat_finflow',
+        // FinFlow indigo for the icon and accents.
+        color: const Color(0xFF6366F1),
         importance: channel.importance,
         priority: channel.importance == Importance.high
             ? Priority.high
