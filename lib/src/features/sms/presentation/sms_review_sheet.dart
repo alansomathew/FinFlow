@@ -15,6 +15,7 @@ import '../data/sms_device_service.dart';
 import '../data/sms_repository.dart';
 import '../domain/sms_duplicate_detector.dart';
 import '../../budget/data/custom_categories_repository.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 /// Confidence threshold above which a parse is shown in green rather than
 /// amber -- purely a visual signal now. Every parsed SMS still requires an
@@ -294,6 +295,10 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
             'Free tier allows up to $kFreeSmsParseLimit SMS parses per month. Upgrade to Pro for unlimited.',
           ),
           backgroundColor: context.colors.warning,
+          action: SnackBarAction(
+            label: 'See Pro',
+            onPressed: () => openPro(context),
+          ),
         ),
       );
       return;

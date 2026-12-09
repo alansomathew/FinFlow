@@ -18,6 +18,7 @@ import '../../budget/data/budget_repository.dart';
 import '../data/net_worth_repository.dart';
 import '../domain/net_worth_calculator.dart';
 import '../../../utils/month_key.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 const _rangePresets = ['This Month', 'Last 3 Months', 'This Year', 'All Time'];
 
@@ -567,6 +568,10 @@ class _AdvancedAnalyticsUpsell extends StatelessWidget {
                     fontSize: 12,
                     height: 1.4,
                   ),
+                ),
+                TextButton(
+                  onPressed: () => openPro(context),
+                  child: const Text('See FinFlow Pro'),
                 ),
               ],
             ),

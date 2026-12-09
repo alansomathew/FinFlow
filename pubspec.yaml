@@ -61,6 +61,9 @@ dependencies:
   firebase_performance: ^0.10.1+10
   # Same Firebase release as firebase_core 3.15.x (step 7.2).
   firebase_remote_config: ^5.4.7
+  # Google Play billing for FinFlow Pro (step 8.1).
+  in_app_purchase: ^3.3.1
+  in_app_purchase_android: ^0.5.0
   firebase_auth: ^5.3.1
   cloud_firestore: ^5.4.4
   google_sign_in: ^7.2.0

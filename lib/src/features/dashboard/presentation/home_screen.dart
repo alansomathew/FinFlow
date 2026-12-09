@@ -37,6 +37,7 @@ import '../../../background/tasks/bill_reminders.dart';
 import '../../insights/presentation/health_score_card.dart';
 import '../../profile/data/profile_repository.dart';
 import '../../settings/presentation/settings_screen.dart';
+import '../../../services/billing_service.dart';
 
 final activeTabProvider = StateProvider<int>((ref) => 0);
 
@@ -56,6 +57,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // FinFlow Pro from Google Play: restores or ends Pro (step 8.1).
+      unawaited(ref.read(billingProvider.notifier).start());
       await _checkSmsReview();
       await _setUpNotifications();
       unawaited(_refreshNavs());

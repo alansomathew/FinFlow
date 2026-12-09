@@ -17,6 +17,7 @@ import '../data/sms_repository.dart';
 import '../domain/sms_duplicate_detector.dart';
 import '../domain/sms_sample_export.dart';
 import '../../budget/data/custom_categories_repository.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 class SmsSandboxSheet extends ConsumerStatefulWidget {
   const SmsSandboxSheet({super.key});
@@ -242,6 +243,10 @@ class _SmsSandboxSheetState extends ConsumerState<SmsSandboxSheet> {
             'Free tier allows up to $kFreeSmsParseLimit SMS parses per month. Upgrade to Pro for unlimited.',
           ),
           backgroundColor: context.colors.warning,
+          action: SnackBarAction(
+            label: 'See Pro',
+            onPressed: () => openPro(context),
+          ),
         ),
       );
       return;

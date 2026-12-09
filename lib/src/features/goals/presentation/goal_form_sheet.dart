@@ -6,6 +6,7 @@ import '../../../constants/app_sizes.dart';
 import '../../../constants/app_theme.dart';
 import '../../accounts/data/accounts_repository.dart';
 import '../data/goals_repository.dart';
+import '../../pro/presentation/pro_screen.dart';
 
 const _goalIcons = [
   '🎯',
@@ -112,11 +113,7 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
       if (!allowed) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Free tier allows up to $kFreeGoalLimit savings goals. Upgrade to Pro for unlimited.',
-              ),
-            ),
+            proSnackBar(context, 'Free tier allows up to $kFreeGoalLimit savings goals. Upgrade to Pro for unlimited.'),
           );
         }
         return;
