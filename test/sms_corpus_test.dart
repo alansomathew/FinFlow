@@ -50,7 +50,9 @@ void main() {
           if (p.payee == e['payee']) {
             payeeRight++;
           } else {
-            misses.add('payee ${c['bank']}: want ${e['payee']}, got ${p.payee}');
+            misses.add(
+              'payee ${c['bank']}: want ${e['payee']}, got ${p.payee}',
+            );
           }
         }
       }

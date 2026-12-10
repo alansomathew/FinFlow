@@ -195,7 +195,10 @@ class _LoanFormSheetState extends ConsumerState<LoanFormSheet> {
       if (!allowed) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            proSnackBar(context, 'Free tier allows up to $kFreeLoanLimit loans. Upgrade to Pro for unlimited.'),
+            proSnackBar(
+              context,
+              'Free tier allows up to $kFreeLoanLimit loans. Upgrade to Pro for unlimited.',
+            ),
           );
         }
         return;

@@ -115,7 +115,10 @@ class _AccountFormSheetState extends ConsumerState<AccountFormSheet> {
       if (!allowed) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            proSnackBar(context, 'Free tier allows up to $kFreeAccountLimit accounts. Upgrade to Pro for unlimited.'),
+            proSnackBar(
+              context,
+              'Free tier allows up to $kFreeAccountLimit accounts. Upgrade to Pro for unlimited.',
+            ),
           );
         }
         return;

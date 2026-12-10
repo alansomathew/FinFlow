@@ -42,8 +42,9 @@ class PlayStoreApi implements StoreApi {
   }
 
   @override
-  Future<bool> buy(ProductDetails product) =>
-      _iap.buyNonConsumable(purchaseParam: PurchaseParam(productDetails: product));
+  Future<bool> buy(ProductDetails product) => _iap.buyNonConsumable(
+    purchaseParam: PurchaseParam(productDetails: product),
+  );
 
   @override
   Future<void> complete(PurchaseDetails purchase) =>
@@ -107,11 +108,8 @@ class BillingState {
 /// Known risk (accepted for launch): the check runs on the phone, with no
 /// server verification; fixed in P10.
 class BillingController extends StateNotifier<BillingState> {
-  BillingController(
-    this._ref,
-    this._store, {
-    this.keepManualPro = kDebugMode,
-  }) : super(const BillingState());
+  BillingController(this._ref, this._store, {this.keepManualPro = kDebugMode})
+    : super(const BillingState());
 
   final Ref _ref;
   final StoreApi _store;
@@ -163,7 +161,8 @@ class BillingController extends StateNotifier<BillingState> {
           if (mounted) {
             state = state.copyWith(
               busy: true,
-              message: 'Payment pending. Pro turns on when Google Play '
+              message:
+                  'Payment pending. Pro turns on when Google Play '
                   'confirms it.',
             );
           }
@@ -179,7 +178,8 @@ class BillingController extends StateNotifier<BillingState> {
           if (mounted) {
             state = state.copyWith(
               busy: false,
-              message: 'The purchase didn\'t go through. Nothing was '
+              message:
+                  'The purchase didn\'t go through. Nothing was '
                   'charged.',
             );
           }
@@ -250,7 +250,6 @@ class BillingController extends StateNotifier<BillingState> {
 
 final storeApiProvider = Provider<StoreApi>((ref) => PlayStoreApi());
 
-final billingProvider =
-    StateNotifierProvider<BillingController, BillingState>(
-      (ref) => BillingController(ref, ref.watch(storeApiProvider)),
-    );
+final billingProvider = StateNotifierProvider<BillingController, BillingState>(
+  (ref) => BillingController(ref, ref.watch(storeApiProvider)),
+);

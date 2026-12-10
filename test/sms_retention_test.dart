@@ -10,8 +10,9 @@ void main() {
   setUp(() => db = makeTestDatabase());
   tearDown(() => db.close());
 
-  Future<void> add(String id, DateTime date, {bool parsed = false}) =>
-      db.into(db.smsInbox).insert(
+  Future<void> add(String id, DateTime date, {bool parsed = false}) => db
+      .into(db.smsInbox)
+      .insert(
         SmsInboxCompanion.insert(
           id: id,
           messageBody: 'Rs 500 debited',

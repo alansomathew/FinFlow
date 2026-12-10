@@ -142,27 +142,41 @@ class SmsParser {
 
   static final _ref = [
     _re(r'UPI/(?:P2[AM]/)?(\d{9,14})'),
-    _re(r'\b(?:UPI\s*REF(?:\s*NO)?|REF\s*NO|REFNO|RRN|REF|UPI|TXN\s*ID|TXN)[:#.\s]*([A-Z0-9]{6,16})\b'),
+    _re(
+      r'\b(?:UPI\s*REF(?:\s*NO)?|REF\s*NO|REFNO|RRN|REF|UPI|TXN\s*ID|TXN)[:#.\s]*([A-Z0-9]{6,16})\b',
+    ),
   ];
 
   /// Merchant or payee, most specific formats first. Group 1 is the name.
   static final _merchant = [
     // ICICI card: "... on 22-Nov-26 on BHARAT FUEL CEN."
-    _re(r"\bON\s+\d{1,2}-[A-Z]{3}-\d{2,4}\s+(?:ON|AT)\s+([A-Z0-9][A-Z0-9 &'\-]{2,30}?)\."),
+    _re(
+      r"\bON\s+\d{1,2}-[A-Z]{3}-\d{2,4}\s+(?:ON|AT)\s+([A-Z0-9][A-Z0-9 &'\-]{2,30}?)\.",
+    ),
     // "UPI/P2M/433912345685/ZOMATO", "towards UPI/433.../SWIGGY."
-    _re(r"UPI/(?:P2[AM]/)?\d{6,}/([A-Z0-9][A-Z0-9 &.'\-]{1,30}?)(?=/|\n|\.\s|\.$|\s+(?:AVL|NOT|ON|REF|BAL|TOTAL)\b|\s+\d|$)"),
+    _re(
+      r"UPI/(?:P2[AM]/)?\d{6,}/([A-Z0-9][A-Z0-9 &.'\-]{1,30}?)(?=/|\n|\.\s|\.$|\s+(?:AVL|NOT|ON|REF|BAL|TOTAL)\b|\s+\d|$)",
+    ),
     // ICICI: "debited for Rs 500 on 01-Dec-26; SWIGGY credited."
     _re(r"[;,]\s*([A-Z][A-Z0-9 &.'\-]{1,30}?)\s+CREDITED"),
     // "to VPA swiggy@icici", "from ramesh@okaxis"
     _re(r"\b(?:TO|FROM|BY)\s+(?:VPA\s+)?([A-Z][A-Z0-9._\-]{1,40})@[A-Z0-9.]+"),
     // SBI: "trf to SWIGGY Refno", "Transferred to Mr. RAMESH KUMAR."
-    _re(r"\b(?:TRF|TRANSFERRED)\s+TO\s+(?:(?:MR|MRS|MS)\.?\s+)?([A-Z][A-Z0-9 &.'\-]{1,30}?)(?=\s+REF|\.\s|\.$|\s+ON\b|\s+AVL|\s*\(|$)"),
+    _re(
+      r"\b(?:TRF|TRANSFERRED)\s+TO\s+(?:(?:MR|MRS|MS)\.?\s+)?([A-Z][A-Z0-9 &.'\-]{1,30}?)(?=\s+REF|\.\s|\.$|\s+ON\b|\s+AVL|\s*\(|$)",
+    ),
     // "NEFT Cr-ACME CORP-SALARY", "NEFT/ACME CORP/SALARY"
-    _re(r"\b(?:NEFT|IMPS|RTGS)\s*(?:CR)?\s*[-/]\s*([A-Z][A-Z0-9 &.]{2,30}?)\s*[-/]"),
+    _re(
+      r"\b(?:NEFT|IMPS|RTGS)\s*(?:CR)?\s*[-/]\s*([A-Z][A-Z0-9 &.]{2,30}?)\s*[-/]",
+    ),
     // Axis card: the line after the date and time.
-    _re(r"\d{2}-\d{2}-\d{2,4},?\s+\d{2}:\d{2}(?::\d{2})?(?:\s*IST)?\s*\n([^\n]{3,40})\n"),
+    _re(
+      r"\d{2}-\d{2}-\d{2,4},?\s+\d{2}:\d{2}(?::\d{2})?(?:\s*IST)?\s*\n([^\n]{3,40})\n",
+    ),
     // "to SWIGGY.", "at AMAZON INDIA on", "Info: ZOMATO", "towards NETFLIX"
-    _re(r"\b(?:TO|AT|INFO:?|TOWARDS|FROM|BY|FOR)\s+([A-Z][A-Z0-9 &.'\-]{1,40}?)(?=\s+ON\b|\s+REF|\s+AVL|\s+BAL|\.\s|\.$|\s*\(|\s+UPI|\s+VIA|\s+USING|\s+FOR\b|\s+(?:FROM|IN)\b|\s+DATED|\s*$|\n)"),
+    _re(
+      r"\b(?:TO|AT|INFO:?|TOWARDS|FROM|BY|FOR)\s+([A-Z][A-Z0-9 &.'\-]{1,40}?)(?=\s+ON\b|\s+REF|\s+AVL|\s+BAL|\.\s|\.$|\s*\(|\s+UPI|\s+VIA|\s+USING|\s+FOR\b|\s+(?:FROM|IN)\b|\s+DATED|\s*$|\n)",
+    ),
   ];
 
   static final _badPayee = _re(

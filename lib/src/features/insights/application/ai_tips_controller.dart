@@ -380,8 +380,9 @@ class AiTipsController extends StateNotifier<AiTipsState> {
       for (final m in earlier)
         if (totals[m] case final row?)
           MonthTotals(
-            label: DateFormat('MMM yyyy').format(budgetMonthRange(m).end
-                .subtract(const Duration(days: 1))),
+            label: DateFormat(
+              'MMM yyyy',
+            ).format(budgetMonthRange(m).end.subtract(const Duration(days: 1))),
             income: row[0],
             needs: row[1],
             wants: row[2],

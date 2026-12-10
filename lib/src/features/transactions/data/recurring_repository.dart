@@ -166,6 +166,8 @@ final recurringRepositoryProvider = Provider<RecurringRepository>((ref) {
 /// Active recurring rules, soonest first. Invalidate after a change.
 final recurringRuleListProvider =
     FutureProvider.autoDispose<List<RecurringRule>>((ref) async {
-      final rules = await ref.read(recurringRepositoryProvider).getActiveRules();
+      final rules = await ref
+          .read(recurringRepositoryProvider)
+          .getActiveRules();
       return rules..sort((a, b) => a.nextDueDate.compareTo(b.nextDueDate));
     });

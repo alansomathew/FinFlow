@@ -38,9 +38,18 @@ void main() {
     final broken = _bundled()
       ..['version'] = 3
       ..['ignore'] = ['(unclosed'];
-    expect(identical(SmsPatternSet.choose(jsonEncode(broken)), SmsPatternSet.bundled), isTrue);
+    expect(
+      identical(
+        SmsPatternSet.choose(jsonEncode(broken)),
+        SmsPatternSet.bundled,
+      ),
+      isTrue,
+    );
     final older = _bundled()..['version'] = 0;
-    expect(identical(SmsPatternSet.choose(jsonEncode(older)), SmsPatternSet.bundled), isTrue);
+    expect(
+      identical(SmsPatternSet.choose(jsonEncode(older)), SmsPatternSet.bundled),
+      isTrue,
+    );
     expect(identical(SmsPatternSet.choose(''), SmsPatternSet.bundled), isTrue);
   });
 

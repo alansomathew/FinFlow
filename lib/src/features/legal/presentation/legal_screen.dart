@@ -7,10 +7,9 @@ import '../../../constants/app_theme.dart';
 import '../domain/legal_document.dart';
 
 /// Opens one of the legal pages.
-Future<void> openLegal(BuildContext context, LegalDoc doc) =>
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)),
-    );
+Future<void> openLegal(BuildContext context, LegalDoc doc) => Navigator.of(
+  context,
+).push(MaterialPageRoute(builder: (_) => LegalScreen(doc: doc)));
 
 /// A legal page, read from the Markdown bundled with the app.
 class LegalScreen extends StatefulWidget {
@@ -44,9 +43,9 @@ class _LegalScreenState extends State<LegalScreen> {
       return;
     }
     Clipboard.setData(ClipboardData(text: href));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Link copied: $href')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Link copied: $href')));
   }
 
   TapGestureRecognizer _tap(String href) {

@@ -600,7 +600,10 @@ class _SmsReviewSheetState extends ConsumerState<SmsReviewSheet> {
             itemCount: _queue.length,
             itemBuilder: (context, index) {
               final sms = _queue[index];
-              final parsed = SmsParser.parse(sms.messageBody, sender: sms.sender);
+              final parsed = SmsParser.parse(
+                sms.messageBody,
+                sender: sms.sender,
+              );
               return Card(
                 color: colors.cardBg,
                 margin: const EdgeInsets.only(bottom: 8),

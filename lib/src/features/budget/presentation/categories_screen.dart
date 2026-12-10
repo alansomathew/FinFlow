@@ -291,9 +291,9 @@ class _CategoryTile extends ConsumerWidget {
     await ref.read(customCategoryListProvider.notifier).rename(custom, newName);
     await _refreshLists(ref);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Renamed to $newName')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Renamed to $newName')));
     }
   }
 
@@ -303,9 +303,7 @@ class _CategoryTile extends ConsumerWidget {
     // Its transactions need a new home: same group first.
     final options = [
       ...TransactionCategory.all.where(
-        (c) =>
-            c.name != custom.name &&
-            c.bucket == custom.bucket,
+        (c) => c.name != custom.name && c.bucket == custom.bucket,
       ),
       ...TransactionCategory.all.where(
         (c) =>

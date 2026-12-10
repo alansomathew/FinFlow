@@ -34,18 +34,14 @@ const _merchantHandles = [
 /// become PERSON. Amounts, dates, masked account tails (XX1234) and
 /// merchant names stay, because the parser needs them.
 String anonymiseSms(String body) {
-  var s = body.replaceAllMapped(
-    RegExp(r'([A-Za-z0-9._\-]+)@([A-Za-z0-9.]+)'),
-    (m) {
-      final local = m.group(1)!.toLowerCase();
-      final keep = _merchantHandles.any(local.contains);
-      return '${keep ? m.group(1) : 'user'}@${m.group(2)}';
-    },
-  );
-  s = s.replaceAllMapped(
-    RegExp(r'\d{6,}'),
-    (m) => '0' * m.group(0)!.length,
-  );
+  var s = body.replaceAllMapped(RegExp(r'([A-Za-z0-9._\-]+)@([A-Za-z0-9.]+)'), (
+    m,
+  ) {
+    final local = m.group(1)!.toLowerCase();
+    final keep = _merchantHandles.any(local.contains);
+    return '${keep ? m.group(1) : 'user'}@${m.group(2)}';
+  });
+  s = s.replaceAllMapped(RegExp(r'\d{6,}'), (m) => '0' * m.group(0)!.length);
   s = s.replaceAllMapped(
     RegExp(
       r"\b(MR|MRS|MS)\.?\s+[A-Za-z]+(?:\s+[A-Z][A-Za-z]*){0,2}",
