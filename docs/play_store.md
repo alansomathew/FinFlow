@@ -8,6 +8,7 @@ What to enter in Play Console, section by section. Placeholders in [brackets].
 - [ ] A billing account linked to the Firebase project (Gemini paid service, as the Privacy Policy states).
 - [ ] Database encryption (step 5.3) working, or the Privacy Policy wording on phone storage checked again.
 - [ ] Release signed with the upload key (docs/release.md).
+- [x] README matches the shipped features; notifications use the one-colour status bar icon.
 
 ## Monetize → Subscriptions
 

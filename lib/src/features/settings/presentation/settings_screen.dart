@@ -108,7 +108,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _tile(
               icon: Icons.repeat_rounded,
               title: 'Recurring payments',
-              subtitle: 'See, change or stop rent, subscriptions and other '
+              subtitle:
+                  'See, change or stop rent, subscriptions and other '
                   'repeats',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
@@ -268,11 +269,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 for (var d = 1; d <= 28; d++)
                   ListTile(
-                    title: Text(
-                      d == 1 ? '1st (calendar months)' : _ordinal(d),
-                    ),
+                    title: Text(d == 1 ? '1st (calendar months)' : _ordinal(d)),
                     trailing: d == current
-                        ? Icon(Icons.check_rounded, color: context.colors.primary)
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: context.colors.primary,
+                          )
                         : null,
                     onTap: () => Navigator.of(dialog).pop(d),
                   ),

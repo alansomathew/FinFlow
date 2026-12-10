@@ -14,19 +14,17 @@ PurchaseDetails _purchase(
   String product,
   PurchaseStatus status, {
   bool pending = false,
-}) =>
-    PurchaseDetails(
-        purchaseID: 'p-$product',
-        productID: product,
-        verificationData: PurchaseVerificationData(
-          localVerificationData: '',
-          serverVerificationData: '',
-          source: 'google_play',
-        ),
-        transactionDate: '0',
-        status: status,
-      )
-      ..pendingCompletePurchase = pending;
+}) => PurchaseDetails(
+  purchaseID: 'p-$product',
+  productID: product,
+  verificationData: PurchaseVerificationData(
+    localVerificationData: '',
+    serverVerificationData: '',
+    source: 'google_play',
+  ),
+  transactionDate: '0',
+  status: status,
+)..pendingCompletePurchase = pending;
 
 class FakeStore implements StoreApi {
   final controller = StreamController<List<PurchaseDetails>>.broadcast();
@@ -109,18 +107,21 @@ void main() {
     expect(await isPro(), isTrue);
     expect(store.completed, [proYearlyId]);
     // Cheapest first.
-    expect(
-      container.read(billingProvider).products.map((p) => p.id),
-      [proMonthlyId, proYearlyId],
-    );
+    expect(container.read(billingProvider).products.map((p) => p.id), [
+      proMonthlyId,
+      proYearlyId,
+    ]);
   });
 
-  test('no active subscription turns Pro off (cancelled and expired)', () async {
-    await db.setPro(true);
-    store.active = const [];
-    await container.read(billingProvider.notifier).start();
-    expect(await isPro(), isFalse);
-  });
+  test(
+    'no active subscription turns Pro off (cancelled and expired)',
+    () async {
+      await db.setPro(true);
+      store.active = const [];
+      await container.read(billingProvider.notifier).start();
+      expect(await isPro(), isFalse);
+    },
+  );
 
   test('offline keeps the last known state', () async {
     await db.setPro(true);
@@ -141,7 +142,13 @@ void main() {
   });
 
   test('other products are ignored', () {
-    expect(hasActivePro([_purchase('coins', PurchaseStatus.purchased)]), isFalse);
-    expect(hasActivePro([_purchase(proMonthlyId, PurchaseStatus.pending)]), isFalse);
+    expect(
+      hasActivePro([_purchase('coins', PurchaseStatus.purchased)]),
+      isFalse,
+    );
+    expect(
+      hasActivePro([_purchase(proMonthlyId, PurchaseStatus.pending)]),
+      isFalse,
+    );
   });
 }

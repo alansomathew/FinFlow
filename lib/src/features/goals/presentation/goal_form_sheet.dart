@@ -113,7 +113,10 @@ class _GoalFormSheetState extends ConsumerState<GoalFormSheet> {
       if (!allowed) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            proSnackBar(context, 'Free tier allows up to $kFreeGoalLimit savings goals. Upgrade to Pro for unlimited.'),
+            proSnackBar(
+              context,
+              'Free tier allows up to $kFreeGoalLimit savings goals. Upgrade to Pro for unlimited.',
+            ),
           );
         }
         return;

@@ -74,8 +74,18 @@ String shiftMonthKey(String key, int by) {
 String? budgetMonthSpan(String key) {
   if (budgetStartDay <= 1) return null;
   const names = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final r = budgetMonthRange(key);
   final last = r.end.subtract(const Duration(days: 1));

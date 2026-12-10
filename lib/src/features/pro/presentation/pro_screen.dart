@@ -37,21 +37,42 @@ SnackBar proSnackBar(BuildContext context, String message) {
 }
 
 const _benefits = [
-  (Icons.account_balance_wallet_outlined, 'Unlimited accounts',
-      'Free: $kFreeAccountLimit'),
-  (Icons.trending_up_rounded, 'Investments tracker',
-      'Mutual fund prices from AMFI, SIP returns (XIRR), FDs, RDs, gold, chit funds'),
+  (
+    Icons.account_balance_wallet_outlined,
+    'Unlimited accounts',
+    'Free: $kFreeAccountLimit',
+  ),
+  (
+    Icons.trending_up_rounded,
+    'Investments tracker',
+    'Mutual fund prices from AMFI, SIP returns (XIRR), FDs, RDs, gold, chit funds',
+  ),
   (Icons.flag_outlined, 'Unlimited savings goals', 'Free: $kFreeGoalLimit'),
-  (Icons.account_balance_outlined, 'Unlimited loans and EMIs',
-      'Free: $kFreeLoanLimit'),
-  (Icons.repeat_rounded, 'Unlimited recurring payments',
-      'Free: $kFreeRecurringLimit'),
-  (Icons.sms_outlined, 'Unlimited SMS reading',
-      'Free: $kFreeSmsParseLimit messages a month'),
-  (Icons.insights_rounded, 'Pro analytics',
-      'Top categories, 6-month trend, net worth, PDF export'),
-  (Icons.auto_awesome, 'More AI coach refreshes',
-      '${InsightQuota.proPerDay} a day (free: ${InsightQuota.freePerWeek} a week)'),
+  (
+    Icons.account_balance_outlined,
+    'Unlimited loans and EMIs',
+    'Free: $kFreeLoanLimit',
+  ),
+  (
+    Icons.repeat_rounded,
+    'Unlimited recurring payments',
+    'Free: $kFreeRecurringLimit',
+  ),
+  (
+    Icons.sms_outlined,
+    'Unlimited SMS reading',
+    'Free: $kFreeSmsParseLimit messages a month',
+  ),
+  (
+    Icons.insights_rounded,
+    'Pro analytics',
+    'Top categories, 6-month trend, net worth, PDF export',
+  ),
+  (
+    Icons.auto_awesome,
+    'More AI coach refreshes',
+    '${InsightQuota.proPerDay} a day (free: ${InsightQuota.freePerWeek} a week)',
+  ),
 ];
 
 class ProScreen extends ConsumerStatefulWidget {
@@ -92,7 +113,11 @@ class _ProScreenState extends ConsumerState<ProScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSizes.md),
         children: [
-          Icon(Icons.workspace_premium_rounded, color: colors.warning, size: 48),
+          Icon(
+            Icons.workspace_premium_rounded,
+            color: colors.warning,
+            size: 48,
+          ),
           AppSizes.h8,
           Text(
             isPro ? 'You\'re on FinFlow Pro' : 'Everything, without limits',
@@ -177,10 +202,7 @@ class _ProScreenState extends ConsumerState<ProScreen> {
                   ),
                 ),
               ),
-          if (billing.busy) ...[
-            AppSizes.h8,
-            const LinearProgressIndicator(),
-          ],
+          if (billing.busy) ...[AppSizes.h8, const LinearProgressIndicator()],
           if (billing.message != null) ...[
             AppSizes.h8,
             Text(
